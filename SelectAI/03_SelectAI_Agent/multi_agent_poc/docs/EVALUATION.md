@@ -6,7 +6,7 @@
 
 ## 1. 평가 지표와 결과
 
-2026년 12월 18일 LAB의 판매 이력으로 평가했다. 대상은 전체 기간의 미국 여성 고객이 구매한 야구용품 매출이다. 답변의 통화는 원천에 기록돼 있지 않다.
+2026년 12월 18일 [LAB 검증본](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)에서 측정했다. 이 수치는 이후 작성한 세 Task 설계 예시의 시험 결과로 사용할 수 없다. 대상은 전체 기간의 미국 여성 고객이 구매한 야구용품 매출이다. 답변의 통화는 원천에 기록돼 있지 않다.
 
 | 평가 지표 | 목표 | 관측 결과 | 판정 기준 |
 |---|---:|---:|---|
@@ -22,7 +22,7 @@
 
 > 미국 여성 고객의 야구용품 매출액 합계를 알려줘.
 
-[실행 가이드의 재현 절차](./RUNBOOK.md)에 따라 매번 새 DB 세션에서 표준화 문맥을 만들고 읽은 뒤 `POC_N3_CTX.execute_sql('SHOWSQL')`을 한 번 호출했다. 어댑터는 `POC_N3_SALES_SQL`에 자연어 `QUERY`와 `ACTION=SHOWSQL`을 전달했다. 설정은 Oracle AI Database 23.26.4.0.0, `granite4.1:8b`, `temperature=0`, `conversation=false`다.
+[시험 당시 실행 가이드 5절](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/RUNBOOK.md)에 따라 매번 새 DB 세션에서 표준화 문맥을 만들고 읽은 뒤 `POC_N3_CTX.execute_sql('SHOWSQL')`을 한 번 호출했다. 어댑터는 `POC_N3_SALES_SQL`에 자연어 `QUERY`와 `ACTION=SHOWSQL`을 전달했다. 설정은 Oracle AI Database 23.26.4.0.0, `granite4.1:8b`, `temperature=0`, `conversation=false`다.
 
 - A01을 기준으로 A02부터 A10까지 비교했다. 표현 변경 시험에도 A01을 사용해 총 호출 수는 14회다.
 - 원문 비교에서는 SQL 문자열의 공백, 대소문자, 별칭, 조건 순서를 바꾸지 않았다. 자연어 입력과 SQL 원문을 각각 UTF-8로 인코딩해 SHA-256을 기록했다.

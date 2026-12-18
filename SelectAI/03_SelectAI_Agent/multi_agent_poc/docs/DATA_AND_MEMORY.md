@@ -51,7 +51,7 @@
 
 ## 4. Oracle 상태 변수와 Agent 메모리
 
-`DBMS_CLOUD_AI_AGENT`의 `state_variables` (실행 상태 변수)로 Tool 간 문맥을 전달한다. `POC_N3_STANDARD_TOOL` (표준화)에서 `SET_VARIABLE`로 `poc_standard_context`에 JSON을 저장한다. `POC_N3_READ_TOOL` (문맥 확인)과 `POC_N3_REVIEW_TOOL` (검토)에서 `GET_VARIABLE`로 같은 JSON을 읽는다.
+`POC_N3_STANDARD_TOOL` (표준화)에서 `DBMS_CLOUD_AI_AGENT.SET_VARIABLE`로 원문과 표준화 결과를 `poc_standard_context`에 저장한다. 조회와 검토에 쓰는 `POC_N3_EXECUTE_TOOL`과 `POC_N3_REVIEW_TOOL`은 같은 실행의 `state_variables` (실행 상태 변수)에서 `GET_VARIABLE`로 이 JSON을 읽는다.
 
 | JSON 필드 | 의미 |
 |---|---|
@@ -64,9 +64,9 @@
 
 `POC_N3_STANDARD_TOOL`과 `POC_N3_CONFIRM_TOOL` (후보 확정)은 전체 문맥을 저장하고 `receipt_version`, `status`, `context_id`, `revision`, `needs_human`, `context_sha256`, `context_chars`를 반환한다. 사용자 확인이 필요하면 실제 상품 후보인 `product_resolution`도 포함한다.
 
-문맥이 그대로 전달됐는지는 Tool 실행 이력으로 확인한다. `POC_N3_READ_TOOL`이 읽은 JSON 원문을 UTF-8로 인코딩해 SHA-256을 계산하고 저장 시점의 `context_sha256`과 비교한다. 값이 없으면 전달 실패로 기록한다. 확정한 기준값이 실제 SQL Tool의 `QUERY`에 포함됐는지도 별도로 확인한다.
+조회 Tool은 저장된 JSON을 UTF-8로 변환해 SHA-256을 다시 계산한다. 문맥 ID, 버전과 해시를 포함한 확인값 전체를 표준화 시점의 값과 비교한다. 실행 이력에서는 실제 SQL Tool의 `QUERY`에 질문 원문과 기준값이 포함됐는지도 확인한다.
 
-확인값 계산은 SQL `STANDARD_HASH`와 `UTL_I18N.STRING_TO_RAW`를 사용한다. 추가 DBMS_CRYPTO 권한을 요구하지 않는다. 현재 구현은 VARCHAR2 32767바이트 안에서 전체 문맥을 변환할 수 있는지 먼저 확인한다. 초과하면 `CONTEXT_TOO_LARGE_FOR_RECEIPT` 오류를 반환하며, 일부만 잘라 해시하지 않는다.
+확인값 계산은 SQL `STANDARD_HASH`와 `UTL_I18N.STRING_TO_RAW`를 사용한다. 추가 DBMS_CRYPTO 권한을 요구하지 않는다. [설계 예시](./NATIVE_SQL.md#02_context_toolssql)에서는 VARCHAR2 32767바이트 안에서 전체 문맥을 변환할 수 있는지 먼저 확인한다. 초과하면 `CONTEXT_TOO_LARGE_FOR_RECEIPT` 오류를 반환하며, 일부만 잘라 해시하지 않는다.
 
 실제 후보 확정 후에는 현재 `product_resolution`을 MATCH/한 건으로 맞춘다. 최초 제시 목록은 `offered_product_resolution`에 보존한다. 후보 목록에 포함된 ID라는 검사는 실제 사람의 응답을 증명하지 않는다. 실제 Human 대기·응답 이력이 별도로 필요하다.
 
@@ -98,17 +98,15 @@ Native Agent 프로파일은 conversation=false로 설정하고 Agent 프레임�
 
 기존 통화 CROSS JOIN 정의는 v2 SQL 생성·검사 소스에서 제외하고 USD 리터럴 가정으로 다룬다. 원본 메타정보를 수정한 것은 아니다.
 
-## 5. 실행 중 문맥과 실제 결과의 연결
+## 5. 세 Task가 문맥과 조회 결과를 공유하는 방식
 
 | Oracle 실행 변수 | 내용과 수명 |
 |---|---|
 | state_variables.poc_standard_context | 원문·기준값·메타정보 전체 JSON. 표준화/후보 확정 시 갱신 |
 | state_variables.poc_n3_context_written | 저장 시점의 문맥 ID, revision, 상태, 전체 JSON의 SHA-256과 길이가 담긴 확인값 |
-| state_variables.poc_n3_context_read | 실제 읽은 context_id/revision/SHA-256 확인값 |
 | state_variables.poc_n3_sql_observation | 실제 RUN_TOOL 입력·원시 출력·결과 SHA-256. 같은 문맥/action의 재호출은 같은 관찰 사용 |
-| instruction_variables.poc_n3_query_context | 읽은 문맥의 간결한 안내. 실제 SQL 입력은 어댑터가 저장 문맥에서 다시 구성 |
 
-문맥을 새로 저장하면 이전 읽기 확인값·SQL 관찰·안내를 지운다. 같은 질문을 다른 실행에서 다시 물었을 때 과거 답을 가져오지 않는다. READ_TOOL은 쓰기 시점의 확인값과 현재 문맥을 대조한 뒤 읽기 확인값을 발급한다. EXECUTE_TOOL은 두 확인값이 모두 현재 문맥에서 계산한 값과 정확히 일치해야 SQL Tool을 호출한다. SQL 실행 단계에서 읽기 확인값을 다시 발급하지 않는다.
+`POC_N3_CTX.execute_sql`은 저장된 문맥이 없거나 `READY` 상태가 아니거나 저장 시점의 확인값과 다르면 SQL Tool을 호출하기 전에 중단한다. 상품을 확정해 문맥이 바뀌면 기존 조회 결과를 지우고 새 버전의 확인값을 기록한다.
 
 REVIEW_TOOL은 해당 실행의 문맥으로 자연어 입력을 재구성해 저장된 QUERY와 비교한다. Tool 이름과 action을 확인하고 원시 결과의 SHA-256을 다시 계산한다. 관찰값이 없으면 `SQL_OBSERVATION_MISSING`으로 중단한다. 재호출 시에도 같은 검사를 거친다. 해시는 전달 중 누락과 변경을 찾는 용도이며 상태 변수 전체를 덮어쓸 수 있는 주체를 인증하지는 않는다.
 

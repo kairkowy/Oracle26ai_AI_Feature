@@ -4,8 +4,8 @@
 <style>text {font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif} .code{font-family:Consolas,'Liberation Mono',monospace}</style>
 <rect x="0" y="0" width="1120" height="1390" rx="0" fill="#F6F8FA" stroke="none" stroke-width="1.5"/>
 <text x="32" y="53" fill="#152D43" font-size="34" font-weight="700" text-anchor="start">Oracle Select AI Agent</text>
-<text x="435" y="52" fill="#405D70" font-size="24" font-weight="700" text-anchor="start">(POC 구성 객체)</text>
-<text x="1080" y="51" fill="#405D70" font-size="20" font-weight="700" text-anchor="end" class="code">Team  1     /     Agent  3     /     Task  4</text>
+<text x="435" y="52" fill="#405D70" font-size="24" font-weight="700" text-anchor="start">(구성 예시)</text>
+<text x="1080" y="51" fill="#405D70" font-size="20" font-weight="700" text-anchor="end" class="code">Team  1     /     Agent  3     /     Task  3</text>
 <rect x="32" y="89" width="1056" height="144" rx="16" fill="#152D43" stroke="none" stroke-width="1.5"/>
 <text x="58" y="132" fill="#A3E2D7" font-size="23" font-weight="700" text-anchor="start">Team (실행 단위)</text>
 <text x="316" y="134" fill="white" font-size="29" font-weight="700" text-anchor="start" class="code">POC_N3_CHAIN_TEAM</text>
@@ -43,16 +43,13 @@
 <ellipse cx="18" cy="6" rx="16" ry="5"/><path d="M2 6v21a16 5 0 0 0 32 0V6M2 16a16 5 0 0 0 32 0"/>
 </g>
 <text x="412" y="410" fill="#006C65" font-size="18" font-weight="700" text-anchor="start">Task (업무)</text>
-<text x="412" y="442" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_CONTEXT_TASK</text>
-<text x="412" y="470" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_QUERY_TASK</text>
+<text x="412" y="442" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_QUERY_TASK</text>
 <path d="M411 490H709" fill="none" stroke="#CCD9E2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="412" y="519" fill="#006C65" font-size="18" font-weight="700" text-anchor="start">Tool (도구)</text>
-<text x="412" y="551" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_READ_TOOL</text>
-<text x="412" y="579" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_EXECUTE_TOOL</text>
+<text x="412" y="551" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_EXECUTE_TOOL</text>
 <path d="M411 599H709" fill="none" stroke="#CCD9E2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="412" y="628" fill="#006C65" font-size="18" font-weight="700" text-anchor="start">Function (연결 함수)</text>
-<text x="412" y="660" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_READ_FN</text>
-<text x="412" y="688" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_EXEC_FN</text>
+<text x="412" y="660" fill="#152D43" font-size="21" font-weight="600" text-anchor="start" class="code">POC_N3_EXEC_FN</text>
 <rect x="752" y="275" width="336" height="441" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <rect x="752" y="275" width="336" height="103" rx="14" fill="#E4ECFB" stroke="none" stroke-width="1.5"/>
 <text x="772" y="314" fill="#355F9C" font-size="22" font-weight="700" text-anchor="start">Agent (검토 담당)</text>
@@ -89,9 +86,9 @@
 <text x="1060" y="997" fill="#405D70" font-size="19" font-weight="600" text-anchor="end" class="code">SET_VARIABLE  /  GET_VARIABLE</text>
 <text x="56" y="1038" fill="#355F9C" font-size="20" font-weight="700" text-anchor="start" class="code">state_variables</text>
 <text x="320" y="1038" fill="#152D43" font-size="20" font-weight="400" text-anchor="start" class="code">poc_standard_context   ·   poc_n3_context_written</text>
-<text x="320" y="1070" fill="#152D43" font-size="20" font-weight="400" text-anchor="start" class="code">poc_n3_context_read    ·   poc_n3_sql_observation</text>
-<text x="56" y="1108" fill="#355F9C" font-size="20" font-weight="700" text-anchor="start" class="code">instruction_variables</text>
-<text x="320" y="1108" fill="#152D43" font-size="20" font-weight="400" text-anchor="start" class="code">poc_n3_query_context</text>
+<text x="320" y="1070" fill="#152D43" font-size="20" font-weight="400" text-anchor="start" class="code">poc_n3_sql_observation</text>
+<text x="56" y="1108" fill="#006C65" font-size="19" font-weight="700" text-anchor="start" class="code">POC_N3_CTX.execute_sql</text>
+<text x="320" y="1108" fill="#152D43" font-size="19" font-weight="500" text-anchor="start">표준화 결과 검증   →   자연어 QUERY 구성   →   SQL Tool 호출</text>
 <rect x="32" y="1155" width="514" height="132" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <rect x="566" y="1155" width="522" height="132" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <text x="55" y="1193" fill="#152D43" font-size="20" font-weight="700" text-anchor="start">SH (기존 데이터) · 사전과 메타정보</text>
@@ -103,5 +100,5 @@
 <text x="590" y="1270" fill="#405D70" font-size="18" font-weight="600" text-anchor="start" class="code">USER_AI_AGENT_TOOL_HISTORY</text>
 <text x="34" y="1332" fill="#405D70" font-size="20" font-weight="700" text-anchor="start">Supervisor Agent (위임 담당)</text>
 <text x="370" y="1332" fill="#152D43" font-size="21" font-weight="700" text-anchor="start" class="code">POC_N3_SUPERVISOR</text>
-<text x="34" y="1365" fill="#405D70" font-size="18" font-weight="400" text-anchor="start">POC_N3_TEAM과 POC_N3_HANDOFF_TEAM에서 사용한다. 기본 Team은 네 Task를 순서대로 실행한다.</text>
+<text x="34" y="1365" fill="#405D70" font-size="18" font-weight="400" text-anchor="start">비교용 POC_N3_TEAM에서 사용한다. 기본 Team은 표준화, 조회, 검토 순으로 실행한다.</text>
 </svg>

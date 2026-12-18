@@ -10,7 +10,7 @@ SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 
 
 **반환값은 6,063,776.96이다.** Oracle의 `RUNSQL`이 반환한 매출액과 최종 답변이 독립 기준 SQL의 결과와 일치했다. 상품번호 129도 상품명 `Pro Maple Bat`과 정가 `192.99`까지 확인했다. SH 원천에 통화 컬럼이 없어 임의로 단위를 붙이지 않는다.
 
-2026년 12월 18일 LAB에서 Oracle AI Database 23.26.4.0.0과 `granite4.1:8b`를 사용했다. 이 문서의 기준은 `POC_N3_CHAIN_TEAM`이다. 루트의 `POC_V2_*` 객체와 [이전 Gate 시험](./docs/VALIDATION_GATE_V2.md)은 별도 구성이다.
+2026년 12월 18일 LAB에서 Oracle AI Database 23.26.4.0.0과 `granite4.1:8b`를 사용했다. 아래 수치와 [검증 기록](./docs/VALIDATION.md)은 [시험 당시 구성](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)에서 얻었다. 2~4절은 **표준화 → 조회 → 검토**로 정리한 설계 예시이며, 이 구성의 전체 실행은 아직 검증하지 않았다.
 
 ## 1. 무엇을 증명하려는가
 
@@ -36,24 +36,23 @@ SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 
 
 > 미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.
 
-`SELECT AI AGENT`로 받은 질문을 `POC_N3_CHAIN_TEAM`이 처리한다. 아래 그림에서 왼쪽은 **Agent (수행 주체)**, 오른쪽은 **Task (업무)**와 **Tool (사용 도구)**이다. 화살표를 따라 읽으면 실제 매출액이 사용자에게 전달되는 과정을 볼 수 있다.
+`SELECT AI AGENT`로 받은 질문을 `POC_N3_CHAIN_TEAM`이 처리한다. 그림의 왼쪽은 **Agent (수행 주체)**, 오른쪽은 **Task (업무)**와 **Tool (사용 도구)**이다. 그림의 금액은 독립 기준 SQL로 확인한 예시다.
 
-[![SELECT AI AGENT 질문부터 네 Task를 거쳐 최종 답변까지](./diagrams/question-flow.svg)](./diagrams/question-flow.svg)
+[![SELECT AI AGENT 질문부터 표준화, 조회, 검토를 거쳐 최종 답변까지](./diagrams/question-flow.svg)](./diagrams/question-flow.svg)
 
-`POC_N3_STANDARD_TOOL`이 미국·여성·야구용품을 각각 `United States of America`, `F`, `Baseball`로 표준화한다. `POC_N3_READ_TOOL`이 같은 문맥을 확인하면 `POC_N3_EXECUTE_TOOL`이 원문과 기준값을 자연어 `QUERY`에 넣는다.
+`POC_N3_STANDARD_TOOL`이 표준화 사전을 조회해 미국·여성·야구용품을 각각 `United States of America`, `F`, `Baseball`로 변환한다. `POC_N3_EXECUTE_TOOL`은 저장된 값이 표준화 시점과 일치하는지 검사한 뒤 원문과 기준값을 `QUERY` (자연어 입력)에 담는다.
 
 `POC_N3_SALES_SQL`은 `RUNSQL` (SQL 생성·실행·결과 반환)을 수행한다. `POC_N3_REVIEW_TOOL`은 같은 실행에서 저장한 입력과 실제 결과를 대조한다. [Task별 입력과 출력](./docs/QUESTION_TO_ANSWER.md)에서 마지막 금액이 어디에서 왔는지 확인할 수 있다.
 
 ## 3. 누가 어떤 일을 하는가
 
-**Team (실행 단위) 1개, Agent (수행 주체) 3개, Task (업무) 4개**를 사용한다. Agent는 누가 수행하는지, Task는 어떤 일을 하는지 나타낸다. 예를 들어 Agent `POC_N3_QUERY`가 Task 02 (문맥 확인)와 Task 03 (데이터 조회)을 차례로 맡는다.
+**Team (실행 단위) 1개에 Agent (수행 주체) 3개와 Task (업무) 3개를 등록한다.** 각 Agent가 Task를 하나씩 맡는다. 예를 들어 `POC_N3_QUERY`는 조회를 담당하는 Agent이고 `POC_N3_QUERY_TASK`는 이 Agent가 수행하는 Task다.
 
 | 순서 | Agent (수행 주체) | Task (업무) | Tool (사용 도구) |
 |---|---|---|---|
 | 01 | `POC_N3_STANDARD` (표준화 담당) | `POC_N3_STANDARD_TASK` (질문 표준화) | `POC_N3_STANDARD_TOOL` |
-| 02 | `POC_N3_QUERY` (조회 담당) | `POC_N3_CONTEXT_TASK` (저장한 문맥 확인) | `POC_N3_READ_TOOL` |
-| 03 | `POC_N3_QUERY` (조회 담당) | `POC_N3_QUERY_TASK` (데이터 조회) | `POC_N3_EXECUTE_TOOL` |
-| 04 | `POC_N3_REVIEW` (검토 담당) | `POC_N3_REVIEW_TASK` (실제 결과 검토) | `POC_N3_REVIEW_TOOL` |
+| 02 | `POC_N3_QUERY` (조회 담당) | `POC_N3_QUERY_TASK` (데이터 조회) | `POC_N3_EXECUTE_TOOL` |
+| 03 | `POC_N3_REVIEW` (검토 담당) | `POC_N3_REVIEW_TASK` (실제 결과 검토) | `POC_N3_REVIEW_TOOL` |
 
 [![Agent, Task, Tool과 실제 Oracle 객체명](./diagrams/architecture.svg)](./diagrams/architecture.svg)
 
@@ -71,7 +70,7 @@ Agent 대화 문맥과 실행 중 상태는 Oracle 기능을 활용한다. 별�
 
 ## 5. 직접 실행하기
 
-다음은 `POC_N3_*`가 배치된 LAB에서 새 세션으로 조회하는 예다. 처음 구성하는 환경에서는 [실행 가이드](./docs/RUNBOOK.md)의 준비 사항과 [SQL 스크립트](./docs/NATIVE_SQL.md)를 먼저 확인한다.
+다음은 `POC_N3_*`가 배치된 LAB에서 새 세션으로 조회하는 예다. 기존 LAB의 실행 절차는 [실행 가이드](./docs/RUNBOOK.md)를 따른다. 아래 명령은 세션에서 사용할 Team을 선택하며, 배포된 Team의 구성을 변경하지 않는다.
 
 ```sql
 -- ==========================================================
@@ -101,7 +100,7 @@ SELECT AI AGENT 상품번호 129의 상품 ID와 상품명, 정가를 한 행으
 4. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘.
 5. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘.
 
-실제 빈 결과에는 “조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.”라고 안내한다. COUNT=0은 0으로, SUM=NULL은 유효한 집계값이 없는 경우로 처리한다. SQL·연결 오류는 별도로 보고한다. 이 구분은 DB 함수에서 합성 응답으로 검증했다. 기본 순차 경로의 최종 답변까지 확인하는 시험은 남아 있다.
+조회 결과가 0행이면 “조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.”라고 안내한다. COUNT=0은 0으로, SUM=NULL은 유효한 집계값이 없는 경우로 처리한다. SQL·연결 오류는 별도로 보고한다. 이 구분은 DB 함수에서 합성 응답으로 검증했다. 기본 순차 경로의 최종 답변까지 확인하는 시험은 남아 있다.
 
 설치 전제, 단독 Tool 시험, 결과 대조와 사용자 확인은 [실행 가이드](./docs/RUNBOOK.md)를 따른다.
 
@@ -112,12 +111,12 @@ SELECT AI AGENT 상품번호 129의 상품 ID와 상품명, 정가를 한 행으
 | 문서 | 내용 |
 |---|---|
 | [평가 지표와 결과](./docs/EVALUATION.md) | 동일 질문의 SQL 일관성, 다섯 가지 표현의 표준화와 결과 비교 |
-| [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md) | 표준화 → 상태 전달 → 기본 SQL Tool → 답변 |
+| [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md) | 표준화 → 조회 → 검토 및 답변 |
 | [구조와 역할](./docs/ARCHITECTURE.md) | Team·Agent·Task·Tool과 실제 객체명 |
 | [데이터와 메모리](./docs/DATA_AND_MEMORY.md) | 원천, 표준화, 메타정보, Oracle 상태 변수 |
 | [실행 가이드](./docs/RUNBOOK.md) | 준비·설치·직접 실행·단독 시험·결과 확인 |
 | [프로그램 설명](./docs/PROGRAMS.md) | SQL별 설명과 함수 역할 |
-| [SQL 스크립트](./docs/NATIVE_SQL.md) | LAB에서 사용한 순차 Team의 SQL 파일 9개와 설명 주석 |
+| [SQL 스크립트](./docs/NATIVE_SQL.md) | Task 3개로 구성한 설계 예시와 LAB 검증본 링크 |
 | [검증 결과](./docs/VALIDATION.md) | 현재 시험 결과와 남은 항목 |
 | [12월 18일 구조 재검토](./docs/FRAMEWORK_REVIEW_20261218.md) | 표준화 전달과 결과 검토에서 발견한 오류, 조치와 남은 한계 |
 | [이전 Gate 구현](./docs/LEGACY_GATE_V2.md) | 보존 소스와 현재 구현의 차이 |
