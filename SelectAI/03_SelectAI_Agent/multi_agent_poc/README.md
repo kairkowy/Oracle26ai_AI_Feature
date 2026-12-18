@@ -1,4 +1,4 @@
-# Oracle Select AI Agent로 판매 이력 조회하기
+# Oracle 멀티에이전트로 판매이력 조회하기
 
 [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [시험 기록](./docs/VALIDATION.md)
 
