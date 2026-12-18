@@ -34,6 +34,8 @@ SELECT name, type, line, position, text
 
 ## 2. 사용자 질문 5개
 
+사전을 변경했다면 [사전 점검 SQL](./STANDARDIZATION_GUIDE.md#4-사전-변경-전후에-실행할-점검-sql)로 별칭과 질문별 매핑을 확인한 뒤 아래 질문으로 전체 Agent를 시험한다.
+
 SQL*Plus에서 한 문장씩 실행한다. 각 질문마다 Gate/요청 ID 함수를 호출할 필요가 없다.
 
 ```sql
