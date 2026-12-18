@@ -1,17 +1,32 @@
-# 질문 하나가 답변이 되는 과정
+# SELECT AI AGENT (질문에서 조회 결과까지)
 
 [POC 소개](../README.md) · [구조와 역할](./ARCHITECTURE.md) · [평가 지표와 결과](./EVALUATION.md)
 
-![처리 흐름](../diagrams/question-flow.svg)
+2026년 12월 18일 `POC_N3_CHAIN_TEAM`에서 실행한 질문이다.
 
-2026년 12월 18일 실제로 실행한 질문은 “미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.”였다.
+```sql
+SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘;
+```
 
-1. 사용자가 SELECT AI AGENT로 질문한다. 세션에 선택한 POC_N3_CHAIN_TEAM이 시작한다.
-2. 표준화 Worker가 STANDARD_TOOL을 호출한다. 기존 사전에서 미국 → United States of America, 여성 → F, 야구용품 → Baseball을 찾고 매출액 지표와 데이터셋 메타정보를 읽는다. 원문을 바꾸지 않고 전체 JSON을 poc_standard_context에 저장한다.
-3. 조회 Worker의 CONTEXT_TASK가 READ_TOOL을 호출한다. 원문과 READY 상태, 쓰기 시점의 확인값을 검증한다. 문맥 ID·revision·SHA-256을 포함하는 읽기 확인값을 저장하고 다음 Task에는 READY만 전달하도록 지시한다.
-4. QUERY_TASK가 EXECUTE_TOOL(P_ACTION=RUNSQL)을 호출한다. 어댑터가 저장 문맥과 읽기 확인값을 대조하고 원문·확정 기준값·지표 안내를 자연어 QUERY로 구성한다. 모델이 국가명이나 성별 코드를 다시 적지 않는다.
-5. 어댑터가 DBMS_CLOUD_AI_AGENT.RUN_TOOL로 SALES_SQL을 호출한다. 실제 인수는 TOOL_NAME, QUERY, ACTION이다. QUERY는 자연어이며 SELECT AI RUNSQL 문장이나 SQL문이 아니다. RUNSQL 내부에서 Oracle Select AI가 SQL 생성·실행·반환을 수행한다.
-6. 어댑터는 실제 입력·원시 출력과 결과 SHA-256을 Oracle 실행 변수에 보존한다. 조회 Worker는 성공 시 `NATIVE_SQL_OBSERVED`만 전달하도록 지시받는다. REVIEW_TASK는 REVIEW_TOOL로 같은 실행의 문맥, 실제 SQL Tool 입력과 결과 해시를 대조하고 반환된 행으로 답한다. Task의 설명은 조회 근거로 사용하지 않는다.
+[![SELECT AI AGENT 질문부터 네 Task를 거쳐 최종 답변까지](../diagrams/question-flow.svg)](../diagrams/question-flow.svg)
+
+## Task 01 (질문 표준화)
+
+Agent `POC_N3_STANDARD` (표준화 담당)가 `POC_N3_STANDARD_TASK`를 수행한다. Tool `POC_N3_STANDARD_TOOL`이 표준화 사전에서 미국 → `United States of America`, 여성 → `F`, 야구용품 → `Baseball`을 찾는다. 매출액과 합계에 대한 힌트도 함께 읽는다. 원문과 표준화 결과는 `poc_standard_context`에 저장한다.
+
+## Task 02 (저장한 문맥 확인)
+
+Agent `POC_N3_QUERY` (조회 담당)가 `POC_N3_CONTEXT_TASK`를 수행한다. Tool `POC_N3_READ_TOOL`이 원문, `READY` 상태와 저장 시점의 확인값을 대조한다. 문맥 ID, revision, SHA-256을 포함한 읽기 확인값을 저장한다.
+
+## Task 03 (매출 합계 조회)
+
+같은 Agent `POC_N3_QUERY`가 `POC_N3_QUERY_TASK`를 수행한다. Tool `POC_N3_EXECUTE_TOOL`은 `P_ACTION=RUNSQL`을 받고 원문과 기준값을 `QUERY` (자연어 입력)에 포함한다. `DBMS_CLOUD_AI_AGENT.RUN_TOOL`로 SQL Tool `POC_N3_SALES_SQL`을 호출한다.
+
+`RUNSQL` (SQL 생성·실행·결과 반환)이 끝나면 실제 입력·원시 출력·해시를 Oracle 실행 변수에 저장한다. 다음 Task에는 `NATIVE_SQL_OBSERVED` (결과 저장 완료)만 전달하도록 지시한다.
+
+## Task 04 (실제 조회 결과 검토)
+
+Agent `POC_N3_REVIEW` (검토 담당)가 `POC_N3_REVIEW_TASK`를 수행한다. Tool `POC_N3_REVIEW_TOOL`이 같은 실행의 원문과 SQL Tool 입력, 결과 해시를 대조하고 실제 행을 반환한다.
 
 SQL Tool은 `[{"TOTAL_REVENUE":6063776.96}]`을 반환했고 최종 답변은 `6063776.96`이었다. [실행 기록](../native/tests/results/native-chain-20261218.json)에서 `revised-aggregate-rephrased`를 보면 문맥과 원시 결과의 해시, 반환 행, 최종 답변까지 확인할 수 있다. 독립 기준 SQL의 결과도 **6,063,776.96**이다. SH에는 통화 컬럼이 없다. USD는 POC 가정이므로 금액에 단위를 임의로 붙이지 않는다.
 

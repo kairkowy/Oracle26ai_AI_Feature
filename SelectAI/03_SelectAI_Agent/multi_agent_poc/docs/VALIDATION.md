@@ -42,7 +42,7 @@ LAB의 PL/SQL 7개 소스와 Agent 4개, Tool 7개, Task 6개, Team 4개의 선�
 
 ## 2026-11-26 기준
 
-DB 23.26.4.0.0, 기존 LAB 데이터, 새 N3 프로파일 4개 모두 service-ollama의 granite4.1:8b다. 검증된 기본 구성은 Oracle sequential POC_N3_CHAIN_TEAM, 고유 Worker 3개와 Task 4개다. SELECT AI AGENT 직접 실행이며 Gate/RUN_TEAM으로 대체하지 않았다.
+DB 23.26.4.0.0, 기존 LAB 데이터, 새 N3 프로파일 4개 모두 service-ollama의 granite4.1:8b다. 기본 Team `POC_N3_CHAIN_TEAM`은 `sequential` (순차 실행) 방식으로 Agent 3개가 Task 4개를 수행한다. `SELECT AI AGENT`로 직접 실행했다.
 
 | 시험 | 결과 |
 |---|---|
@@ -52,7 +52,7 @@ DB 23.26.4.0.0, 기존 LAB 데이터, 새 N3 프로파일 4개 모두 service-ol
 | 전체 문맥 전달 | 실제 STANDARD 확인값과 READ/REVIEW 전체 UTF-8 JSON SHA-256 일치 |
 | 기본 SQL Tool 연결 | 실제 RUN_TOOL 입력/원시 출력과 실행 확인값·검토 결과 해시 대조 |
 | 기존 표준화/메타 13개 테이블 | 시험 전후 건수·내용 해시 동일 |
-| Supervisor + Worker 3개 | 미통과: 위임 누락·반복·형식 오류 |
+| Supervisor Agent (위임 담당) 1개와 Agent 3개 | 미통과: 위임 누락·반복·형식 오류 |
 | Human 대기·답변·재개 | 미검증 |
 | 현재 기본 경로의 빈 결과/COUNT=0/SQL 오류 회귀 | 남음 |
 
@@ -66,7 +66,7 @@ DB 23.26.4.0.0, 기존 LAB 데이터, 새 N3 프로파일 4개 모두 service-ol
 
 ## 이전 기록과 구분
 
-11월 24일 [요약 JSON](../native/tests/results/summary.json)은 당시 Granite Worker/기존 Gemma SQL 등의 별도 구성이다. 당시 함수 계약 10/10, Supervisor 경계 전체 JSON 전달, 단독 RUNSQL/SHOWSQL/EXPLAINSQL, 빈 결과 안내/COUNT=0은 통과했지만 Supervisor 전체 조회는 실패했다. 이 결과를 현재 최종 설정의 회귀 통과로 대체하지 않는다.
+11월 24일 [요약 JSON](../native/tests/results/summary.json)은 당시 Agent (Granite)와 SQL Tool (기존 Gemma) 등의 별도 구성이다. 당시 함수 계약 10/10, Supervisor Agent 경계 전체 JSON 전달, 단독 RUNSQL/SHOWSQL/EXPLAINSQL, 빈 결과 안내/COUNT=0은 통과했지만 Supervisor Agent 전체 조회는 실패했다. 이 결과를 현재 최종 설정의 회귀 통과로 대체하지 않는다.
 
 11월 26일 기본 SQL Tool 단독 SHOWSQL과 EXPLAINSQL은 각각 33.4초/46.5초로 통과했다. 같은 시점 단독 RUNSQL은 실제 행이 맞아도 최종 Agent 응답이 시간 초과되어 실패로 기록했다. 그 뒤 SQL 프로파일의 대소문자/컬럼 지침과 문맥 어댑터를 보완해 전체 순차 RUNSQL을 통과했다. SHOWSQL/EXPLAINSQL의 최종 순차 구성 전체 시험은 남아 있다.
 

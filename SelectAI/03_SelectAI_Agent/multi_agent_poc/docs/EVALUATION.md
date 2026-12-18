@@ -49,7 +49,7 @@
 
 ①은 A01과 E에서 관찰한 원문이다. ②는 성별과 국가 조건의 순서가 달랐다. ③은 공백이 달라지고 열 별칭이 `revenue`로 바뀌었다. ④의 열 별칭은 `total_purchase_amount`였다. 이 질문에서는 단일 합계 값만 요구해 별칭을 결과 비교에서 제외했다.
 
-~~~sql
+```sql
 SELECT SUM(s.AMOUNT_SOLD) AS total_revenue
 FROM SALES s
 JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
@@ -58,11 +58,11 @@ JOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID
 WHERE p.PROD_CATEGORY = 'Baseball'
   AND co.COUNTRY_NAME = 'United States of America'
   AND c.CUST_GENDER = 'F'
-~~~
+```
 
 ### 독립 기준 SQL
 
-~~~sql
+```sql
 SELECT SUM(s.amount_sold) AS revenue_sum
 FROM sales s
 JOIN products p  ON p.prod_id = s.prod_id
@@ -71,7 +71,7 @@ JOIN countries n ON n.country_id = c.country_id
 WHERE c.cust_gender = 'F'
   AND n.country_name = 'United States of America'
   AND p.prod_category = 'Baseball';
-~~~
+```
 
 조인 키 3개와 필터 3개, `AMOUNT_SOLD`의 합계, 임의의 날짜 조건이나 그룹화가 없는지를 확인했다. 검토한 다섯 SQL과 기준 SQL을 같은 읽기 전용 트랜잭션에서 실행했다. 모두 한 행에 숫자 하나를 반환했다. 단일 데이터에서 같은 금액을 반환해도 모든 데이터에서의 동등성이 보장되지는 않는다.
 

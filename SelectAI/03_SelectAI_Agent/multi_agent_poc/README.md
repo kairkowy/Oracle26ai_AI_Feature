@@ -2,11 +2,11 @@
 
 [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [시험 기록](./docs/VALIDATION.md)
 
-사용자가 한국어로 질문하면 Oracle Select AI Agent가 기존 표준화 사전과 메타정보를 읽고, Oracle 기본 SQL Tool이 판매 이력을 조회한다. 이번 POC에서 실행한 질문이다.
+사용자가 한국어로 질문하면 Oracle Select AI Agent가 기존 표준화 사전과 메타정보를 읽고, SQL Tool (내장 조회 도구)이 판매 이력을 조회한다. 이번 POC에서 실행한 질문이다.
 
-~~~sql
+```sql
 SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘;
-~~~
+```
 
 **반환값은 6,063,776.96이다.** Oracle의 `RUNSQL`이 반환한 매출액과 최종 답변이 독립 기준 SQL의 결과와 일치했다. 상품번호 129도 상품명 `Pro Maple Bat`과 정가 `192.99`까지 확인했다. SH 원천에 통화 컬럼이 없어 임의로 단위를 붙이지 않는다.
 
@@ -28,64 +28,70 @@ SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 
 
 쿼리 재사용과 실제 DB 실행 여부는 DB 처리 영역으로 구분한다. 반복 요청에서 새 SQL을 확인할 수 없으면 원문 일치율의 분모에서 제외한다. [산식·문장별 결과·기준 SQL](./docs/EVALUATION.md)과 [전체 Agent 시험](./docs/VALIDATION.md)을 각각 확인할 수 있다.
 
-Oracle 기본 기능을 먼저 사용하고 표준화 사전·상품 후보 조회처럼 업무에 필요한 부분만 사용자 정의 PL/SQL Tool로 보완한다. 사용자 정의 어댑터는 저장한 표준 문맥을 자연어 QUERY로 구성해 Oracle RUN_TOOL로 기본 SQL Tool을 호출한다. SQL 생성·실행과 Team 순서는 Oracle 기능이 맡는다.
+표준화 사전과 상품 후보는 사용자 정의 Tool (PL/SQL 함수)로 조회한다. `POC_N3_EXEC_FN`은 저장한 원문과 표준화 결과를 `QUERY` (자연어 입력)로 구성하고 `DBMS_CLOUD_AI_AGENT.RUN_TOOL`로 SQL Tool을 호출한다. Oracle Select AI가 SQL을 생성하고 실행하며, Team에 등록한 순서에 따라 Task가 진행된다.
 
 조회 범위는 SH의 상품, 판매, 고객, 국가, 날짜와 기존 업무 메타정보다. 원천에 없는 정보와 환율 변환은 포함하지 않는다. 문서의 질문 5개는 실행 예시이며, 지원 범위 안의 다른 표현과 조회 조건도 질문할 수 있다. 실제 정확성은 질문 유형별 기준 SQL로 확인한다.
 
-## 2. 질문이 답변이 되는 과정
+## 2. 질문에서 조회 결과까지
 
-> 미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘.
+> 미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.
 
-표준화 Tool은 “미국”을 실제 국가값 United States of America, “여자”를 F, “야구용품”을 Baseball에 연결한다. “매상”은 매출액 지표라는 질문 용어 정보도 읽는다. 원문과 확정 기준값, 상품 후보와 업무 메타정보를 하나의 JSON으로 저장한다.
+`SELECT AI AGENT`로 받은 질문을 `POC_N3_CHAIN_TEAM`이 처리한다. 아래 그림에서 왼쪽은 **Agent (수행 주체)**, 오른쪽은 **Task (업무)**와 **Tool (사용 도구)**이다. 화살표를 따라 읽으면 실제 매출액이 사용자에게 전달되는 과정을 볼 수 있다.
 
-전체 JSON은 Oracle 상태 변수에 보존하고, 표준화 Worker에는 상태·문맥 ID·revision·전체 UTF-8 문맥의 SHA-256 확인값만 반환한다. 사용자 확인이 필요한 경우에는 실제 상품 후보도 반환한다. 다음 Worker가 읽은 전체 JSON과 확인값을 실행 이력에서 대조한다. 이 검사는 SQL Tool 입력에 실제 기준값을 사용했는지 확인하는 검사와 별개다.
+[![SELECT AI AGENT 질문부터 네 Task를 거쳐 최종 답변까지](./diagrams/question-flow.svg)](./diagrams/question-flow.svg)
 
-조회 Worker의 문맥 조회 Tool은 Oracle GET_VARIABLE로 이 JSON을 읽는다. 다음 Task는 EXECUTE_TOOL에 **P_ACTION=RUNSQL**만 전달한다. 어댑터가 저장 문맥과 읽기 확인값을 검증하고 기본 SQL Tool에 **자연어 QUERY와 ACTION=RUNSQL**을 전달한다. 모델이 확정값을 다시 적는 과정의 누락을 줄인다. QUERY 인수에 SELECT AI RUNSQL 문장이나 Agent가 직접 작성한 SQL을 넣는 구조가 아니다.
+`POC_N3_STANDARD_TOOL`이 미국·여성·야구용품을 각각 `United States of America`, `F`, `Baseball`로 표준화한다. `POC_N3_READ_TOOL`이 같은 문맥을 확인하면 `POC_N3_EXECUTE_TOOL`이 원문과 기준값을 자연어 `QUERY`에 넣는다.
 
-![질문 처리 흐름](./diagrams/question-flow.svg)
-
-RUNSQL은 Oracle Select AI가 SQL을 생성하고 실행해 결과를 돌려주는 action이다. SHOWSQL은 SQL 작성, EXPLAINSQL은 SQL 설명에 사용한다. SHOWSQL을 먼저 호출하는 절차나 별도의 승인 SQL 실행 절차를 기본 Task에 추가하지 않았다.
-
-자세한 입력·출력과 검증 지점은 [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md)에 있다.
+`POC_N3_SALES_SQL`은 `RUNSQL` (SQL 생성·실행·결과 반환)을 수행한다. `POC_N3_REVIEW_TOOL`은 같은 실행에서 저장한 입력과 실제 결과를 대조한다. [Task별 입력과 출력](./docs/QUESTION_TO_ANSWER.md)에서 마지막 금액이 어디에서 왔는지 확인할 수 있다.
 
 ## 3. 누가 어떤 일을 하는가
 
-![Oracle Agent 구조](./diagrams/architecture.svg)
+**Team (실행 단위) 1개, Agent (수행 주체) 3개, Task (업무) 4개**를 사용한다. Agent는 누가 수행하는지, Task는 어떤 일을 하는지 나타낸다. 예를 들어 Agent `POC_N3_QUERY`가 Task 02 (문맥 확인)와 Task 03 (데이터 조회)을 차례로 맡는다.
 
-검증된 기본 경로는 **Oracle sequential Team, 고유 Worker 3개, Task 4개**다. 조회 Worker의 문맥 읽기와 SQL 호출을 별도 Task로 나눈다. 표준화 Worker는 사전과 실제 상품을 확인하고, 조회 Worker는 문맥을 읽어 기본 SQL Tool을 호출한다. 검토 Worker는 전달된 실제 결과와 요청을 대조하고 안내 범위를 명시한다. 실행 순서는 Oracle Select AI Agent가 담당한다. Supervisor 1개를 추가한 동적 위임 경로는 비교용으로 남기며 미통과 상태다.
+| 순서 | Agent (수행 주체) | Task (업무) | Tool (사용 도구) |
+|---|---|---|---|
+| 01 | `POC_N3_STANDARD` (표준화 담당) | `POC_N3_STANDARD_TASK` (질문 표준화) | `POC_N3_STANDARD_TOOL` |
+| 02 | `POC_N3_QUERY` (조회 담당) | `POC_N3_CONTEXT_TASK` (저장한 문맥 확인) | `POC_N3_READ_TOOL` |
+| 03 | `POC_N3_QUERY` (조회 담당) | `POC_N3_QUERY_TASK` (데이터 조회) | `POC_N3_EXECUTE_TOOL` |
+| 04 | `POC_N3_REVIEW` (검토 담당) | `POC_N3_REVIEW_TASK` (실제 결과 검토) | `POC_N3_REVIEW_TOOL` |
 
-| Oracle 기능 | 현재 구현 |
-|---|---|
-| 사용자 진입 | SELECT AI AGENT 사용자 질문 |
-| 세션 Team 선택 | DBMS_CLOUD_AI_AGENT.SET_TEAM |
-| Agent·Task·Team 정의 | CREATE_AGENT / CREATE_TASK / CREATE_TEAM |
-| 기본 SQL Tool | CREATE_TOOL, tool_type=SQL |
-| 사전/문맥 Tool | CREATE_TOOL, function=사용자 정의 PL/SQL 함수 |
-| Worker 간 상태 전달 | SET_VARIABLE / GET_VARIABLE의 state_variables |
-| 실제 호출 확인 | USER_AI_AGENT_TEAM/TASK/TOOL_HISTORY |
+[![Agent, Task, Tool과 실제 Oracle 객체명](./diagrams/architecture.svg)](./diagrams/architecture.svg)
 
-이 구현은 기존 POC_V2_GATE.run/resume을 진입점으로 사용하지 않는다. [구조와 역할](./docs/ARCHITECTURE.md)에 각 Tool·Task의 이름과 검토 한계를 설명했다.
+Team의 `process` 값은 `sequential` (순차 실행)이다. 상품 후보가 여러 개일 때만 Human Tool (사용자 선택 요청)과 `POC_N3_CONFIRM_TOOL` (후보 ID 검사)을 사용하도록 구성했다. 실제 사용자의 응답 후 재개하는 경로는 추가 검증이 필요하다.
+
+[구조와 역할](./docs/ARCHITECTURE.md)에서 `CREATE_AGENT`, `CREATE_TASK`, `CREATE_TOOL`, `CREATE_TEAM`의 역할과 비교용 Supervisor Agent (위임 담당) 구성을 확인할 수 있다.
 
 ## 4. 데이터·표준화·메타정보·메모리
 
 원천 데이터와 사전·메타 테이블은 기존 LAB 자산을 읽어 재사용한다. 표준화 사전은 표현과 실제 값을 연결하고, 메타정보는 데이터셋·지표·집계·필드·조인을 설명한다.
 
-표준화 문맥은 Oracle의 실행 범위 변수에 저장한다. 다음 Worker는 작은 PL/SQL Tool로 이 값을 읽어 모델에 보여 준다. **변수에 저장하는 것만으로 기본 SQL Tool에 자동 주입되지는 않는다.** 어댑터가 확정값을 QUERY에 넣고 실제 입력을 보존한다. 검토 Worker는 모델의 요약 대신 저장된 원시 결과를 읽으며, 시험은 입력·결과 해시와 기준 SQL을 대조한다.
+`state_variables` (실행 상태 변수)에 원문과 표준화 결과를 보관한다. `SET_VARIABLE` (저장)과 `GET_VARIABLE` (읽기)로 문맥을 전달한다. SQL Tool이 기준값을 받도록 `POC_N3_EXEC_FN`이 직접 `QUERY`를 구성한다. 시험에서는 전달된 문맥과 실제 Tool 입력, 반환 행과 독립 기준 SQL의 결과를 각각 대조한다.
 
 Agent 대화 문맥과 실행 중 상태는 Oracle 기능을 활용한다. 별도의 요청 상태 머신이나 영속 정답 캐시는 만들지 않는다. [데이터와 메모리](./docs/DATA_AND_MEMORY.md)에서 기존 표준화·메타 테이블과 상태 전달을 자세히 설명한다.
 
 ## 5. 직접 실행하기
 
-다음은 `POC_N3_*`가 배치된 LAB에서 새 세션으로 조회하는 예다. 처음 구성하는 환경에서는 [실행 가이드](./docs/RUNBOOK.md)의 준비 사항과 [SQL 원문](./docs/NATIVE_SQL.md)을 먼저 확인한다.
+다음은 `POC_N3_*`가 배치된 LAB에서 새 세션으로 조회하는 예다. 처음 구성하는 환경에서는 [실행 가이드](./docs/RUNBOOK.md)의 준비 사항과 [SQL 스크립트](./docs/NATIVE_SQL.md)를 먼저 확인한다.
 
-~~~sql
+```sql
+-- ==========================================================
+-- Team (실행 단위) 선택
+-- POC_N3_CHAIN_TEAM이 이미 배치되고 활성화된 세션에서 실행
+-- ==========================================================
 BEGIN
   DBMS_CLOUD_AI.SET_PROFILE('POC_N3_AGENT_PROFILE');
-  DBMS_CLOUD_AI_AGENT.SET_TEAM(team_name => 'POC_N3_CHAIN_TEAM');
+
+  DBMS_CLOUD_AI_AGENT.SET_TEAM(
+    team_name => 'POC_N3_CHAIN_TEAM'
+  );
 END;
 /
+
+SELECT DBMS_CLOUD_AI_AGENT.GET_TEAM() AS current_team
+  FROM dual;
+
 SELECT AI AGENT 상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘;
-~~~
+```
 
 다음 다섯 문장은 기능별 사용 예다. 각 문장의 검증 범위는 [실행 가이드](./docs/RUNBOOK.md)에서 확인할 수 있다.
 
@@ -107,11 +113,11 @@ SELECT AI AGENT 상품번호 129의 상품 ID와 상품명, 정가를 한 행으
 |---|---|
 | [평가 지표와 결과](./docs/EVALUATION.md) | 동일 질문의 SQL 일관성, 다섯 가지 표현의 표준화와 결과 비교 |
 | [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md) | 표준화 → 상태 전달 → 기본 SQL Tool → 답변 |
-| [구조와 역할](./docs/ARCHITECTURE.md) | Supervisor·Worker·Task·Tool과 Oracle 기능 매핑 |
+| [구조와 역할](./docs/ARCHITECTURE.md) | Team·Agent·Task·Tool과 실제 객체명 |
 | [데이터와 메모리](./docs/DATA_AND_MEMORY.md) | 원천, 표준화, 메타정보, Oracle 상태 변수 |
 | [실행 가이드](./docs/RUNBOOK.md) | 준비·설치·직접 실행·단독 시험·결과 확인 |
 | [프로그램 설명](./docs/PROGRAMS.md) | SQL별 설명과 함수 역할 |
-| [SQL 원문](./docs/NATIVE_SQL.md) | LAB에서 사용한 순차 Team의 SQL 파일 9개와 설명 주석 |
+| [SQL 스크립트](./docs/NATIVE_SQL.md) | LAB에서 사용한 순차 Team의 SQL 파일 9개와 설명 주석 |
 | [검증 결과](./docs/VALIDATION.md) | 현재 시험 결과와 남은 항목 |
 | [12월 18일 구조 재검토](./docs/FRAMEWORK_REVIEW_20261218.md) | 표준화 전달과 결과 검토에서 발견한 오류, 조치와 남은 한계 |
 | [이전 Gate 구현](./docs/LEGACY_GATE_V2.md) | 보존 소스와 현재 구현의 차이 |

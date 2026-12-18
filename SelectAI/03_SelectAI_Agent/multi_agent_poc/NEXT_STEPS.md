@@ -14,7 +14,7 @@
 ## 11월 26일 확인한 항목
 
 - 실제 DB 계약 20/20, 전체 JSON 전달 해시·읽기 확인값·잘못된 action/실행 금지 검사.
-- Native 순차 POC_N3_CHAIN_TEAM의 고유 Worker 3개/Task 4개 전체 조회 통과.
+- Team `POC_N3_CHAIN_TEAM` (순차 실행)에서 Agent 3개가 Task 4개를 수행한 전체 조회 시험 통과.
 - 실제 상품 129/Pro Maple Bat/192.99와 미국 여성 Baseball 매출 6,063,776.96을 독립 SQL과 대조.
 - 모델의 기준값 재작성 대신 저장 문맥에서 기본 SQL Tool로 전달하는 어댑터 적용. SQL 생성·실행은 Oracle RUNSQL.
 - 실제 SQL 관찰 보존 및 검토 연결. 모델의 임의 설명/숫자는 결과로 신뢰하지 않음.
@@ -26,7 +26,7 @@
 2. Human 실제 대기·동일 대화 답변·후보 확정·재개. 후보 ID 검사와 사용자 응답 인증 구분.
 3. 다양한 자연어, 제외·범위·월별 집계, 무관한 질문과 메타 정책 적용 한계 확인.
 4. 같은 뜻의 질문에 대한 표준화·메타 적용 전후 비교. 커서 및 결과 재사용 여부는 DB 진단으로 구분.
-5. Supervisor 비교 Team의 위임 누락·반복·형식 오류. 기본 순차 성공을 Supervisor 성공으로 세지 않음.
+5. Team `POC_N3_TEAM` (위임 비교)의 위임 누락·반복·형식 오류. 기본 순차 성공을 Supervisor Agent 성공으로 세지 않음.
 6. 취소 후 미완료로 남은 이력과 실제 Scheduler 작업 구분, 운영 부하/시간 제한 검토.
 
-현재 기본 Team은 [04_set_session.sql](./docs/NATIVE_SQL.md#04_set_sessionsql)에서 선택하는 POC_N3_CHAIN_TEAM이다. Supervisor 비교 Team은 기본 실행에서 제외한다.
+현재 기본 Team은 [04_set_session.sql](./docs/NATIVE_SQL.md#04_set_sessionsql)에서 선택하는 POC_N3_CHAIN_TEAM이다. Team `POC_N3_TEAM` (위임 비교)은 기본 실행에서 제외한다.

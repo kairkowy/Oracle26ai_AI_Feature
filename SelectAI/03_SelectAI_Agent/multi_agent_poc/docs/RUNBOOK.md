@@ -10,14 +10,22 @@ LAB 검증 DB는 23.26.4.0.0이다. DBMS_CLOUD_AI/DBMS_CLOUD_AI_AGENT, SQL Tool,
 
 **기존 LAB**에서는 이미 설치된 `POC_N3_CHAIN_TEAM`을 사용한다. [04_set_session.sql](./NATIVE_SQL.md#04_set_sessionsql)로 Team 상태를 확인하고 현재 세션에서 선택한다. 설치를 반복하지 않는다.
 
-**최초 설치** 시 [SQL 원문](./NATIVE_SQL.md)의 9개 파일을 독립된 `native` 폴더에 준비한다. 프로파일의 모델과 엔드포인트를 확인한 후 그 폴더를 작업 디렉터리로 지정해 아래 명령을 실행한다.
+**최초 설치** 시 [SQL 스크립트](./NATIVE_SQL.md)의 9개 파일을 독립된 `native` 폴더에 준비한다. 프로파일의 모델과 엔드포인트를 확인한 후 그 폴더를 작업 디렉터리로 지정해 아래 명령을 실행한다.
 
-~~~sql
+```sql
+-- ==========================================================
+-- 1. 최초 설치와 컴파일 오류 확인
+-- 기존 LAB에서는 @04_set_session.sql만 실행한다.
+-- ==========================================================
 @install.sql
-SELECT name,type,line,position,text FROM user_errors
- WHERE name LIKE 'POC_N3%' ORDER BY name,sequence;
+
+SELECT name, type, line, position, text
+  FROM user_errors
+ WHERE name LIKE 'POC_N3%'
+ ORDER BY name, sequence;
+
 @04_set_session.sql
-~~~
+```
 
 설치는 기존 원천·사전 데이터를 재적재하거나 수정하지 않는다. 설치 후 Team은 비활성화되고 04가 검증된 POC_N3_CHAIN_TEAM을 활성화/선택한다. 기존 LAB에 동명 객체가 있으면 install을 다시 실행하지 않는다. 이번 LAB에는 변경 패키지·Task와 새 CHAIN_TEAM을 적용했다. 최초 설치 스크립트는 중복 실행 가능한 업그레이더가 아니다. 특히 Team의 Task 수만 SET_ATTRIBUTES로 늘렸을 때 필요한 Scheduler 작업이 생기지 않은 사례가 있어 새 이름 Team으로 생성했다.
 
@@ -25,13 +33,26 @@ SELECT name,type,line,position,text FROM user_errors
 
 SQL*Plus에서 한 문장씩 실행한다. 각 질문마다 Gate/요청 ID 함수를 호출할 필요가 없다.
 
-~~~sql
+```sql
+-- ==========================================================
+-- 2. SELECT AI AGENT 실행 예시
+-- 질문을 한 문장씩 실행한다.
+-- ==========================================================
+-- 1. 상품 조회
 SELECT AI AGENT 프로 메이플 배트의 상품 ID와 상품명과 정가를 조회해줘;
+
+-- 2. 매출 합계
 SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘;
+
+-- 3. Human Tool (상품 후보 선택)
 SELECT AI AGENT Team shirt의 상품 ID와 상품명과 정가를 조회해줘;
+
+-- 4. SHOWSQL (SQL 작성)
 SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘;
+
+-- 5. EXPLAINSQL (SQL 설명)
 SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘;
-~~~
+```
 
 1·2는 상품/집계 예, 3은 Human 후보 확인 예, 4·5는 actions 예다. 다섯 문장 모두 현재 기본 경로에서 통과했다고 해석하지 않는다. 실제 통과 질문과 근거는 검증 결과에 있다. Human 대기·재개는 미검증이며 실제 응답에 제시된 후보 ID를 같은 대화에서 답해야 한다. 예제 후보를 고정 정답으로 사용하지 않는다.
 
@@ -45,36 +66,60 @@ SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 
 
 ## 4. 기본 SQL Tool 단독 진단
 
-~~~sql
+```sql
+-- ==========================================================
+-- 4. SQL Tool (단독 진단) 선택
+-- POC_N3_SQL_TEAM
+-- ==========================================================
 BEGIN
- FOR r IN (SELECT status FROM user_ai_agent_teams
-           WHERE agent_team_name='POC_N3_SQL_TEAM') LOOP
-   IF r.status<>'ENABLED' THEN
-     DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(team_name=>'POC_N3_SQL_TEAM');
-   END IF;
- END LOOP;
- DBMS_CLOUD_AI_AGENT.SET_TEAM(team_name=>'POC_N3_SQL_TEAM');
+  FOR r IN (
+    SELECT status
+      FROM user_ai_agent_teams
+     WHERE agent_team_name = 'POC_N3_SQL_TEAM'
+  ) LOOP
+    IF r.status <> 'ENABLED' THEN
+      DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(
+        team_name => 'POC_N3_SQL_TEAM'
+      );
+    END IF;
+  END LOOP;
+
+  DBMS_CLOUD_AI_AGENT.SET_TEAM(
+    team_name => 'POC_N3_SQL_TEAM'
+  );
 END;
 /
-SELECT AI AGENT 상품 ID 129의 상품 ID, 상품명, 정가를 조회해줘;
-~~~
 
-RUNSQL/SHOWSQL/EXPLAINSQL은 실제 Tool INPUT의 ACTION으로 구분한다. QUERY에는 자연어 질문을 전달한다. 기본 흐름 복귀는 @04_set_session.sql이다. Supervisor 비교 POC_N3_TEAM과 전달 진단 POC_N3_HANDOFF_TEAM은 별도 실험이며 기본 경로 통과를 이들 통과로 보고하지 않는다.
+SELECT AI AGENT 상품 ID 129의 상품 ID, 상품명, 정가를 조회해줘;
+```
+
+Tool 실행 이력에서 `INPUT`의 `ACTION` 값으로 `RUNSQL`, `SHOWSQL`, `EXPLAINSQL`을 구분한다. `QUERY`에는 자연어 질문이 들어간다. 기본 Team으로 돌아갈 때는 `@04_set_session.sql`을 실행한다. `POC_N3_TEAM` (위임 비교)과 `POC_N3_HANDOFF_TEAM` (문맥 전달 진단)은 별도 실험이며 기본 경로 통과를 이들 통과로 보고하지 않는다.
 
 ## 5. 같은 질문과 표현 변경 시험 재현하기
 
 [평가에 사용한 다섯 문장](./EVALUATION.md) 중 첫 번째 예다. LAB에서 배치한 어댑터를 직접 호출해 SQL Tool의 `SHOWSQL` 원문을 수집한다. 전체 Agent를 실행하는 2절과 별개의 시험이다.
 
-~~~sql
+```sql
+-- ==========================================================
+-- 5. SHOWSQL (생성 SQL 확인) 실행
+-- 질문마다 새 DB 세션을 사용한다.
+-- ==========================================================
 SET LONG 200000
 VARIABLE question VARCHAR2(1000)
 EXEC :question := '미국 여성 고객의 야구용품 매출액 합계를 알려줘.';
 
-SELECT POC_N3_CTX.standardize(:question) AS written_context FROM dual;
-SELECT POC_N3_CTX.read_context(:question) AS read_context FROM dual;
-SELECT POC_N3_CTX.execute_sql('SHOWSQL') AS receipt FROM dual;
-SELECT POC_N3_CTX.review_observation(:question) AS observation FROM dual;
-~~~
+SELECT POC_N3_CTX.standardize(:question) AS written_context
+  FROM dual;
+
+SELECT POC_N3_CTX.read_context(:question) AS read_context
+  FROM dual;
+
+SELECT POC_N3_CTX.execute_sql('SHOWSQL') AS receipt
+  FROM dual;
+
+SELECT POC_N3_CTX.review_observation(:question) AS observation
+  FROM dual;
+```
 
 1. 호출마다 **새 DB 세션**을 사용한다. 한 세션에서 같은 문맥과 action으로 재호출하면 어댑터가 보존한 결과를 돌려줄 수 있다. 표준화와 읽기 결과가 `READY`인지 확인하고 오류나 후보 확인 요청이 있으면 중단한다.
 2. `observation`의 `native_sql_input.QUERY`, `actual_result_text`, `sql_observation_id`를 구분해 수집한다. 원문 비교에는 SQL 문자열을 사용한다. SQL*Plus 화면 줄바꿈이나 공백이 섞이지 않도록 원본 CLOB의 JSON 문자열을 추출한다.
@@ -92,7 +137,7 @@ SELECT POC_N3_CTX.review_observation(:question) AS observation FROM dual;
 | DB 결과 검토 | `observation-contracts.cjs` | 새 세션의 합성 관찰값으로 오류 차단, 재호출, 결과 유형을 검사 |
 | 전체 Agent | `direct-agent.cjs` | 같은 실행에서 Task 4개와 필수 Tool 확인, 실제 조회 행 및 최종 답변을 기준 SQL과 대조 |
 
-DB 결과 검토에서는 모델을 호출하지 않는다. 전체 시험에서 클라이언트가 답변을 받기 전에 연결이 끊기면 검토 Tool까지 정확해도 전체 통과로 세지 않는다.
+DB 결과 검토에서는 모델을 호출하지 않는다. 전체 시험에서 클라이언트가 답변을 받기 전에 연결이 끊기면 Tool `POC_N3_REVIEW_TOOL`까지 정확해도 전체 통과로 세지 않는다.
 
 같은 문장을 다른 대화에서 실행했을 때 새 이력이 없었던 요청은 SQL 생성 표본에 넣지 않는다. DB 내부의 커서·결과 재사용 여부는 별도 진단 항목이다. 사용자에게 전달된 값과 단위는 이력과 무관하게 채점한다.
 

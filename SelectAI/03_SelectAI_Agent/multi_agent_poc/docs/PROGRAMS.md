@@ -4,7 +4,7 @@
 
 ## SQL 파일별 역할
 
-[SQL 원문과 주석](./NATIVE_SQL.md)은 순차 Team의 9개 파일을 설치 순서대로 정리했다. 문서에서 파일명을 선택하면 해당 코드가 열린다.
+[SQL 스크립트와 주석](./NATIVE_SQL.md)은 순차 Team의 9개 파일을 설치 순서대로 정리했다. 문서에서 파일명을 선택하면 해당 코드가 열린다.
 
 | 파일 | 설명 |
 |---|---|
@@ -12,7 +12,7 @@
 | [00_precheck.sql](./NATIVE_SQL.md#00_prechecksql) | 기존 데이터·사전·메타·기준 프로파일 및 Oracle 변수 API 사전 확인 |
 | [01_profiles.sql](./NATIVE_SQL.md#01_profilessql) | 기존 연결 구성을 복제하고 새 Agent/SQL 프로파일 4개 생성 |
 | [02_context_tools.sql](./NATIVE_SQL.md#02_context_toolssql) | POC_N3_CTX 패키지와 Tool 함수. 사전·문맥·후보·기본 SQL Tool 어댑터·실제 결과 연결 |
-| [03_agents.sql](./NATIVE_SQL.md#03_agentssql) | CREATE_TOOL 7개, Worker 3개와 Supervisor, Task·진단/비교 Team 정의 |
+| [03_agents.sql](./NATIVE_SQL.md#03_agentssql) | Tool 7개, Agent 3개, Supervisor Agent (위임 담당) 1개, Task 6개와 Team (진단·비교용) 3개 생성 |
 | [04_set_session.sql](./NATIVE_SQL.md#04_set_sessionsql) | 검증된 POC_N3_CHAIN_TEAM 활성화 및 현재 세션 선택 |
 | [05_examples.sql](./NATIVE_SQL.md#05_examplessql) | 사용자 질문 5개, SQL/Handoff 단독 진단 예. 자동 일괄 실행하지 않음 |
 | [06_inspect.sql](./NATIVE_SQL.md#06_inspectsql) | 실제 Team/Task/Tool 이력과 독립 상품·판매 기준 SQL |

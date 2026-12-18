@@ -14,23 +14,24 @@
 | 상품 전체 Native | 통과 / 269.0초 | product_id=129, Pro Maple Bat, list_price=192.99. |
 | 매출 전체 Native | 통과 / 266.7초 | revenue_sum=6063776.96. 원문 “매상” 표시 유지. |
 | Human 후보 선택 후 API 재개 | 통과 | 실제 반환 후보 중 ID 41 → Team shirt / 44.99. revision 2, SQL 1회. |
-| Human Worker 대기 | 관찰 | STANDARD_HUMAN_TASK WAITING_FOR_HUMAN. |
+| Human Tool (사용자 입력 대기) | 관찰 | STANDARD_HUMAN_TASK WAITING_FOR_HUMAN. |
 | 상위 Native Team 대기 | **실패** | SUCCEEDED 반환. 엄격 Human 시험 pass=false. |
 | SHOWSQL 전체 Native | **미완료** | 검증 도구 세션 재시작으로 클라이언트 중단. 요청 폐기, SQL 실행 0회. 모델 시간 초과의 증거가 아님. |
 | 클라이언트 경과 시간 취소 | 통과 | 2초 타이머 후 DB 정리 포함 11.016초에 CLIENT_DEADLINE_EXCEEDED / exit 1. FAILED·SQL 실행 0회. |
 | 기존 자산 보존 | 통과 | 표준화·메타 13개 테이블 내용 해시/건수 동일, SH 재적재 없음. |
 
-실행형 성공 경로는 사용자 report가 저장 보고서와 문자 단위로 같고, 승인·실행·현재 SQL CLOB가 같으며 SQL 실행은 요청당 1회였다. 실제 Supervisor와 Worker 3종의 이력·요청 ID 위임을 확인했다. 개발 중 발견한 상품 조회의 불필요한 SALES 조인/행 중복은 데이터셋 소스 제한·고유 키 검사로 보완했고 독립 SQL로 재검증했다.
+실행형 성공 경로는 사용자 report가 저장 보고서와 문자 단위로 같고, 승인·실행·현재 SQL CLOB가 같으며 SQL 실행은 요청당 1회였다. Supervisor Agent (위임 담당)와 Agent 3개의 실행 이력에서 요청 ID 전달을 확인했다. 개발 중 발견한 상품 조회의 불필요한 SALES 조인/행 중복은 데이터셋 소스 제한·고유 키 검사로 보완했고 독립 SQL로 재검증했다.
 
 상위 Human 상태를 공개 SET_EXECUTION_STATE로 WAITING_FOR_HUMAN으로 보정하려는 진단도 ORA-20053으로 거절됐다. 원인을 특정 프레임워크 버그로 확정하지 않는다. Gate는 NEEDS_CLARIFICATION을 기준으로 선택 전 SQL 생성을 막는다. 이는 API 흐름의 검증이며 Native 상위 대기가 정상이라는 뜻이 아니다.
 
 ## 독립 비교 SQL
 
-~~~sql
+```sql
 -- 상품 기준값: 판매 이력 조인 없이 실제 상품 행 비교.
 SELECT prod_id AS product_id, prod_name AS product_name,
        prod_list_price AS list_price
-  FROM products WHERE prod_id = 129;
+  FROM products
+ WHERE prod_id = 129;
 
 -- 국가/성별/상품분류 필터의 전체 매출. 상품별 GROUP BY를 추가하지 않는다.
 SELECT SUM(s.amount_sold) AS revenue_sum
@@ -42,7 +43,7 @@ SELECT SUM(s.amount_sold) AS revenue_sum
  WHERE c.cust_gender = 'F'
    AND n.country_name = 'United States of America'
    AND p.prod_category = 'Baseball';
-~~~
+```
 
 ## 한계
 

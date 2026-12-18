@@ -51,7 +51,7 @@
 
 ## 4. Oracle 상태 변수와 Agent 메모리
 
-이번 구현은 DBMS_CLOUD_AI_AGENT의 state_variables로 Tool 간 문맥을 전달한다. 표준화 Tool이 SET_VARIABLE로 JSON을 저장하고 조회/검토 Tool이 GET_VARIABLE로 읽는다. 변수명은 poc_standard_context다.
+`DBMS_CLOUD_AI_AGENT`의 `state_variables` (실행 상태 변수)로 Tool 간 문맥을 전달한다. `POC_N3_STANDARD_TOOL` (표준화)에서 `SET_VARIABLE`로 `poc_standard_context`에 JSON을 저장한다. `POC_N3_READ_TOOL` (문맥 확인)과 `POC_N3_REVIEW_TOOL` (검토)에서 `GET_VARIABLE`로 같은 JSON을 읽는다.
 
 | JSON 필드 | 의미 |
 |---|---|
@@ -62,9 +62,9 @@
 | question_hints / metadata | 기존 질문 용어와 데이터셋·필드·조인 정보 |
 | product_resolution / confirmed_product_id | 실제 후보와 확정한 상품 ID |
 
-다음 Worker의 Tool이 읽은 JSON이 원래 Tool 출력과 같은지는 Oracle Tool 실행 이력으로 비교한다. 값이 없으면 전달 실패로 보고한다. 별도 DB 테이블을 조회해 성공처럼 대체하지 않는다. 실제 SQL Tool 입력에서 기준값을 다시 확인해야 한다.
+`POC_N3_STANDARD_TOOL`과 `POC_N3_CONFIRM_TOOL` (후보 확정)은 전체 문맥을 저장하고 `receipt_version`, `status`, `context_id`, `revision`, `needs_human`, `context_sha256`, `context_chars`를 반환한다. 사용자 확인이 필요하면 실제 상품 후보인 `product_resolution`도 포함한다.
 
-표준화/후보 확정 Tool의 반환은 작은 확인값이다. 전체 문맥은 `poc_standard_context`에 저장하고, Tool은 `receipt_version`, `status`, `context_id`, `revision`, `needs_human`, `context_sha256`, `context_chars`를 반환한다. 확인이 필요하면 실제 `product_resolution`도 포함한다. 조회/검토 Tool은 저장한 전체 JSON을 읽는다. 테스트는 실제 읽기 원문을 UTF-8로 해시해 확인값과 대조한다. 문맥 전달의 동일성과 SQL 의미의 정확성은 별도로 검증한다.
+문맥이 그대로 전달됐는지는 Tool 실행 이력으로 확인한다. `POC_N3_READ_TOOL`이 읽은 JSON 원문을 UTF-8로 인코딩해 SHA-256을 계산하고 저장 시점의 `context_sha256`과 비교한다. 값이 없으면 전달 실패로 기록한다. 확정한 기준값이 실제 SQL Tool의 `QUERY`에 포함됐는지도 별도로 확인한다.
 
 확인값 계산은 SQL `STANDARD_HASH`와 `UTL_I18N.STRING_TO_RAW`를 사용한다. 추가 DBMS_CRYPTO 권한을 요구하지 않는다. 현재 구현은 VARCHAR2 32767바이트 안에서 전체 문맥을 변환할 수 있는지 먼저 확인한다. 초과하면 `CONTEXT_TOO_LARGE_FOR_RECEIPT` 오류를 반환하며, 일부만 잘라 해시하지 않는다.
 
