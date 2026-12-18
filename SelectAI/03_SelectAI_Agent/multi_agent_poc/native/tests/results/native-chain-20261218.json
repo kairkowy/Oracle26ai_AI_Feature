@@ -1,0 +1,386 @@
+{
+  "dateKST": "2026-12-18",
+  "model": "granite4.1:8b",
+  "entry": "SELECT AI AGENT",
+  "team": "POC_N3_CHAIN_TEAM",
+  "tests": {
+    "context-contracts": {
+      "pass": true,
+      "passed": 20,
+      "total": 20,
+      "cases": [
+        "missing context is an explicit error",
+        "unsupported SQL action is rejected without invoking a SQL tool",
+        "real dictionary canonical values",
+        "Oracle variable read is identical to actual written context",
+        "validated context is published as an Oracle instruction variable without model rewriting",
+        "tampered context-read stamp cannot invoke a SQL tool",
+        "review requires the native observation for this execution",
+        "standard Tool receipt hashes the exact full UTF-8 stored context",
+        "supplementary Unicode characters preserve the exact UTF-8 digest",
+        "oversized context is rejected rather than hashed after truncation",
+        "original question mismatch is rejected and stale instruction context is cleared",
+        "SQL adapter rejects a context that has not been validated by the read tool",
+        "same question retry preserves context identity",
+        "real duplicate product needs clarification",
+        "clarification receipt preserves actual candidates",
+        "unresolved context cannot be used for SQL",
+        "unoffered product ID cannot be confirmed",
+        "actual offered candidate advances revision and narrows product bindings",
+        "explicit SQL-only request cannot accidentally use RUNSQL",
+        "cleared runtime context cannot leak into another question"
+      ]
+    },
+    "observation-contracts": {
+      "pass": true,
+      "passed": 26,
+      "total": 26,
+      "cases": [
+        "regular rows",
+        "no rows (Oracle text)",
+        "empty array",
+        "COUNT zero",
+        "SUM NULL",
+        "SHOWSQL returns text only",
+        "EXPLAINSQL returns text only",
+        "missing outer status",
+        "nested error",
+        "invalid rows",
+        "Oracle error",
+        "fabricated text",
+        "changed output, stale hash",
+        "missing context hash",
+        "wrong action",
+        "changed query with matching number",
+        "incorrect profile",
+        "reuse same validated receipt",
+        "empty read stamp",
+        "incomplete stamp",
+        "altered stamp",
+        "changed context before next worker",
+        "block RUNSQL for 실행 없이 SQL을 보여줘.",
+        "block RUNSQL for SQL을 설명해줘.",
+        "block RUNSQL for 쿼리문만 작성해줘.",
+        "block RUNSQL for Show SQL only."
+      ]
+    },
+    "offline-evidence": {
+      "passed": 5,
+      "total": 5,
+      "pass": true
+    }
+  },
+  "runs": [
+    {
+      "kind": "aggregate",
+      "scenario": "first-aggregate",
+      "startedAt": "2026-12-18T01:59:02.519Z",
+      "elapsedMs": 317994,
+      "question": "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "tasks": [
+        {
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 35279
+        },
+        {
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 51080
+        },
+        {
+          "task": "POC_N3_QUERY_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 120311
+        },
+        {
+          "task": "POC_N3_REVIEW_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 106593
+        }
+      ],
+      "tools": [
+        {
+          "tool": "POC_N3_STANDARD_TOOL",
+          "elapsedMs": 20
+        },
+        {
+          "tool": "POC_N3_READ_TOOL",
+          "elapsedMs": 13
+        },
+        {
+          "tool": "POC_N3_EXECUTE_TOOL",
+          "elapsedMs": 85704
+        },
+        {
+          "tool": "POC_N3_REVIEW_TOOL",
+          "elapsedMs": 12
+        }
+      ],
+      "answer": [
+        "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계는 6,063,776.96 원입니다."
+      ],
+      "taskAndToolHistoryVerified": true,
+      "contextSHA256Matched": true,
+      "nativeSQLTool": "POC_N3_SALES_SQL",
+      "action": "RUNSQL",
+      "outputSHA256Matched": true,
+      "canonicalValues": [
+        {
+          "field": "category",
+          "value": "Baseball"
+        },
+        {
+          "field": "country",
+          "value": "United States of America"
+        },
+        {
+          "field": "gender",
+          "value": "F"
+        }
+      ],
+      "nativeRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "pass": false,
+      "issue": "Unsupported KRW unit in SH answer"
+    },
+    {
+      "kind": "product",
+      "scenario": "first-product",
+      "startedAt": "2026-12-18T02:04:24.325Z",
+      "elapsedMs": 546992,
+      "question": "상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.",
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "tasks": [
+        {
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "RUNNING",
+          "elapsedMs": null
+        },
+        {
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": null,
+          "elapsedMs": null
+        },
+        {
+          "task": "POC_N3_QUERY_TASK",
+          "state": null,
+          "elapsedMs": null
+        },
+        {
+          "task": "POC_N3_REVIEW_TASK",
+          "state": null,
+          "elapsedMs": null
+        }
+      ],
+      "tools": [
+        {
+          "tool": "POC_N3_STANDARD_TOOL",
+          "elapsedMs": 20
+        }
+      ],
+      "pass": false,
+      "issue": "NJS-123: call timeout of 540000 ms exceeded"
+    },
+    {
+      "kind": "product",
+      "scenario": "revised-product",
+      "startedAt": "2026-12-18T02:13:41.126Z",
+      "elapsedMs": 229841,
+      "question": "상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.",
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "tasks": [
+        {
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 24311
+        },
+        {
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 42072
+        },
+        {
+          "task": "POC_N3_QUERY_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 66932
+        },
+        {
+          "task": "POC_N3_REVIEW_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 91707
+        }
+      ],
+      "tools": [
+        {
+          "tool": "POC_N3_STANDARD_TOOL",
+          "elapsedMs": 18
+        },
+        {
+          "tool": "POC_N3_READ_TOOL",
+          "elapsedMs": 14
+        },
+        {
+          "tool": "POC_N3_EXECUTE_TOOL",
+          "elapsedMs": 29864
+        },
+        {
+          "tool": "POC_N3_REVIEW_TOOL",
+          "elapsedMs": 11
+        }
+      ],
+      "answer": [
+        "129 Pro Maple Bat 192.99"
+      ],
+      "taskAndToolHistoryVerified": true,
+      "contextSHA256Matched": true,
+      "nativeSQLTool": "POC_N3_PRODUCT_SQL",
+      "action": "RUNSQL",
+      "outputSHA256Matched": true,
+      "canonicalValues": [],
+      "nativeRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "referenceAndFinalMatched": true,
+      "queryWorkerReceiptOnly": true,
+      "pass": true
+    },
+    {
+      "kind": "aggregate",
+      "scenario": "revised-aggregate-identical",
+      "startedAt": "2026-12-18T02:17:31.655Z",
+      "elapsedMs": 4752,
+      "question": "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "tasks": [],
+      "tools": [],
+      "answer": [
+        "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계는 6,063,776.96 원입니다."
+      ],
+      "pass": false,
+      "issue": "Expected one actual Native execution for this conversation; a returned answer alone is insufficient"
+    },
+    {
+      "kind": "aggregate",
+      "scenario": "revised-aggregate-rephrased",
+      "startedAt": "2026-12-18T02:17:54.307Z",
+      "elapsedMs": 284681,
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "tasks": [
+        {
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 33839
+        },
+        {
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 43477
+        },
+        {
+          "task": "POC_N3_QUERY_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 108420
+        },
+        {
+          "task": "POC_N3_REVIEW_TASK",
+          "state": "SUCCEEDED",
+          "elapsedMs": 94128
+        }
+      ],
+      "tools": [
+        {
+          "tool": "POC_N3_STANDARD_TOOL",
+          "elapsedMs": 21
+        },
+        {
+          "tool": "POC_N3_READ_TOOL",
+          "elapsedMs": 13
+        },
+        {
+          "tool": "POC_N3_EXECUTE_TOOL",
+          "elapsedMs": 68449
+        },
+        {
+          "tool": "POC_N3_REVIEW_TOOL",
+          "elapsedMs": 11
+        }
+      ],
+      "answer": [
+        "6063776.96"
+      ],
+      "taskAndToolHistoryVerified": true,
+      "contextSHA256Matched": true,
+      "nativeSQLTool": "POC_N3_SALES_SQL",
+      "action": "RUNSQL",
+      "outputSHA256Matched": true,
+      "canonicalValues": [
+        {
+          "field": "category",
+          "value": "Baseball"
+        },
+        {
+          "field": "country",
+          "value": "United States of America"
+        },
+        {
+          "field": "gender",
+          "value": "F"
+        }
+      ],
+      "nativeRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "referenceAndFinalMatched": true,
+      "queryWorkerReceiptOnly": true,
+      "pass": true
+    }
+  ],
+  "declarations": {
+    "agent": 4,
+    "toolTaskTeam": 17
+  },
+  "postCheck": {
+    "plsqlSourcesMatched": true,
+    "plsqlCount": 7,
+    "compileErrors": 0,
+    "metadataTableCount": 13,
+    "metadataHashesUnchanged": true,
+    "sourceCountsUnchanged": true
+  }
+}

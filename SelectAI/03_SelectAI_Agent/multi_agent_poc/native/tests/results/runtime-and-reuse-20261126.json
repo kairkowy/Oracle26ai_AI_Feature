@@ -1,0 +1,179 @@
+{
+  "checkedAt": "2026-11-26T04:56:25.355Z",
+  "protectedTableSnapshotsIdentical": true,
+  "tables": {
+    "POC_STD_DOMAIN": {
+      "rows": 5,
+      "sha256": "789d9519b9956e16c48f413e021fd0b9daaa0e48a91b903bc394c962b8da6fef"
+    },
+    "POC_STD_VALUE": {
+      "rows": 117,
+      "sha256": "a6902e5b4b3429920af54e52a067349c84a4387468e407647ba28822269a2c9c"
+    },
+    "POC_STD_ALIAS": {
+      "rows": 469,
+      "sha256": "7f3a968f75a0b24f5471bb71aefa6b6fbb2e23f0e8ca34a033ac6609401c05c7"
+    },
+    "POC_QUESTION_TERM": {
+      "rows": 96,
+      "sha256": "4e5be6f45debe868bc0daa4bfc4c857698509b4a892ee9d128f95175ff61fe4f"
+    },
+    "POC_AI_DATASET": {
+      "rows": 2,
+      "sha256": "cb6bb764474b239121279e16592d34dcb9eaae34121294c3a8b8deb817f49d00"
+    },
+    "POC_AI_FIELD": {
+      "rows": 13,
+      "sha256": "b116a6058db8c9eabd0eaea54c2ec38525acef2abde02d15f0fa96d799c09b78"
+    },
+    "POC_AI_DATASET_FIELD": {
+      "rows": 19,
+      "sha256": "6862c5f75d66f448c84a0c64fa68705a7a001a2ec757d26ade08e28527928be3"
+    },
+    "POC_AI_JOIN": {
+      "rows": 4,
+      "sha256": "d1091b37852f2ed819fe6c32538ff4fb336e4412c5b79bb7c668db39599f22d8"
+    },
+    "POC_AI_OPERATOR": {
+      "rows": 11,
+      "sha256": "f96f99518669abd3f991ce207b01a4191e8e9ae1b5aeb385d4d459658d7a2d14"
+    },
+    "POC_AI_AGGREGATE": {
+      "rows": 5,
+      "sha256": "e5033afa3c024d16707d075e7a25e1fc6831888002b2d70c47bc4dd2b4acd283"
+    },
+    "POC_AI_POLICY": {
+      "rows": 9,
+      "sha256": "d70a9269fcaa6385ce86226d406aa2f8587af7f2215eda911cdb4b60754b963b"
+    },
+    "POC_PROMPT": {
+      "rows": 1,
+      "sha256": "2da2a657c25219a687a65bed0d9be8f887d618efecd76d4d3e21777c350dd6fe"
+    },
+    "POC_SETTING": {
+      "rows": 3,
+      "sha256": "44504eb9b915ae8f38e63fdfa21cc70d6a369bcadba8c9ddb904b9eeca7078fc"
+    }
+  },
+  "runtime": {
+    "checkedAt": "2026-11-26T04:55:41.347Z",
+    "profiles": [
+      {
+        "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+        "ATTRIBUTE_NAME": "conversation",
+        "ATTRIBUTE_VALUE": "false"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+        "ATTRIBUTE_NAME": "max_tokens",
+        "ATTRIBUTE_VALUE": "2048"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+        "ATTRIBUTE_NAME": "model",
+        "ATTRIBUTE_VALUE": "granite4.1:8b"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+        "ATTRIBUTE_NAME": "case_sensitive_values",
+        "ATTRIBUTE_VALUE": "true"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+        "ATTRIBUTE_NAME": "conversation",
+        "ATTRIBUTE_VALUE": "false"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+        "ATTRIBUTE_NAME": "enforce_object_list",
+        "ATTRIBUTE_VALUE": "true"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+        "ATTRIBUTE_NAME": "max_tokens",
+        "ATTRIBUTE_VALUE": "2048"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+        "ATTRIBUTE_NAME": "model",
+        "ATTRIBUTE_VALUE": "granite4.1:8b"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+        "ATTRIBUTE_NAME": "case_sensitive_values",
+        "ATTRIBUTE_VALUE": "true"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+        "ATTRIBUTE_NAME": "conversation",
+        "ATTRIBUTE_VALUE": "false"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+        "ATTRIBUTE_NAME": "enforce_object_list",
+        "ATTRIBUTE_VALUE": "true"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+        "ATTRIBUTE_NAME": "max_tokens",
+        "ATTRIBUTE_VALUE": "2048"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+        "ATTRIBUTE_NAME": "model",
+        "ATTRIBUTE_VALUE": "granite4.1:8b"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+        "ATTRIBUTE_NAME": "conversation",
+        "ATTRIBUTE_VALUE": "false"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+        "ATTRIBUTE_NAME": "max_tokens",
+        "ATTRIBUTE_VALUE": "2048"
+      },
+      {
+        "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+        "ATTRIBUTE_NAME": "model",
+        "ATTRIBUTE_VALUE": "granite4.1:8b"
+      }
+    ],
+    "teams": [
+      {
+        "AGENT_TEAM_NAME": "POC_N3_CHAIN_TEAM",
+        "STATUS": "ENABLED"
+      },
+      {
+        "AGENT_TEAM_NAME": "POC_N3_CLEAN_TEAM",
+        "STATUS": "DISABLED"
+      },
+      {
+        "AGENT_TEAM_NAME": "POC_N3_HANDOFF_TEAM",
+        "STATUS": "DISABLED"
+      },
+      {
+        "AGENT_TEAM_NAME": "POC_N3_SEQUENCE_TEAM",
+        "STATUS": "DISABLED"
+      },
+      {
+        "AGENT_TEAM_NAME": "POC_N3_SQL_TEAM",
+        "STATUS": "ENABLED"
+      },
+      {
+        "AGENT_TEAM_NAME": "POC_N3_TEAM",
+        "STATUS": "DISABLED"
+      }
+    ],
+    "compileErrors": [],
+    "runningJobs": [],
+    "counts": [
+      {
+        "PRODUCTS": 72,
+        "SALES": 918843
+      }
+    ],
+    "pass": true
+  },
+  "pass": true
+}

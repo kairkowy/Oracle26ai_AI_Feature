@@ -1,188 +1,101 @@
 # 직접 실행하기
 
-[POC 소개](../README.md) · [프로그램 설명](./PROGRAMS.md)
+[POC 소개](../README.md) · [검증 결과](./VALIDATION.md)
 
-이 가이드는 기존 LAB에서 직접 질문을 실행하는 순서를 먼저 설명한다. 새 환경을 설치하는 경우에는 마지막의 **신규 환경 준비와 설치**를 먼저 수행한다. 아래 예시는 SQL*Plus 기준이다.
+## 1. 준비와 설치
 
-## 1. 기존 LAB의 준비 상태 확인
+LAB 검증 DB는 23.26.4.0.0이다. DBMS_CLOUD_AI/DBMS_CLOUD_AI_AGENT, SQL Tool, RUN_TOOL, sequential Team, 런타임 변수 API와 필요한 권한/ACL이 있어야 한다. [공통 환경 구성](../../OnPremises_Setup.md)을 따른다.
 
-접속 정보는 기존 LAB 계정을 사용하고 암호는 실행 도구에서 입력한다. 먼저 v2 객체의 컴파일 오류와 Team 상태를 확인한다.
+기존 SH 5개 테이블, 표준화·메타 테이블 13개, POC_STANDARD, POC_PRODUCT_RESOLVE, POC_AI_PROFILE이 필요하다. 일반 SH만으로 사전이 준비되지는 않는다. 사전 seed는 이 폴더에 포함하지 않는다. 기존 프로파일의 연결 구성을 재사용하고 새 프로파일 4개의 모델은 service-ollama의 granite4.1:8b로 지정한다. DB 암호는 Git에 저장하지 않는다.
 
-~~~sql
-SELECT object_name, object_type, status FROM user_objects
- WHERE object_name LIKE 'POC_V2%' AND status <> 'VALID';
+**기존 LAB**에서는 이미 설치된 `POC_N3_CHAIN_TEAM`을 사용한다. [04_set_session.sql](./NATIVE_SQL.md#04_set_sessionsql)로 Team 상태를 확인하고 현재 세션에서 선택한다. 설치를 반복하지 않는다.
 
-SELECT name, type, line, position, text FROM user_errors
- WHERE name LIKE 'POC_V2%' ORDER BY name, sequence;
-
-SELECT agent_team_name, status FROM user_ai_agent_teams
- WHERE agent_team_name = 'POC_V2_TEAM';
-~~~
-
-앞의 두 조회는 오류 행이 없어야 한다. Team이 DISABLED이면 설정을 확인한 뒤 활성화한다. 기존 객체가 있는 LAB에서 install.sql을 다시 실행할 필요는 없다.
-
-~~~sql
-EXEC DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(team_name => 'POC_V2_TEAM');
-SET LONG 200000
-SET LONGCHUNKSIZE 200000
-~~~
-
-## 2. 첫 질문으로 상품 조회
-
-~~~sql
-SELECT POC_V2_GATE.run(
- '프로 메이플 배트의 상품 ID와 상품명과 정가를 조회해줘.',
- 'manual-20261124-01', 'turn-001'
-) AS response FROM dual;
-~~~
-
-호출은 JSON을 반환한다. status가 succeeded이면 report에서 표시 답변을 보고 result.rows에서 원시 결과를 확인한다. 다음은 핵심 필드만 발췌한 응답 형태다. 실제 report 전문과 요청 ID는 실행마다 다르다.
-
-~~~json
-{
-  "status": "succeeded",
-  "result": {
-    "rows": [
-      {"product_id": 129, "product_name": "Pro Maple Bat", "list_price": 192.99}
-    ]
-  }
-}
-~~~
-
-위 상품 기준값은 11월 20일 시험 결과다. 현재 데이터와 직접 비교하려면 다음 SQL을 실행한다.
-
-~~~sql
-SELECT prod_id, prod_name, prod_list_price
-  FROM products WHERE prod_id = 129;
-~~~
-
-## 3. 판매 집계 질문과 기준 SQL 대조
-
-~~~sql
-SELECT POC_V2_GATE.run(
- '미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘.',
- 'manual-20261124-01', 'turn-002'
-) AS response FROM dual;
-~~~
-
-result.rows의 revenue_sum을 다음 기준 SQL과 대조한다. 11월 20일 동일 조건의 합계는 6,063,776.96이었다. 이번 문서에서 “미국”으로 정리한 문장으로는 새로 DB 시험을 실행하지 않았다.
-
-~~~sql
-SELECT SUM(s.amount_sold) AS revenue_sum
-  FROM sales s
-  JOIN products p ON p.prod_id = s.prod_id
-  JOIN customers c ON c.cust_id = s.cust_id
-  JOIN countries n ON n.country_id = c.country_id
- WHERE n.country_name = 'United States of America'
-   AND c.cust_gender = 'F'
-   AND p.prod_category = 'Baseball';
-~~~
-
-## 4. 같은 상품명에 여러 후보가 있는 경우
-
-~~~sql
-SELECT POC_V2_GATE.run(
- 'Team shirt의 상품 ID와 상품명과 정가를 조회해줘.',
- 'manual-20261124-01', 'turn-003'
-) AS response FROM dual;
-~~~
-
-needs_human 응답의 question과 candidates를 확인한다. 실제 응답에 있는 상품 중 사용자가 원하는 ID를 골라 재개한다. 아래는 request_id, revision, 선택한 product_id를 입력받는 SQL*Plus 예다.
-
-~~~sql
-SET DEFINE ON
-ACCEPT request_id CHAR PROMPT '응답의 request_id: '
-ACCEPT request_revision NUMBER PROMPT '응답의 revision: '
-ACCEPT selected_product_id NUMBER PROMPT '선택한 실제 product_id: '
-
-SELECT POC_V2_GATE.resume(
- '&request_id', &request_revision, '&selected_product_id'
-) AS response FROM dual;
-
-UNDEFINE request_id
-UNDEFINE request_revision
-UNDEFINE selected_product_id
-~~~
-
-응답에 없는 ID를 예제값으로 고정 선택하지 않는다. 현재 후보 표시 한도는 5개이므로 원하는 상품이 없으면 더 정확한 상품명으로 새 질문을 한다.
-
-선택 후에는 revision이 증가하고 해당 ID의 결과가 나오는지 확인한다. 11월 20일 자동 시험에서는 후보 41을 골라 Team shirt, 정가 44.99를 확인했다. 이 시험은 실제 사람이 UI에서 답한 시험과 구분한다. 상위 Team 대기 상태 문제 때문에 Native 상태만 보고 사용자 확인이 끝났다고 판단하면 안 된다.
-
-## 5. 데이터를 실행하지 않는 두 질문
-
-~~~sql
--- 네 번째 질문: SQL 작성만 요청한다.
-SELECT POC_V2_GATE.run(
- '미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘.',
- 'manual-20261124-01', 'turn-004'
-) AS response FROM dual;
-
--- 다섯 번째 질문: SQL 설명만 요청한다.
-SELECT POC_V2_GATE.run(
- '미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘.',
- 'manual-20261124-01', 'turn-005'
-) AS response FROM dual;
-~~~
-
-이 두 경로의 전체 Native 회귀 검증은 완료하지 않았다. 직접 실행할 때는 문장·SQL/설명뿐 아니라 **데이터 실행이 없었는지** 확인한다. 요청의 execution_attempts는 0, result_json은 NULL이어야 한다.
-
-~~~sql
-SELECT client_turn_id, requested_action, state, execution_attempts,
-       CASE WHEN result_json IS NULL THEN 'NO_RESULT' ELSE 'HAS_RESULT' END AS result_state
-  FROM POC_V2_RUNS
- WHERE conversation_id = 'manual-20261124-01'
- ORDER BY created_at;
-~~~
-
-## 6. 재실행과 오류 확인
-
-같은 turn과 같은 원문을 다시 보내면 기존 요청을 읽는다. 새로 시험하려면 새로운 turn ID 또는 대화 ID를 사용한다. 같은 turn에 원문만 바꾸면 충돌을 거절한다. 원시 SELECT AI AGENT 대신 Gate.run/resume을 사용해야 최종 저장 결과 검증을 거친다.
-
-| 응답 status | 확인할 내용 |
-|---|---|
-| succeeded | report, 원시 result.rows 및 기준 SQL과의 일치 |
-| needs_human | 실제 question/candidates와 사용자 선택 |
-| running | 동일 요청이 아직 처리 중인지 |
-| failed / unsupported / error | error_code 및 아래 저장 오류. 결과 0건과 구분 |
-
-~~~sql
-SELECT request_id, revision, state, flow_steps, execution_attempts, last_error
-  FROM POC_V2_RUNS ORDER BY created_at DESC FETCH FIRST 10 ROWS ONLY;
-
-SELECT round_no, state_before, state_after, native_state,
-       started_at, ended_at, error_message
-  FROM POC_V2_EXECS WHERE request_id = :request_id ORDER BY round_no;
-~~~
-
-클라이언트에서 DB 호출을 취소한 뒤 늦게 오는 Tool 호출을 막으려면 POC_V2_CANCEL_FN(request_id, revision)을 사용한다. 이 함수는 요청을 폐기하는 함수이며 실행 중 SQL 자체의 중단은 드라이버 break()가 담당한다. NOWAIT 경합이 있으면 현재 트랜잭션이 끝난 뒤 상태를 재확인한다.
-
-## 신규 환경 준비와 설치
-
-일반 SH만 준비한 환경에는 표준화·업무 메타정보가 없으므로 이 폴더만 설치해서 바로 실행할 수 없다. 다음 자산을 먼저 확인한다.
-
-| 준비사항 | 내용 |
-|---|---|
-| DB·패키지 | Native Supervisor를 지원하는 RU와 DBMS_CLOUD_AI/DBMS_CLOUD_AI_AGENT, 객체 생성·실행·조회 권한 |
-| 원천 데이터 | PRODUCTS, SALES, CUSTOMERS, COUNTRIES, TIMES |
-| 기존 표준화 자산 | POC_STD_* 3개, POC_QUESTION_TERM, POC_STANDARD, POC_PRODUCT_RESOLVE |
-| 기존 메타정보 | POC_AI_* 업무 테이블 7개, POC_PROMPT, POC_SETTING |
-| 업무 모델 프로파일 | POC_AI_PROFILE. 검증 당시 gemma2:9b |
-| Native 모델·연결 | granite4.1:8b, DB에서 접근 가능한 Ollama endpoint·ACL·프록시 |
-
-패키지·권한·네트워크 준비는 [공통 환경 구성](../../OnPremises_Setup.md)을 참고한다. 00_profiles.sql의 http://service-ollama/v1은 LAB 서비스 주소 예시이므로 새 환경에 맞게 확인한다. SQL 프로파일은 기존 프로파일의 속성을 복제한다.
-
-SQL*Plus의 현재 디렉터리를 이 POC 폴더로 지정한 뒤 실행한다. DB 암호는 접속 도구에서 입력하며 저장소에 기록하지 않는다.
+**최초 설치** 시 [SQL 원문](./NATIVE_SQL.md)의 9개 파일을 독립된 `native` 폴더에 준비한다. 프로파일의 모델과 엔드포인트를 확인한 후 그 폴더를 작업 디렉터리로 지정해 아래 명령을 실행한다.
 
 ~~~sql
 @install.sql
+SELECT name,type,line,position,text FROM user_errors
+ WHERE name LIKE 'POC_N3%' ORDER BY name,sequence;
+@04_set_session.sql
 ~~~
 
-설치 순서는 프로파일 → 요청 테이블 → 실행 추적 테이블 → 업무 패키지 → 진입 패키지 → 취소 함수 → Agent 객체다. 마지막에 Team을 DISABLED로 둔다. 컴파일 확인 후 이 가이드 처음의 활성화와 질문 실행을 진행한다. install.sql은 최초 설치용이며 기존 v2 테이블을 삭제하거나 마이그레이션하지 않는다.
+설치는 기존 원천·사전 데이터를 재적재하거나 수정하지 않는다. 설치 후 Team은 비활성화되고 04가 검증된 POC_N3_CHAIN_TEAM을 활성화/선택한다. 기존 LAB에 동명 객체가 있으면 install을 다시 실행하지 않는다. 이번 LAB에는 변경 패키지·Task와 새 CHAIN_TEAM을 적용했다. 최초 설치 스크립트는 중복 실행 가능한 업그레이더가 아니다. 특히 Team의 Task 수만 SET_ATTRIBUTES로 늘렸을 때 필요한 Scheduler 작업이 생기지 않은 사례가 있어 새 이름 Team으로 생성했다.
 
-## 부록. Node 클라이언트와 자동 시험
+## 2. 사용자 질문 5개
 
-Node.js와 package.json의 oracledb 의존성을 준비한 뒤 node client.cjs를 실행하고 한 줄 JSON을 표준입력으로 전달한다. 자격 증명은 user/password/connectString, 새 질문은 question/conversation_id/client_turn_id, 재개는 request_id/revision/human_answer를 사용한다. 실제 암호 JSON은 파일·명령 인수·버전 관리에 남기지 않는다.
+SQL*Plus에서 한 문장씩 실행한다. 각 질문마다 Gate/요청 ID 함수를 호출할 필요가 없다.
 
-timeoutMs 기본값은 600000ms다. 드라이버 callTimeout 외에 별도의 경과 시간 타이머와 잘못된 위임 감시를 사용한다. 취소와 DB 정리에 시간이 추가되므로 타이머 시각이 즉시 종료 시각은 아니다.
+~~~sql
+SELECT AI AGENT 프로 메이플 배트의 상품 ID와 상품명과 정가를 조회해줘;
+SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘;
+SELECT AI AGENT Team shirt의 상품 ID와 상품명과 정가를 조회해줘;
+SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘;
+SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘;
+~~~
 
-tests/components.cjs는 보호 계약과 동시성을, tests/native.cjs는 실제 이력·상태 순서·보고서와 독립 SQL을 비교한다. tests/human.cjs는 실제 후보를 자동 선택하고 상위 Team 대기를 엄격히 검사한다. 이 엄격 검사의 실패를 통과로 바꾸지 않는다. 자동 시험은 POC 시험 요청을 생성하므로 운영 계정에서 실행하지 않는다.
+1·2는 상품/집계 예, 3은 Human 후보 확인 예, 4·5는 actions 예다. 다섯 문장 모두 현재 기본 경로에서 통과했다고 해석하지 않는다. 실제 통과 질문과 근거는 검증 결과에 있다. Human 대기·재개는 미검증이며 실제 응답에 제시된 후보 ID를 같은 대화에서 답해야 한다. 예제 후보를 고정 정답으로 사용하지 않는다.
+
+## 3. 실제 실행을 확인하기
+
+[06_inspect.sql](./NATIVE_SQL.md#06_inspectsql)의 SELECT로 현재 대화의 새 Team 이력, 완료된 Task 4개, STANDARD→READ→EXECUTE→REVIEW Tool 호출을 확인한다. 내부 RUN_TOOL이 별도 SQL Tool 이력 행으로 남지 않을 수 있다. 이 경우 EXECUTE 확인값과 REVIEW 출력의 native_sql_input/native_output_json을 연결한다. 자연어 QUERY, 실제 ACTION, 확정값과 원시 결과를 확인한다.
+
+기준 SQL은 상품 ID 129의 ID/명칭/정가, 전체 판매기간 미국 여성 고객의 Baseball 매출 합계다. 실제 Tool 반환 행과 최종 답변 모두 비교한다. 최종 답변에 정답 숫자가 보이는 것만으로 통과시키지 않는다.
+
+생성 SQL을 비교할 때는 [평가 기준](./EVALUATION.md)에 따라 `SHOWSQL` 원문을 별도로 수집한다. `RUNSQL` 응답이 같다는 사실만으로 SQL 원문 일치를 판정할 수 없다.
+
+## 4. 기본 SQL Tool 단독 진단
+
+~~~sql
+BEGIN
+ FOR r IN (SELECT status FROM user_ai_agent_teams
+           WHERE agent_team_name='POC_N3_SQL_TEAM') LOOP
+   IF r.status<>'ENABLED' THEN
+     DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(team_name=>'POC_N3_SQL_TEAM');
+   END IF;
+ END LOOP;
+ DBMS_CLOUD_AI_AGENT.SET_TEAM(team_name=>'POC_N3_SQL_TEAM');
+END;
+/
+SELECT AI AGENT 상품 ID 129의 상품 ID, 상품명, 정가를 조회해줘;
+~~~
+
+RUNSQL/SHOWSQL/EXPLAINSQL은 실제 Tool INPUT의 ACTION으로 구분한다. QUERY에는 자연어 질문을 전달한다. 기본 흐름 복귀는 @04_set_session.sql이다. Supervisor 비교 POC_N3_TEAM과 전달 진단 POC_N3_HANDOFF_TEAM은 별도 실험이며 기본 경로 통과를 이들 통과로 보고하지 않는다.
+
+## 5. 같은 질문과 표현 변경 시험 재현하기
+
+[평가에 사용한 다섯 문장](./EVALUATION.md) 중 첫 번째 예다. LAB에서 배치한 어댑터를 직접 호출해 SQL Tool의 `SHOWSQL` 원문을 수집한다. 전체 Agent를 실행하는 2절과 별개의 시험이다.
+
+~~~sql
+SET LONG 200000
+VARIABLE question VARCHAR2(1000)
+EXEC :question := '미국 여성 고객의 야구용품 매출액 합계를 알려줘.';
+
+SELECT POC_N3_CTX.standardize(:question) AS written_context FROM dual;
+SELECT POC_N3_CTX.read_context(:question) AS read_context FROM dual;
+SELECT POC_N3_CTX.execute_sql('SHOWSQL') AS receipt FROM dual;
+SELECT POC_N3_CTX.review_observation(:question) AS observation FROM dual;
+~~~
+
+1. 호출마다 **새 DB 세션**을 사용한다. 한 세션에서 같은 문맥과 action으로 재호출하면 어댑터가 보존한 결과를 돌려줄 수 있다. 표준화와 읽기 결과가 `READY`인지 확인하고 오류나 후보 확인 요청이 있으면 중단한다.
+2. `observation`의 `native_sql_input.QUERY`, `actual_result_text`, `sql_observation_id`를 구분해 수집한다. 원문 비교에는 SQL 문자열을 사용한다. SQL*Plus 화면 줄바꿈이나 공백이 섞이지 않도록 원본 CLOB의 JSON 문자열을 추출한다.
+3. 첫 문장 10회에서 입력의 동일성을 확인한 뒤 최초 SQL과 나머지 9개를 비교한다. 처음 얻은 SQL과 다른 네 표현의 SQL을 모아 조인 키, 필터, 합계와 집계 단위를 검토한다.
+4. 검토가 끝난 조회문 5개와 [독립 기준 SQL](./EVALUATION.md)을 동일한 읽기 전용 트랜잭션에서 실행해 반환 행과 금액을 대조한다. 이때 실행한 SQL은 `SHOWSQL`의 출력이다.
+
+## 6. LAB 시험과 오류 처리
+
+아래 표는 LAB에서 수행한 검사와 사용한 파일명이다. 실제 사용자 질문은 앞의 SQL만으로 실행한다.
+
+| 검사 | 실행 경로 | 통과 조건 |
+|---|---|---|
+| 판정기 | `evidence.test.cjs` | 필수 Task·Tool 누락, 잘못된 숫자 또는 누락된 상품명을 검출 |
+| DB 문맥 | `context-contracts.cjs` | 실제 사전·메타정보, 후보 선택과 문맥 저장·전달 조건 충족 |
+| DB 결과 검토 | `observation-contracts.cjs` | 새 세션의 합성 관찰값으로 오류 차단, 재호출, 결과 유형을 검사 |
+| 전체 Agent | `direct-agent.cjs` | 같은 실행에서 Task 4개와 필수 Tool 확인, 실제 조회 행 및 최종 답변을 기준 SQL과 대조 |
+
+DB 결과 검토에서는 모델을 호출하지 않는다. 전체 시험에서 클라이언트가 답변을 받기 전에 연결이 끊기면 검토 Tool까지 정확해도 전체 통과로 세지 않는다.
+
+같은 문장을 다른 대화에서 실행했을 때 새 이력이 없었던 요청은 SQL 생성 표본에 넣지 않는다. DB 내부의 커서·결과 재사용 여부는 별도 진단 항목이다. 사용자에게 전달된 값과 단위는 이력과 무관하게 채점한다.
+
+SQL/연결 오류를 빈 데이터로 바꾸지 않는다. SQL Tool의 바깥 status=success 안쪽에 오류 문자열/객체가 있을 수 있다. 실제 0행, COUNT=0, SUM=NULL을 구분한다. 현재 기본 구성의 이 경우별 전체 회귀는 남아 있다.
+
+시험 환경, 실패 사례와 대상별 분모는 [검증 기록](./VALIDATION.md)과 [평가 지표와 결과](./EVALUATION.md)에 있다.

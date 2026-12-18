@@ -1,0 +1,89 @@
+{
+  "startedAt": "2026-11-26T04:28:01.747Z",
+  "tests": [
+    {
+      "name": "missing context is an explicit error",
+      "pass": true
+    },
+    {
+      "name": "unsupported SQL action is rejected without invoking a SQL tool",
+      "pass": true
+    },
+    {
+      "name": "real dictionary canonical values",
+      "pass": true
+    },
+    {
+      "name": "Oracle variable read is identical to actual written context",
+      "pass": true
+    },
+    {
+      "name": "validated context is published as an Oracle instruction variable without model rewriting",
+      "pass": true
+    },
+    {
+      "name": "tampered context-read stamp cannot invoke a SQL tool",
+      "pass": true
+    },
+    {
+      "name": "review refuses invented results without a matching Native Tool history",
+      "pass": true
+    },
+    {
+      "name": "standard Tool receipt hashes the exact full UTF-8 stored context",
+      "pass": true
+    },
+    {
+      "name": "supplementary Unicode characters preserve the exact UTF-8 digest",
+      "pass": true
+    },
+    {
+      "name": "oversized context is rejected rather than hashed after truncation",
+      "pass": true
+    },
+    {
+      "name": "original question mismatch is rejected and stale instruction context is cleared",
+      "pass": true
+    },
+    {
+      "name": "SQL adapter rejects a context that has not been validated by the read tool",
+      "pass": true
+    },
+    {
+      "name": "same question retry preserves context identity",
+      "pass": true
+    },
+    {
+      "name": "real duplicate product needs clarification",
+      "pass": true
+    },
+    {
+      "name": "clarification receipt preserves actual candidates",
+      "pass": true
+    },
+    {
+      "name": "unresolved context cannot be used for SQL",
+      "pass": true
+    },
+    {
+      "name": "unoffered product ID cannot be confirmed",
+      "pass": true
+    },
+    {
+      "name": "actual offered candidate advances revision and narrows product bindings",
+      "pass": true
+    },
+    {
+      "name": "explicit SQL-only request cannot accidentally use RUNSQL",
+      "pass": true
+    },
+    {
+      "name": "cleared runtime context cannot leak into another question",
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "passed": 20,
+  "total": 20,
+  "finishedAt": "2026-11-26T04:28:11.097Z"
+}

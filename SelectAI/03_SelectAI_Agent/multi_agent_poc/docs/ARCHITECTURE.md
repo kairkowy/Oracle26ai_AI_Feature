@@ -1,54 +1,48 @@
-# 구조와 역할
+# Oracle Select AI Agent 구조와 역할
 
-[POC 소개](../README.md) · [질문 하나 따라가기](./QUESTION_TO_ANSWER.md)
-
-## 역할을 나눈 이유
-
-질문을 해석하고 SQL을 만드는 역할만 있으면, 잘못 해석한 요구가 그대로 실행과 답변까지 이어질 수 있다. 이 POC는 기준값을 확인하는 표준화, 조회를 수행하는 처리, 그 결과를 확인하는 검토를 분리했다. Supervisor는 작업을 각 Worker에 위임한다.
+[POC 소개](../README.md) · [질문 처리](./QUESTION_TO_ANSWER.md) · [평가 지표와 결과](./EVALUATION.md)
 
 ![전체 구조](../diagrams/architecture.svg)
 
-**Supervisor와 세 Worker는 Oracle Native Select AI Agent**다. 이 밖에 요청을 저장하고 허용된 순서를 검사하는 PL/SQL 진입 계층이 있다. AI가 작업을 수행하고 DB 코드가 그 작업의 상태·승인·반환 조건을 관리하는 구성이다.
+## 사용자 진입과 Oracle 기능
 
-## 구성 컴포넌트
+사용자는 SQL 클라이언트에서 SELECT AI AGENT 사용자 질문으로 실행한다. 세션의 SET_TEAM은 POC_N3_CHAIN_TEAM을 선택한다. Oracle sequential Team이 고유 Worker 3개, Task 4개를 실행한다. 외부 프로그램이 단계마다 RUN_TEAM을 반복 호출하지 않는다.
 
-표준화 Worker는 사용자의 표현을 사전과 실제 기준값에 연결한다. 상품명이 모호하면 실제 후보를 확인한다. 조회 Worker는 요구를 해석하고 SQL을 생성하며, 승인된 SQL 실행과 검토 완료 보고서 작성을 담당한다. 검토 Worker는 SQL 실행 전 질문과 쿼리를 대조하고, 실행 후 결과의 구조를 확인한다.
+| 순서 | Agent | Task | Tool |
+|---|---|---|---|
+| 1. 사전 조회 | POC_N3_STANDARD | POC_N3_STANDARD_TASK | STANDARD_TOOL, 필요 시 CONFIRM_TOOL |
+| 2. 문맥 읽기 | POC_N3_QUERY | POC_N3_CONTEXT_TASK | READ_TOOL |
+| 3. 조회 요청 | POC_N3_QUERY | POC_N3_QUERY_TASK | EXECUTE_TOOL |
+| 4. 실제 결과 확인 | POC_N3_REVIEW | POC_N3_REVIEW_TASK | REVIEW_TOOL |
 
-Worker가 사용하는 Tool은 PL/SQL 함수와 연결되어 있다. SQL 생성·검토에는 기존 업무 모델을 사용하고, 데이터 실행과 상태 검사는 DB 코드로 처리한다. 이번 구성에서 Native 조정 모델은 granite4.1:8b, Tool 내부 모델은 기존 gemma2:9b 프로파일이다.
+표의 Tool 이름은 POC_N3_ 접두어를 생략했다. 두 번째 Task부터 `input`에 바로 앞 Task 이름을 지정한다. 표준화와 문맥 읽기는 성공 시 `READY`, 조회는 `NATIVE_SQL_OBSERVED`만 반환하도록 지시한다. 다음 Worker가 기준값이나 결과를 다시 작성할 필요가 없도록 Oracle 실행 변수에 원문과 Tool 결과를 저장한다.
 
-| 개념 | 이 POC의 역할 | 구현 이름 |
-|---|---|---|
-| Supervisor | 지정 Worker에 작업 위임 | POC_V2_SUPERVISOR |
-| 표준화 Worker | 기준값·상품 후보 확인 | POC_V2_STANDARD |
-| 조회 Worker | 생성·실행·보고 | POC_V2_QUERY |
-| 검토 Worker | 실행 전후 검토 | POC_V2_REVIEW |
-| Tool 어댑터 | Worker의 도구 호출을 DB 처리로 연결 | STANDARD_FN / QUERY_FN / REVIEW_FN |
-| 업무 처리 | 표준화·생성·검토·실행·보고의 실제 함수 | POC_V2_API |
-| 공개 진입·제어 | 요청 초기화, 상태별 Native 호출, 최종 결과 검증 | POC_V2_GATE |
+## SQL Tool 연결
 
-세 Worker에 일반 Task가 하나씩 있고, 표준화·조회 Worker에는 사용자 확인용 Human Task도 있다. Task는 총 5개지만 Worker는 3개다. Team은 sequential로 구성한다.
+EXECUTE_TOOL은 사용자 정의 PL/SQL 어댑터다. 모델에게 받는 값은 P_ACTION 하나다. 어댑터는 GET_VARIABLE로 원문·확정값과 문맥 읽기 확인값을 검증하고 자연어 QUERY를 구성한다. DBMS_CLOUD_AI_AGENT.RUN_TOOL로 POC_N3_PRODUCT_SQL 또는 POC_N3_SALES_SQL을 호출한다. 이 두 Tool은 CREATE_TOOL(tool_type=SQL)로 등록한 Oracle 기본 SQL Tool이다.
 
-## 한 단계씩 이어 가는 방법
+RUNSQL이 SQL 생성·실행·결과 반환을 담당한다. SHOWSQL은 SQL 작성, EXPLAINSQL은 SQL 설명을 담당한다. 사용자 정의 함수는 SQL을 생성하거나 실행하지 않는다. 실행 순서는 Oracle Team, SQL 처리는 Oracle Select AI가 맡는다. SHOWSQL을 RUNSQL 앞에 강제하는 Task는 없다.
 
-사용자가 Gate.run을 호출하면 Gate가 요청을 저장하고 현재 상태에서 필요한 Worker를 정한다. Native Supervisor에 Worker·Task 이름과 요청 ID를 전달하면 Supervisor가 Worker를 위임 호출한다. Worker가 Tool을 실행하면 DB 상태가 바뀐다. Gate는 이를 읽어 다음 Native 실행을 시작한다.
+## 표준화와 결과 전달
 
-한 단계 위임은 모델에게 내리는 지시다. 모델이 언제나 한 번만 호출한다고 가정하지 않으므로, Tool이 현재 상태·버전·실행 여부를 검사해 중복 처리를 막는다. Worker에게는 제어 결과를 전달하고 사용자에게 보여줄 수치를 다시 쓰게 하지 않는다.
+STANDARD_TOOL은 기존 사전·메타정보 전체 JSON을 Oracle state_variables에 저장하고 ID·revision·SHA-256 확인값을 반환한다. READ_TOOL은 전체 JSON을 읽고 동일 문맥을 읽었다는 확인값을 저장한다. EXECUTE_TOOL은 확인값을 대조한 후 원문과 확정값을 실제 SQL Tool QUERY에 넣는다. 따라서 Worker의 요약문 누락이 SQL 입력에서 기준값을 제거하지 않는다.
 
-Gate는 SQL 계산을 직접 끝내는 대체 파이프라인을 실행하지 않는다. 업무 단계는 Native Worker가 Tool을 호출할 때 진행한다. 다만 Native가 반환한 완료 문장이 사용자 결과의 근거가 되지는 않는다. 최종 응답은 저장된 승인·실행·보고서를 코드에서 검증해 만든다.
+어댑터는 실제 Oracle RUN_TOOL 입력·원시 출력·결과 해시를 실행 변수에 저장한다. 같은 문맥과 action의 반복 호출은 검사를 다시 거친 뒤 저장한 결과를 재사용한다. REVIEW_TOOL은 저장된 원문과 기준값에서 재구성한 자연어 QUERY, 지정 Tool, action, 결과 해시 및 응답 형식을 검사한다. Oracle이 내부에서 생성한 SQL의 필터와 집계 의미는 별도 기준 SQL과 결과를 대조해 평가한다.
 
-## 사용자 확인과 재개
+내부 RUN_TOOL 호출은 LAB에서 별도 SQL Tool 이력 행으로 나타나지 않았다. EXECUTE_TOOL 확인값과 REVIEW_TOOL의 native_sql_input/native_output_json을 대조하고 원시 출력 해시를 외부 시험에서 재계산한다. 이 증거를 직접 SQL Tool 이력 행처럼 표시하지 않는다.
 
-상품 후보가 여러 개이면 요청을 사용자 확인 상태로 남긴다. 실제 답변이 들어와야 후보 ID를 확인하고 요청 버전을 올려 계속한다. Worker가 사용자 답변을 발명해 저장하는 도구는 제공하지 않는다.
+## 세 가지 검증 범위
 
-현재 LAB에서는 Human Worker가 WAITING_FOR_HUMAN인데 상위 Team은 SUCCEEDED로 반환되는 현상을 관찰했다. 따라서 Gate는 저장된 NEEDS_CLARIFICATION을 기준으로 SQL 생성을 차단한다. 재개 시 Native Team이 실제 대기 중이면 같은 실행 대화를 쓰고, 그렇지 않으면 새 실행 대화에서 저장 요청을 이어 간다. 상위 상태 문제는 미해결 항목으로 남긴다.
+| 확인할 내용 | 확인할 근거 |
+|---|---|
+| 같은 질문에 같은 SQL을 생성하는가 | 동일한 표준화 입력으로 SQL Tool을 반복 호출해 `SHOWSQL`의 SQL 원문을 비교한다. |
+| 표현이 바뀌어도 같은 업무 조건을 적용하는가 | 표준화된 값과 지표를 확인하고 각 SQL의 조인·조건·집계와 기준 SQL의 반환 행을 대조한다. |
+| 사용자에게 정확한 답이 전달되는가 | `SELECT AI AGENT`에서 `RUNSQL`이 반환한 행과 사용자에게 전달된 최종 문장을 각각 확인한다. |
 
-## 요청 상태와 실행 제한
+실행계획과 결과의 재사용, 새 실행 이력 유무는 DB 동작을 살펴보는 자료다. 이력 유무로 SQL 생성 품질을 판정하지 않는다. 실제 생성 원문을 얻지 못하면 SQL 원문 비교에서 제외한다.
 
-정상 실행형 흐름은 다음과 같다. 실제 처리 중에는 생성 중·실행 중 상태도 사용한다.
+## 비교 Team과 미검증 범위
 
-~~~text
-NEW → STANDARDIZED → SQL_GENERATED → PRECHECKED
-    → EXECUTED → RESULT_REVIEWED → SUCCEEDED
-~~~
+POC_N3_TEAM은 Supervisor 1개와 같은 Worker 3개를 연결한 비교 구성이다. Granite에서 위임 누락·반복·형식 오류로 전체 흐름을 통과하지 못했다. 기본 순차 Team의 성공을 Supervisor 성공으로 보고하지 않는다. POC_N3_SQL_TEAM은 기본 SQL Tool 단독 진단, POC_N3_HANDOFF_TEAM은 Supervisor 경계의 상태 전달 진단용이다.
 
-SQL 작성·설명 요청은 실행과 사후 결과 검토를 건너뛰고 실행 없는 보고 경로로 간다. 재시도는 오류 상태, 정책과 예산이 허용하는 경우에만 수행한다. 상세 상태명과 한도는 [프로그램 설명](./PROGRAMS.md)의 부록에 모았다.
+“사용자 질문/실제 후보 선택”은 사용자와 SQL 클라이언트의 동작이며 별도 Oracle 객체 이름이 아니다. 모호한 상품에는 Oracle Human Tool을 사용하도록 구성했다. CONFIRM_TOOL은 실제 제시 후보 ID만 허용하지만 사람이 답했는지 인증하지 않는다. Human 대기·동일 대화 답변·재개는 미검증이다.

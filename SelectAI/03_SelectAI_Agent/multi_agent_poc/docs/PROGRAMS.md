@@ -1,87 +1,56 @@
-# Oracle AI Agent 프로그램 읽기
+# Oracle 기능과 POC 프로그램
 
-[POC 소개](../README.md) · [구조와 역할](./ARCHITECTURE.md)
+[POC 소개](../README.md) · [실행](./RUNBOOK.md)
 
-프로그램을 처음 읽을 때는 설치 순서, 외부에서 호출하는 진입점, Worker의 실제 업무 함수 순으로 살펴보면 된다. 객체명과 상태별 세부 값은 아래 표와 부록에 모았다. 실행 로직은 이번 문서 개정에서 변경하지 않았다.
+## SQL 파일별 역할
 
-## 1. 설치하면 무엇이 만들어지는가
+[SQL 원문과 주석](./NATIVE_SQL.md)은 순차 Team의 9개 파일을 설치 순서대로 정리했다. 문서에서 파일명을 선택하면 해당 코드가 열린다.
 
-먼저 모델 프로파일을 준비한다. Native Agent가 사용하는 조정 프로파일과, 상품/판매 SQL을 만드는 프로파일을 나눈다. 상품 조회용 프로파일의 대상은 PRODUCTS만으로 제한한다.
+| 파일 | 설명 |
+|---|---|
+| [native/install.sql](./NATIVE_SQL.md#installsql) | 최초 설치 00→01→02→03→07. 설치 뒤 Team 비활성화 |
+| [00_precheck.sql](./NATIVE_SQL.md#00_prechecksql) | 기존 데이터·사전·메타·기준 프로파일 및 Oracle 변수 API 사전 확인 |
+| [01_profiles.sql](./NATIVE_SQL.md#01_profilessql) | 기존 연결 구성을 복제하고 새 Agent/SQL 프로파일 4개 생성 |
+| [02_context_tools.sql](./NATIVE_SQL.md#02_context_toolssql) | POC_N3_CTX 패키지와 Tool 함수. 사전·문맥·후보·기본 SQL Tool 어댑터·실제 결과 연결 |
+| [03_agents.sql](./NATIVE_SQL.md#03_agentssql) | CREATE_TOOL 7개, Worker 3개와 Supervisor, Task·진단/비교 Team 정의 |
+| [04_set_session.sql](./NATIVE_SQL.md#04_set_sessionsql) | 검증된 POC_N3_CHAIN_TEAM 활성화 및 현재 세션 선택 |
+| [05_examples.sql](./NATIVE_SQL.md#05_examplessql) | 사용자 질문 5개, SQL/Handoff 단독 진단 예. 자동 일괄 실행하지 않음 |
+| [06_inspect.sql](./NATIVE_SQL.md#06_inspectsql) | 실제 Team/Task/Tool 이력과 독립 상품·판매 기준 SQL |
+| [07_sequential_diagnostic.sql](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 검증된 순차 Team 생성. 최초 진단 파일명을 유지하며 기본 설치에 포함 |
 
-그다음 요청을 보관하는 테이블과 Native 호출별 추적 테이블을 만든다. 업무 처리 패키지, 공개 진입 패키지와 Tool용 함수, 취소 함수를 생성한 뒤 이 함수들을 Oracle Agent의 Tool로 등록한다. Task와 Agent를 정의하고 Team으로 연결하면 설치가 끝난다.
+SQL별 목적과 처리 주석을 소스에 포함했다. 최초 설치 스크립트이며 기존 동명 객체를 삭제/교체하는 마이그레이션은 아니다.
 
-| 순서 | 파일 | 목적 |
+## Tool과 PL/SQL 함수
+
+| Tool | 함수 또는 Oracle 기능 | 역할 |
 |---|---|---|
-| 전체 | [install.sql](../install.sql) | 하위 파일을 순서대로 실행하는 최초 설치 진입점 |
-| 1 | [00_profiles.sql](../00_profiles.sql) | 기존 업무 프로파일 복제, 판매/상품 SQL 범위와 Native 모델 설정 |
-| 2 | [01_state.sql](../01_state.sql) | POC_V2_RUNS: 원문·요구·승인·실행·결과·보고서 저장 |
-| 3 | [01a_executions.sql](../01a_executions.sql) | POC_V2_EXECS: Native 호출별 상태와 Task 이력 저장 |
-| 4 | [02_api.sql](../02_api.sql) | Worker가 사용하는 실제 업무 처리 패키지 |
-| 5 | [03_gateway.sql](../03_gateway.sql) | 공개 진입·Native 제어·최종 반환 검증과 Tool 어댑터 |
-| 6 | [03a_cancel.sql](../03a_cancel.sql) | 취소된 요청의 토큰을 폐기해 늦은 호출 차단 |
-| 7 | [04_agents.sql](../04_agents.sql) | Tool·Task·Worker·Supervisor·Team 등록, 마지막 Team 비활성화 |
-| 예제 | [05_examples.sql](../05_examples.sql) | 설치에 자동 포함하지 않는 질문·재개 호출 예제 |
+| POC_N3_STANDARD_TOOL | STANDARD_FN → CTX.standardize/control_receipt | 기존 사전 조회, 전체 문맥 저장, ID/revision/SHA-256 반환 |
+| POC_N3_READ_TOOL | READ_FN → CTX.read_context | 실제 전체 문맥 읽기·READY 검증·읽기 확인값 저장 |
+| POC_N3_CONFIRM_TOOL | CONFIRM_FN → CTX.confirm_product | 제시한 실제 후보 ID 검사, 현재 후보 축소, revision 증가 |
+| POC_N3_EXECUTE_TOOL | EXEC_FN → CTX.execute_sql | 저장 문맥으로 자연어 QUERY 구성, Oracle RUN_TOOL 호출, 실제 결과 보존 |
+| POC_N3_REVIEW_TOOL | REVIEW_FN → CTX.review_observation | 같은 문맥에 속한 실제 SQL Tool 입력·출력 읽기와 제한적 검토 |
+| POC_N3_PRODUCT_SQL | CREATE_TOOL(tool_type=SQL) | 상품 기준정보용 Select AI actions |
+| POC_N3_SALES_SQL | CREATE_TOOL(tool_type=SQL) | 판매·고객·국가·날짜 분석용 Select AI actions |
 
-각 SQL의 머리말에는 목적과 의존성을, 주요 함수 앞에는 처리 의도를 주석으로 설명했다. 기존 SH와 표준화·메타정보를 만드는 파일은 이 설치에 포함하지 않는다.
+기본 SQL Tool의 함수는 DBMS_CLOUD_AI_AGENT.sql_tool이다. 기본 SQL Tool의 인수는 TOOL_NAME, 자연어 QUERY, ACTION이다. 사용자 정의 어댑터 인수는 P_ACTION만이다. RUN_TOOL은 기존 Oracle Tool을 호출하는 공식 API이며 RUN_TEAM을 반복하는 외부 Agent 제어기가 아니다.
 
-## 2. 사용자는 어디를 호출하는가
+## 프로파일
 
-외부 진입점은 POC_V2_GATE.run과 resume이다. run은 새 사용자 turn을 저장하고 Native 처리를 시작한다. resume은 실제 사용자 답변을 검증한 뒤 요청 버전을 올려 이어 간다. 성공 응답을 만드는 public_result는 저장된 승인·실행·보고서가 같은 요청과 SQL에 대한 것인지 확인한다.
+새 프로파일 4개 AGENT_PROFILE, SUP_PROFILE, PRODUCT_PROFILE, SALES_PROFILE의 모델은 모두 service-ollama의 **granite4.1:8b**다. POC_N3_ 접두어를 사용한다. 기존 POC_AI_PROFILE의 모델과 원천 데이터는 변경하지 않는다. SQL 객체 범위는 상품 PRODUCTS, 판매 PRODUCTS/SALES/CUSTOMERS/COUNTRIES/TIMES다.
 
-Gate 내부의 drive는 RUN_TEAM을 호출한다. 상태를 보고 Worker와 Task를 지정하고, state_variables에 명시적 요청 ID와 버전을 전달한다. start_round/record_round는 Native 실행 전후 상태와 이력을 남긴다. begin_runner/end_runner는 실행 토큰을 획득·해제한다.
+SQL 프로파일은 case_sensitive_values=true와 constraints/comments/annotations/enforce_object_list를 사용한다. 실제 DB 값 대소문자, 국가·성별·상품분류 컬럼, 매출액 컬럼을 안내한다. 이전 생성문에서 UPPER(국가명)과 혼합 대소문자 리터럴 비교가 일치하지 않는 현상을 확인해 보완했다. 이것은 SHOWSQL 진단 결과이며 당시 RUNSQL 실행문과 동일하다고 단정하지 않는다. object_list는 DB 권한 통제 전체를 대신하지 않는다.
 
-Tool 입력은 원문이나 자유 형식 객체가 아니라 요청 ID 문자열이다. 세 어댑터 함수가 이를 Gate.dispatch의 STANDARD/QUERY/REVIEW 구분값에 연결한다. dispatch가 현재 상태에 맞는 업무 함수만 허용한다.
+conversation=false, Agent short_term_memory_length=30, Team long_term_memory_length=1을 사용한다. 임시 16K 별칭과 다른 모델 비교는 기본 구성에 채택하지 않았다.
 
-## 3. Worker의 업무는 어디에 구현되어 있는가
+## 시험 프로그램과 한계
 
-POC_V2_API는 표준화부터 보고서까지 실제 처리를 담당한다. 모델이 필요한 의미 해석·SQL 생성·검토와, 코드가 담당할 상태·소스·버전·실행 검사를 구분해 구현한다.
+아래는 LAB에서 사용한 시험 프로그램이다. [실행별 결과](../native/tests/results/native-chain-20261218.json)와 [평가 지표](./EVALUATION.md)에서 판정 범위를 확인할 수 있다.
 
-| 함수 | 처리 흐름에서의 의미 |
-|---|---|
-| start_request | 모델 호출 전에 원문을 저장하고 동일 turn 재전송을 구분 |
-| standardize / clarify | 기존 사전·실제 후보 연결, 사용자 답변 확인과 이전 승인 무효화 |
-| prepare | 의미 요구 JSON을 정리하고 데이터셋·필드를 확인한 뒤 SQL만 생성 |
-| review | 실행 전 질문/SQL 대조와 승인, 실행 후 결과 구조 검토 |
-| execute_sql | 승인 버전과 전체 SQL 일치를 확인하고 DBMS_SQL로 저장 SQL 실행 |
-| final_report | 검토된 원시 결과와 기존 표시 규칙으로 보고서 작성 |
-| inspect | 저장 상태를 진단용 JSON으로 읽기 |
+- `context-contracts.cjs`는 실제 사전, 문맥, 후보 선택과 읽기 확인값에 대한 DB 함수 검사 20건을 수행한다.
+- `observation-contracts.cjs`는 LAB 세션 변수에 합성한 SQL Tool 응답을 넣어 검토와 재호출 처리 26건을 검사한다. 모델을 호출하지 않는다.
+- `direct-agent.cjs`는 실제 SELECT AI AGENT를 실행한다. 전체 문맥과 결과 해시, SQL Tool 입력 및 반환 행을 확인하고 기준 SQL과 대조한다.
+- `evidence.cjs`는 같은 실행의 네 Task와 필수 Tool의 소속, 실제 완료 여부, 사용자 답변에 포함된 값과 상품명을 검사한다. 문장 전체의 의미나 모든 행의 상호 관계까지 판정하지 않는다. `evidence.test.cjs`는 이 판정기의 오프라인 회귀 검사다.
 
-ask는 Tool 모델 호출마다 별도 대화를 만든다. catalog/semantic_context는 메타정보를 문맥으로 구성한다. normalize_plan/check_sql은 데이터셋·필드·소스·상품 ID·출력 형태를 검사한다. obj는 CLOB 전체에서 JSON을 파싱하고 check_revision은 오래된 호출을 거절한다.
+검토 함수는 새로운 SQL을 생성/실행하지 않는다. 기본 RUNSQL 앞에 SHOWSQL을 강제하지 않는다. 전체 SQL 의미 검증이나 모든 질문에 대한 정확성을 보장하지 않는다.
 
-DBMS_CLOUD_AI.GENERATE는 요구/검토를 위한 chat과 SQL을 만들기 위한 showsql에 사용한다. 실행은 DBMS_SQL로 수행한다. DBMS_CLOUD_AI의 runsql로 새 SQL을 생성해 실행하지 않는다. SQL 전체 비교에는 DBMS_LOB.COMPARE를 사용한다.
-
-## 4. Oracle Agent 객체는 어떻게 연결되는가
-
-Tool은 실제 PL/SQL 함수와 입력 계약을 등록한다. Task는 수행할 작업과 사용할 Tool, Human Tool 허용 여부를 지정한다. Agent는 역할과 AI 프로파일을 지정한다. Team은 Agent와 Task를 연결하고 Supervisor를 선택한다.
-
-일반 Task 3개는 대응 Tool 호출 후 Final Answer: DONE으로 끝내도록 지시한다. Human Task 2개는 같은 표준화·조회 Worker에 연결되며 실제 질문과 후보를 전달한다. Task의 Human 설정이 Agent 설정을 덮어쓸 수 있어 일반 Task는 false, Human Task는 true를 명시한다.
-
-| Oracle API | 이 구현에서의 용도 |
-|---|---|
-| CREATE_PROFILE | 모델·endpoint·conversation·SQL object_list 설정 |
-| CREATE/SET/CLEAR_CONVERSATION_ID | Native와 Tool 대화 생성·분리·복원 |
-| CREATE_TOOL / CREATE_TASK / CREATE_AGENT | 함수 입력, 작업 지침, 역할 등록 |
-| CREATE_TEAM | sequential Team, supervisor_agent, Worker/Task 연결 |
-| RUN_TEAM / GET_VARIABLE | Native 실행과 명시적 요청 포인터 전달·조회 |
-| GET_TEAM_STATE | Native 상태 관찰과 대기 대화 재사용 판단 |
-| GET_DEFINITION | 배치된 객체의 CREATE 정의 추출 |
-| ENABLE_TEAM / DISABLE_TEAM | 설치 후 실행 통제 |
-
-API 준비는 저장소의 [공통 환경 구성](../../OnPremises_Setup.md)을 먼저 따른다. 공식 세부 참조는 [Agent 패키지](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html), [Supervisor Team](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/how-to-use-select-ai-supervisor-agent-teams.html), [기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)에 있다. 공통 참조가 Autonomous 문서로 연결되면 온프레미스 RU 지원 여부도 함께 확인한다.
-
-## 부록. 상태·검사·제한
-
-| 구분 | 구현 값·확인 항목 |
-|---|---|
-| 정상 실행형 | NEW → STANDARDIZED → SQL_GENERATED → PRECHECKED → EXECUTED → RESULT_REVIEWED → SUCCEEDED |
-| 처리 중 | PREPARING, EXECUTING |
-| 사용자 확인 | NEEDS_CLARIFICATION, 실제 답변 후 revision 증가 |
-| 단계 실패 | PREPARE_FAILED, PRECHECK_FAILED, EXECUTE_FAILED, POSTCHECK_FAILED |
-| 종료 | FAILED, UNSUPPORTED 또는 검증된 SUCCEEDED |
-| Tool 단계 예산 | 요청당 최대 20회 |
-| Native 재진입 | 요청당 최대 12회, 무진행 2회 제한 |
-| 요청 deadline | 실행 시작/재개 후 15분 |
-| 최종 검증 | 요청·SQL·보고서 버전, 전체 SQL CLOB 동일성, validation_contract=2 검토 승인 |
-| 실행 없는 결과 | SHOWSQL/EXPLAINSQL은 result_json=NULL, execution_attempts=0 |
-
-이 한도는 DB 검사 경계에 적용된다. LLM 내부의 잘못된 도구명 반복 등 모든 행동을 세는 것은 아니므로 클라이언트의 시간 제한도 사용한다. 취소 함수는 Oracle 내부 Task 이력을 수정하지 않는다.
+공식 참조: [Agent 패키지와 RUN_TOOL](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html), [Select AI 프로파일](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-package.html), [런타임 변수](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/runtime-configuration-teams.html).

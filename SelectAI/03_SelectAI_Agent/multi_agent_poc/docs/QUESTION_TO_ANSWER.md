@@ -1,76 +1,26 @@
-# 질문 하나 따라가기
+# 질문 하나가 답변이 되는 과정
 
-[POC 소개](../README.md) → 질문 처리 흐름 → [구조와 역할](./ARCHITECTURE.md)
+[POC 소개](../README.md) · [구조와 역할](./ARCHITECTURE.md) · [평가 지표와 결과](./EVALUATION.md)
 
-> 미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘.
+![처리 흐름](../diagrams/question-flow.svg)
 
-이 질문은 상품 목록이 아니라 조건에 해당하는 판매금액 전체의 합계를 요구한다. 시스템이 이 의미를 어떻게 데이터와 연결하고 실행 결과로 답하는지 순서대로 살펴본다. 아래 JSON과 문장은 이해를 위한 발췌 예시이며 실제 모델의 프롬프트·응답 전문은 아니다.
+2026년 12월 18일 실제로 실행한 질문은 “미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.”였다.
 
-## 1. 원문과 요청을 먼저 저장한다
+1. 사용자가 SELECT AI AGENT로 질문한다. 세션에 선택한 POC_N3_CHAIN_TEAM이 시작한다.
+2. 표준화 Worker가 STANDARD_TOOL을 호출한다. 기존 사전에서 미국 → United States of America, 여성 → F, 야구용품 → Baseball을 찾고 매출액 지표와 데이터셋 메타정보를 읽는다. 원문을 바꾸지 않고 전체 JSON을 poc_standard_context에 저장한다.
+3. 조회 Worker의 CONTEXT_TASK가 READ_TOOL을 호출한다. 원문과 READY 상태, 쓰기 시점의 확인값을 검증한다. 문맥 ID·revision·SHA-256을 포함하는 읽기 확인값을 저장하고 다음 Task에는 READY만 전달하도록 지시한다.
+4. QUERY_TASK가 EXECUTE_TOOL(P_ACTION=RUNSQL)을 호출한다. 어댑터가 저장 문맥과 읽기 확인값을 대조하고 원문·확정 기준값·지표 안내를 자연어 QUERY로 구성한다. 모델이 국가명이나 성별 코드를 다시 적지 않는다.
+5. 어댑터가 DBMS_CLOUD_AI_AGENT.RUN_TOOL로 SALES_SQL을 호출한다. 실제 인수는 TOOL_NAME, QUERY, ACTION이다. QUERY는 자연어이며 SELECT AI RUNSQL 문장이나 SQL문이 아니다. RUNSQL 내부에서 Oracle Select AI가 SQL 생성·실행·반환을 수행한다.
+6. 어댑터는 실제 입력·원시 출력과 결과 SHA-256을 Oracle 실행 변수에 보존한다. 조회 Worker는 성공 시 `NATIVE_SQL_OBSERVED`만 전달하도록 지시받는다. REVIEW_TASK는 REVIEW_TOOL로 같은 실행의 문맥, 실제 SQL Tool 입력과 결과 해시를 대조하고 반환된 행으로 답한다. Task의 설명은 조회 근거로 사용하지 않는다.
 
-사용자 질문이 들어오면 모델을 호출하기 전에 요청 ID를 만들고 원문을 저장한다. 사용자가 지정한 대화 ID와 turn ID도 함께 보관한다. 같은 요청이 네트워크 문제로 다시 들어왔는지, 같은 문장으로 새로 조회하려는 것인지 구분하기 위해서다.
+SQL Tool은 `[{"TOTAL_REVENUE":6063776.96}]`을 반환했고 최종 답변은 `6063776.96`이었다. [실행 기록](../native/tests/results/native-chain-20261218.json)에서 `revised-aggregate-rephrased`를 보면 문맥과 원시 결과의 해시, 반환 행, 최종 답변까지 확인할 수 있다. 독립 기준 SQL의 결과도 **6,063,776.96**이다. SH에는 통화 컬럼이 없다. USD는 POC 가정이므로 금액에 단위를 임의로 붙이지 않는다.
 
-이후 각 Worker는 요청 ID를 전달받아 같은 저장 문맥을 확인한다. 앞 Worker가 무엇을 했는지 대화 내용을 추측해 이어 가지 않는다.
+## SQL 작성·설명 요청
 
-## 2. 표현을 실제 값과 업무 의미에 연결한다
+“SQL만 작성, 실행하지 말아줘”는 SHOWSQL, “SQL 설명, 실행하지 말아줘”는 EXPLAINSQL이다. 어댑터는 명시적 실행 금지 요청에 RUNSQL을 선택하면 거부한다. SHOWSQL 결과를 검토한 뒤 동일 SQL을 실행하는 승인 절차는 구현 범위에 포함하지 않는다.
 
-표준화 Worker는 기존 사전과 질문 용어 정보를 읽는다. 국가 “미국”은 United States of America, 성별 “여자”는 F, 상품분류 “야구용품”은 Baseball에 연결한다. “매상”은 조건값이 아니라 매출액이라는 지표의 표현이다.
+## 검토와 오류의 의미
 
-이때 표준화는 “미국”을 영어로 번역하는 데서 끝나지 않는다. 실제 데이터에 사용하는 값과 연결되어야 SQL 조건에 쓸 수 있다. 상품을 지칭하는 표현이면 상품 ID까지 해소하고, 후보가 여러 개이면 실제 후보를 사용자에게 묻는다.
+검토는 같은 원문·확정값과 실제 관찰 결과를 연결하는 검사다. RUNSQL이 실제 실행한 SQL 텍스트 전체를 조사하거나 SQL 의미의 완전성을 증명하는 기능은 아니다. 정확성 시험은 반환 행을 별도 기준 SQL과 비교한다.
 
-## 3. 무엇을 조회할지 정한다
-
-조회 Worker는 표준화 문맥과 메타정보를 이용해 요구사항을 구성한다. 이 예시에서는 판매 데이터셋, 국가·성별·분류 필터, 매출액 SUM, 그룹 기준 없음이 핵심이다.
-
-~~~json
-{
-  "dataset_key": "sales",
-  "action": "RUNSQL",
-  "filters": [
-    {"field": "country", "operator": "=", "value": "United States of America"},
-    {"field": "gender", "operator": "=", "value": "F"},
-    {"field": "category", "operator": "=", "value": "Baseball"}
-  ],
-  "group_keys": [],
-  "required_outputs": ["revenue_sum"]
-}
-~~~
-
-“야구용품”을 언급했다는 이유로 상품별 GROUP BY를 추가하면 질문과 다른 결과가 된다. 필터와 집계 기준을 구분하고, 선택한 데이터셋에서 해당 필드를 사용할 수 있는지 확인한다.
-
-## 4. SQL을 만들고 실행 전에 검토한다
-
-조회 Worker가 SQL을 생성하면 검토 Worker가 소스·조건·출력·집계 기준을 질문과 대조한다. 허용된 SELECT인지 파싱하고, 컬럼 구조와 메타정보 제약도 확인한다. 모델의 의미 검토와 코드 검사를 함께 사용하며, 임의 SQL의 정확성을 완전히 증명하는 것은 아니다.
-
-다음은 같은 조건의 답을 대조하기 위한 기준 SQL이다. 모델이 반드시 이 문장을 문자 그대로 생성한다는 뜻은 아니다.
-
-~~~sql
-SELECT SUM(s.amount_sold) AS revenue_sum
-  FROM sales s
-  JOIN products p ON p.prod_id = s.prod_id
-  JOIN customers c ON c.cust_id = s.cust_id
-  JOIN countries n ON n.country_id = c.country_id
- WHERE n.country_name = 'United States of America'
-   AND c.cust_gender = 'F'
-   AND p.prod_category = 'Baseball';
-~~~
-
-승인되면 요청 버전, SQL 버전과 SQL 원문 전체를 저장한다. 승인은 “이 요청의 이 SQL”에 대한 승인이다. 이후 조건이나 SQL이 바뀌면 기존 승인을 그대로 사용할 수 없다.
-
-## 5. 승인된 SQL을 그대로 실행한다
-
-조회 Worker가 실행 도구를 호출하면 DB 프로그램이 현재 SQL과 승인 SQL 전체를 비교한다. 일치하고 상태·버전·실행 허용 조건이 맞을 때만 저장한 SQL을 DBMS_SQL로 실행한다. 실행 단계에서 모델에 새 SQL을 만들어 달라고 요청하지 않는다.
-
-행 잠금과 저장 상태 검사로 경쟁 호출을 제어하고, 실행한 SQL 및 원시 결과를 기록한다. SQL만 작성하거나 설명해 달라는 질문은 이 실행 단계로 들어가지 않아야 한다.
-
-## 6. 결과를 확인하고 답변한다
-
-검토 Worker가 실행 결과의 컬럼과 형태 등을 확인한다. 조회 Worker는 검토된 수치와 표시 규칙으로 보고서를 만든다. 마지막으로 공개 진입점이 승인·실행 SQL, 검토 결과, 보고서 버전을 확인해 사용자에게 반환한다.
-
-11월 20일 동일 조건의 집계 기준값은 **6,063,776.96**이었다. 보고서는 질문의 “매상”이라는 표현을 유지해 이 수치를 보여준다. SH에는 통화 컬럼이 없으므로 USD 표시는 POC의 가정이며 환율 변환을 의미하지 않는다. 이번 문서의 “미국” 표현으로 모델 추론을 다시 실행한 결과는 아니므로 직접 시험에서 원시 행과 기준 SQL을 대조한다.
-
-## 상품 후보가 여러 개라면
-
-“Team shirt”처럼 이름만으로 상품 하나를 정할 수 없으면 SQL을 만들기 전에 멈추고 실제 상품 ID와 명칭을 보여준다. 사용자가 고른 ID가 반환 후보인지 코드에서 확인한 뒤 요청 버전을 올리고 이어 간다. 이전 승인과 결과는 무효화한다.
-
-현재 Human Worker 대기가 상위 Team의 대기 상태로 반영되지 않는 문제가 있으므로, 완료 여부는 DB에 저장된 사용자 확인 상태를 기준으로 판단한다. 실제 재개 호출과 확인 방법은 [실행 가이드](./RUNBOOK.md)에 있다.
+실제 0행이면 조회 조건에 맞는 데이터가 없음을 알리고 “요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다”라고 안내하는 것이 정책이다. COUNT=0은 정상적인 0, SUM=NULL은 유효 집계값 없음, SQL/연결 오류는 오류로 구분한다. 현재 기본 구성에서 이 세 경우의 전체 Agent 회귀 시험은 남아 있다. 이전 단독 Tool 안내 시험 통과와 구분한다.

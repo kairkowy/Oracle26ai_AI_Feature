@@ -1,0 +1,286 @@
+{
+  "dateKST": "2026-12-18",
+  "scope": "Oracle SQL Tool SHOWSQL via POC_N3_CTX. Separate from the end-to-end SELECT AI AGENT RUNSQL cases.",
+  "profile": "POC_N3_SALES_PROFILE",
+  "profileSettings": {
+    "conversation": "false",
+    "max_tokens": "2048",
+    "model": "granite4.1:8b",
+    "temperature": "0"
+  },
+  "tool": "POC_N3_SALES_SQL",
+  "separateSessions": 14,
+  "distinctObservationIds": 14,
+  "method": "A01 is shared by the two tests. No SQL normalization for exact comparisons. The five reviewed statements were compared to one reference in a read-only transaction. Result aliases are ignored for this scalar aggregate.",
+  "metrics": {
+    "repeatMatchesAfterFirst": [
+      9,
+      9
+    ],
+    "canonicalFilters": [
+      5,
+      5
+    ],
+    "allStandardizationFields": [
+      4,
+      5
+    ],
+    "businessConditions": [
+      5,
+      5
+    ],
+    "equalAggregate": [
+      5,
+      5
+    ],
+    "distinctSqlTextsForFiveQuestions": 4
+  },
+  "referenceSQL": "select SUM(s.amount_sold) revenue_sum from sales s join products p on p.prod_id=s.prod_id join customers c on c.cust_id=s.cust_id join countries n on n.country_id=c.country_id where c.cust_gender='F' and n.country_name='United States of America' and p.prod_category='Baseball'",
+  "referenceRows": [
+    {
+      "REVENUE_SUM": 6063776.96
+    }
+  ],
+  "questions": [
+    {
+      "id": "A01",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "canonicalValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "allStandardizationFieldsPresent": true,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "conditionsMatch": true,
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "referenceMatch": true
+    },
+    {
+      "id": "B",
+      "question": "미국 여자 고객의 야구용품 매상 총액은?",
+      "canonicalValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "allStandardizationFieldsPresent": true,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND c.CUST_GENDER = 'F'\n  AND co.COUNTRY_NAME = 'United States of America'",
+      "sqlSha256": "b6f899dab07bf52e3f72d9746aebb0642cb15cea36addde125cd885860b7143d",
+      "conditionsMatch": true,
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "referenceMatch": true
+    },
+    {
+      "id": "C",
+      "question": "USA 여성 고객의 Baseball 매출 합계는?",
+      "canonicalValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "allStandardizationFieldsPresent": true,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c    ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co   ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "198425732863cb7a63343ac1d68926666ce22cab221e3aac3e525a67b4e4db44",
+      "conditionsMatch": true,
+      "observedRows": [
+        {
+          "REVENUE": 6063776.96
+        }
+      ],
+      "referenceMatch": true
+    },
+    {
+      "id": "D",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "canonicalValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [],
+      "allStandardizationFieldsPresent": false,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_purchase_amount\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "6c051c46a2f6a524453e7c2e9a4ee83d5369688df2b1a8303696a9e4a5cd3ca6",
+      "conditionsMatch": true,
+      "observedRows": [
+        {
+          "TOTAL_PURCHASE_AMOUNT": 6063776.96
+        }
+      ],
+      "referenceMatch": true
+    },
+    {
+      "id": "E",
+      "question": "미국 여성 야구용품 총매출",
+      "canonicalValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "SUM",
+        "revenue"
+      ],
+      "allStandardizationFieldsPresent": true,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "conditionsMatch": true,
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "referenceMatch": true
+    }
+  ],
+  "calls": [
+    {
+      "id": "A01",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:00:17.071Z",
+      "elapsedMs": 76233,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "B",
+      "questionId": "B",
+      "startedAtUTC": "2026-12-18T05:01:33.306Z",
+      "elapsedMs": 22084,
+      "querySha256": "15dbbd7837fb20bc1bd7a91714f4fe8e51508fbc44ca7b74191a14712dae7583",
+      "sqlSha256": "b6f899dab07bf52e3f72d9746aebb0642cb15cea36addde125cd885860b7143d",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "C",
+      "questionId": "C",
+      "startedAtUTC": "2026-12-18T05:01:55.392Z",
+      "elapsedMs": 21947,
+      "querySha256": "46c528213244baf624c8b9041aefb681c53bed28964b2681079140b1394463d1",
+      "sqlSha256": "198425732863cb7a63343ac1d68926666ce22cab221e3aac3e525a67b4e4db44",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "D",
+      "questionId": "D",
+      "startedAtUTC": "2026-12-18T05:02:17.344Z",
+      "elapsedMs": 20691,
+      "querySha256": "7b3984c78b4212427d5806868a5da822daeb3ec79d1fe2a779cc50620426f10b",
+      "sqlSha256": "6c051c46a2f6a524453e7c2e9a4ee83d5369688df2b1a8303696a9e4a5cd3ca6",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "E",
+      "questionId": "E",
+      "startedAtUTC": "2026-12-18T05:02:38.040Z",
+      "elapsedMs": 21477,
+      "querySha256": "5ba7f921bb4db2e06e5a37f4712d16e5e0ee8ff4ee6d821c165e2100041755cc",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A02",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:02:59.522Z",
+      "elapsedMs": 22565,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A03",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:03:22.090Z",
+      "elapsedMs": 15080,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A04",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:03:40.514Z",
+      "elapsedMs": 15198,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A05",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:03:55.714Z",
+      "elapsedMs": 14968,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A06",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:04:10.687Z",
+      "elapsedMs": 15069,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A07",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:04:25.759Z",
+      "elapsedMs": 15273,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A08",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:04:41.036Z",
+      "elapsedMs": 15257,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A09",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:04:56.298Z",
+      "elapsedMs": 15117,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    },
+    {
+      "id": "A10",
+      "questionId": "A01",
+      "startedAtUTC": "2026-12-18T05:05:11.417Z",
+      "elapsedMs": 15060,
+      "querySha256": "6596e0c4eb90abaab68abeeef70aef587f3649d8ff916d598992aaa4cd1c4ab2",
+      "sqlSha256": "bf4115a2791e1263403525bbe1f9f9691f66ae469973c430286cc16b372819df",
+      "rawOutputVerified": true
+    }
+  ]
+}

@@ -12,6 +12,7 @@ Oracle Select AI Agent의 기본 개념과 구성 방법을 소개하고, SQL·R
 | [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md) | ReAct 기반 동작 방식, 핵심 객체의 구조도와 실행 흐름도, 온프레미스 도구 구성 |
 | [SQL·RAG 도구 기본 예제](./Oracle26ai%20SelectAI%20Agent.md) | SQL 도구를 이용한 테이블 조회, RAG 도구를 이용한 PDF 문서 검색, 실행 이력과 오류 확인 |
 | [HR 데이터 조회와 JOIN 예제](./Oracle26ai%20SelectAI%20Agent-HR.md) | HR 샘플 테이블의 Annotation을 활용한 자연어 조회와 여러 테이블 간 JOIN |
+| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) | 표준화 사전과 메타정보를 이용한 순차 Team 구성. [동일 질문의 SQL 일관성과 표현별 결과 비교](./multi_agent_poc/docs/EVALUATION.md) |
 | [PL/SQL 함수 기반 벡터 검색 예제](./SAIAgent-plsql4vectorsearch-example.md) | 기존 벡터 테이블을 검색하는 PL/SQL 함수를 도구로 등록하고, 검색 결과를 근거로 답변하는 에이전트 구성 |
 | [통계 분석 에이전트 예제](./SAIAgent-analytic-agent-example.md) | 관광객 카드 이용 이력에 대한 SQL 기반 집계·통계 분석과 실행 결과 확인 |
 | [상품 한글명·동의어 기준정보 검색](./annotation_info_table/README.md) | `DATA_STANDARD` 검색 후 SQL 생성을 구성하는 순차 Agent. 검색 성공 후 작업 종료 반복을 진단하는 최소 구성 포함 |

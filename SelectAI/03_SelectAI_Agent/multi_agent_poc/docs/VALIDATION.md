@@ -1,49 +1,75 @@
-# 검증 결과와 남은 항목
+# Oracle 순차 Team 검증 기록
 
-[목차](../README.md) · [공개 요약 JSON](../tests/results/summary.json)
+[POC 소개](../README.md) · [평가 지표와 결과](./EVALUATION.md) · [11월 26일 상세](./RETEST_20261126.md) · [이전 Gate](./VALIDATION_GATE_V2.md)
 
-검증일 2026-11-20. 기존 LAB v2 실행 결과를 정리했다. 이번 문서화·업로드 작업에서 모델 추론을 다시 수행한 결과는 아니다. 공개 요약은 실제 시험 산출물에서 통과 여부·기준값·시간·재사용 해시만 추출했다. 원시 대화/Task 출력과 DB 접속 정보를 저장소에 게시하지 않는다.
+## 2026-12-18 SQL 생성과 표현별 비교
 
-당시 환경은 DB 23.26.4.0.0, Ollama 0.17.7이며 Native 조정은 granite4.1:8b, Tool 내부 요구 해석·SQL 생성·검토는 기존 gemma2:9b를 사용했다. Granite 단독 SQL 생성 품질 시험이 아니다.
+[측정 근거](../native/tests/results/sql-consistency-20261218.json)는 SQL Tool의 `SHOWSQL` 응답을 수집한 기록이다. 동일한 질문의 응답 10개가 모두 같은 원문이었다. 첫 응답을 기준으로 이후 9건이 일치했다. 이 중 첫 번째 SQL과 네 가지 다른 표현의 SQL을 비교했다. 다섯 질문 모두 세 가지 기준값이 일치했고, 네 질문에서 지표와 집계 힌트도 일치했다. 서로 다른 네 종류의 원문이 생성됐고 다섯 질문의 조인·조건·집계가 일치했다. 다섯 SQL을 검토한 뒤 한 읽기 전용 트랜잭션에서 대조한 금액은 모두 **6,063,776.96**이었다.
 
-11월 20일 문서화 시에는 SQL 9개의 실행 내용이 원본과 동일함(독립 주석 제외), 상대 링크와 SVG 렌더링, Node 구문을 확인했다. [당시 정적 검사 기록](../tests/results/documentation-checks.json)을 보존한다. 11월 24일 개정에서는 설명 순서를 다시 구성하고 질문 표현을 “미국”으로 정리했다. DB 추론을 다시 실행한 것은 아니며, 집계 기준값은 11월 20일 동일 조건의 시험 결과다. [개정 정적 검사](../tests/results/documentation-revision-20261124.json)는 별도 기록한다.
+이하의 전체 Agent 시험은 `RUNSQL`로 조회하고 사용자가 실제로 받은 답변을 확인한 별도 시험이다. SQL 생성률과 최종 답변 오류율은 [각각의 평가 기준](./EVALUATION.md)을 적용한다.
 
-| 시험 | 결과 | 실제 확인 |
-|---|---|---|
-| 요청·승인·동시성 보호 검사 | 20/20 통과 | turn 정체성, 상태 순서, stale revision, 승인 SQL/버전 변조, 위조 완료, 동시 SQL 1회, 32KB 초과 CLOB, 실제 후보, 취소 후 늦은 호출, 데이터셋·상품 ID·고유 키 등. |
-| 상품 전체 Native | 통과 / 269.0초 | product_id=129, Pro Maple Bat, list_price=192.99. |
-| 매출 전체 Native | 통과 / 266.7초 | revenue_sum=6063776.96. 원문 “매상” 표시 유지. |
-| Human 후보 선택 후 API 재개 | 통과 | 실제 반환 후보 중 ID 41 → Team shirt / 44.99. revision 2, SQL 1회. |
-| Human Worker 대기 | 관찰 | STANDARD_HUMAN_TASK WAITING_FOR_HUMAN. |
-| 상위 Native Team 대기 | **실패** | SUCCEEDED 반환. 엄격 Human 시험 pass=false. |
-| SHOWSQL 전체 Native | **미완료** | 검증 도구 세션 재시작으로 클라이언트 중단. 요청 폐기, SQL 실행 0회. 모델 시간 초과의 증거가 아님. |
-| 클라이언트 경과 시간 취소 | 통과 | 2초 타이머 후 DB 정리 포함 11.016초에 CLIENT_DEADLINE_EXCEEDED / exit 1. FAILED·SQL 실행 0회. |
-| 기존 자산 보존 | 통과 | 표준화·메타 13개 테이블 내용 해시/건수 동일, SH 재적재 없음. |
+## 2026-12-18 구조 재검토
 
-실행형 성공 경로는 사용자 report가 저장 보고서와 문자 단위로 같고, 승인·실행·현재 SQL CLOB가 같으며 SQL 실행은 요청당 1회였다. 실제 Supervisor와 Worker 3종의 이력·요청 ID 위임을 확인했다. 개발 중 발견한 상품 조회의 불필요한 SALES 조인/행 중복은 데이터셋 소스 제한·고유 키 검사로 보완했고 독립 SQL로 재검증했다.
+[변경 이유와 판단 근거](./FRAMEWORK_REVIEW_20261218.md)를 정리했다. 동일한 granite4.1:8b 모델과 Oracle 순차 Team을 유지했다. DB 함수와 실제 Agent 응답을 구분해 검증했다.
 
-상위 Human 상태를 공개 SET_EXECUTION_STATE로 WAITING_FOR_HUMAN으로 보정하려는 진단도 ORA-20053으로 거절됐다. 원인을 특정 프레임워크 버그로 확정하지 않는다. Gate는 NEEDS_CLARIFICATION을 기준으로 선택 전 SQL 생성을 막는다. 이는 API 흐름의 검증이며 Native 상위 대기가 정상이라는 뜻이 아니다.
+| 시험 | 판정 |
+|---|---|
+| 실제 사전과 문맥 변수, 후보 선택 | 20건 통과 |
+| 합성 SQL Tool 응답 및 문맥 오류, 재호출 | 26건 통과 |
+| 테스트 판정기 오프라인 회귀 | 5건 통과 |
+| 첫 매출 재시험 | 318.0초. 6,063,776.96이 기준 SQL과 같았으나 최종 답변에 원화 단위를 추가해 실패 |
+| 첫 상품 재시험 | 540초 호출 제한 초과. STANDARD_TOOL은 20ms 후 READY를 반환했지만 첫 Task가 끝나지 않아 SQL 호출이 없었음 |
+| 지침 보완 후 같은 상품 질문 | 229.8초. 표준화 Task가 24.3초에 완료되고 최종 답변 `129 Pro Maple Bat 192.99`까지 기준 SQL과 일치 |
+| 지침 보완 후 같은 매출 질문 | 4.8초. 원화 단위가 잘못돼 답변 판정 실패. 새 Team·Task·Tool 이력이 없어 SQL 생성 비교에서는 제외 |
+| 지침 보완 후 어순을 바꾼 매출 질문 | 284.7초. 실제 RUNSQL 결과와 최종 답변 `6063776.96`이 기준 SQL과 일치. 통화 표기 없음 |
 
-## 독립 비교 SQL
+두 번째 매출 표현은 “미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.”였다. 미국, 여성, 야구용품이 각각 `United States of America`, `F`, `Baseball`로 바뀌어 실제 SQL Tool의 자연어 입력에 포함됐다. 상품 시험은 상품번호 129를 직접 지정했으므로 상품명 별칭을 검증한 사례로 계산하지 않았다.
 
-~~~sql
--- 상품 기준값: 판매 이력 조인 없이 실제 상품 행 비교.
-SELECT prod_id AS product_id, prod_name AS product_name,
-       prod_list_price AS list_price
-  FROM products WHERE prod_id = 129;
+[실행별 근거](../native/tests/results/native-chain-20261218.json)에는 시험 당시의 성공·실패와 진단 사유를 유지했다. 지침 보완 후 새 실행이 확인된 상품과 매출 사례 모두 네 Task와 필수 Tool, 표준화 문맥과 결과의 해시, 실제 조회 행과 최종 답변을 확인했다. 5회 요청 중 4회 응답했고, 원화 단위가 포함된 답변 2회에는 근거가 없었다. 시간 초과 1회는 답변 오류율의 분모에서 제외했다.
 
--- 국가/성별/상품분류 필터의 전체 매출. 상품별 GROUP BY를 추가하지 않는다.
-SELECT SUM(s.amount_sold) AS revenue_sum
-  FROM sales s
-  JOIN products p ON p.prod_id = s.prod_id
-  JOIN customers c ON c.cust_id = s.cust_id
-  JOIN countries n ON n.country_id = c.country_id
-  JOIN times t ON t.time_id = s.time_id
- WHERE c.cust_gender = 'F'
-   AND n.country_name = 'United States of America'
-   AND p.prod_category = 'Baseball';
-~~~
+| 최종 설정의 실행 시간 | 표준화 Task | 문맥 읽기 Task | 조회 Task | 검토 Task | 전체 클라이언트 |
+|---|---:|---:|---:|---:|---:|
+| 상품 129 | 24.3초 | 42.1초 | 66.9초 | 91.7초 | 229.8초 |
+| 매출 어순 변경 | 33.8초 | 43.5초 | 108.4초 | 94.1초 | 284.7초 |
 
-## 한계
+LAB의 PL/SQL 7개 소스와 Agent 4개, Tool 7개, Task 6개, Team 4개의 선언 속성이 저장소와 일치했다. PL/SQL 비교에서는 주석과 줄 들여쓰기를 제외했다. 컴파일 오류는 0건이었다. 원천 5개 테이블의 행 수, 표준화·메타정보 13개 테이블의 행 수와 내용 해시가 시험 전후 동일했다.
 
-Ollama 관찰상 size_vram=0인 CPU 실행 환경이었으며 위 시간은 해당 LAB 관측값이다. 모든 자연어의 정확성·대규모 부하·장시간 장애 복구·사용자별 접근 분리·임의 SQL의 완전한 의미 검증을 보장하지 않는다. NARRATE/EXPLAINSQL 전체 Native, 실제 UI Human 응답, 질문 사이 지시어 해석은 이번 회귀 범위 밖이다. 운영 전 상위 Native Human 상태 연동과 이 범위를 추가 검증해야 한다.
+기존의 숫자 포함 검사만 적용하면 첫 매출 재시험이 통과했다. 해당 답변을 새 판정기로 다시 검사해 원화 단위 오류를 검출했다. 실제 네 Task와 필수 Tool 호출, 문맥·결과 해시, 전체 행과 최종 답변의 의미를 함께 살펴야 한다.
+
+상품 질문은 “상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.”였다. 첫 매출 질문은 “전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.”였다. 두 질문 모두 실행마다 새 대화를 만들었다. 지침을 보완한 뒤 첫 매출 질문을 다시 보냈을 때 앞선 답변이 그대로 돌아온 원인은 확인하지 못했다. 기존 이력과 공용 캐시는 변경하지 않았다.
+
+시험 클라이언트에만 `EXPIRE_TIME=1`과 호출 제한 540초를 적용했다. 이 설정을 적용하기 전에는 약 305초 경과 후 연결이 종료된 사례가 있었다. 연결 종료 원인과 지침 변경에 따른 순수한 성능 효과를 분리해 측정하지 못했다.
+
+## 2026-11-26 기준
+
+DB 23.26.4.0.0, 기존 LAB 데이터, 새 N3 프로파일 4개 모두 service-ollama의 granite4.1:8b다. 검증된 기본 구성은 Oracle sequential POC_N3_CHAIN_TEAM, 고유 Worker 3개와 Task 4개다. SELECT AI AGENT 직접 실행이며 Gate/RUN_TEAM으로 대체하지 않았다.
+
+| 시험 | 결과 |
+|---|---|
+| 실제 DB 사전·문맥·후보·어댑터 계약 | 20/20 PASS |
+| 전체 순차 Team 상품 조회 | PASS: 129 / Pro Maple Bat / 192.99, 131.6초 |
+| 전체 순차 Team 미국 여성 Baseball 매출 | PASS: 6,063,776.96, 독립 SQL 일치 |
+| 전체 문맥 전달 | 실제 STANDARD 확인값과 READ/REVIEW 전체 UTF-8 JSON SHA-256 일치 |
+| 기본 SQL Tool 연결 | 실제 RUN_TOOL 입력/원시 출력과 실행 확인값·검토 결과 해시 대조 |
+| 기존 표준화/메타 13개 테이블 | 시험 전후 건수·내용 해시 동일 |
+| Supervisor + Worker 3개 | 미통과: 위임 누락·반복·형식 오류 |
+| Human 대기·답변·재개 | 미검증 |
+| 현재 기본 경로의 빈 결과/COUNT=0/SQL 오류 회귀 | 남음 |
+
+[계약 결과](../native/tests/results/context-contracts-20261126.json), [전체 순차 시험 근거](../native/tests/results/native-chain-20261126.json), [실행 상태·데이터 불변 확인](../native/tests/results/runtime-and-reuse-20261126.json), [결과 검사기 회귀](../native/tests/results/result-contracts-20261126.json)를 제공한다. 공개 근거에는 암호와 접속 주소를 넣지 않았다. 11월 전체 흐름 자료에서 실행·문맥 식별자는 서로의 대응 관계를 보존하는 표기로 바꿨다. 초기 매출 실행의 로컬 수집기가 최종 JSON을 이전 스냅샷으로 덮어쓴 문제가 있어 Oracle 최종 Task/Tool 이력을 재조회했다. 클라이언트 종료 코드 0 및 최종 REVIEW 결과와 별개로 기록 유실을 명시하고, 수집기는 별도 audit 파일에 쓰도록 수정했다. 이후 상품(131.6초)과 표현을 바꾼 매출(146.6초) 시험은 온전한 최종 JSON으로 각각 통과를 확인했다.
+
+## 전체 실행을 입증하는 방법
+
+새로 실행된 네 Task의 전체 흐름을 입증하려면 해당 대화의 Team 실행이 `SUCCEEDED`로 기록되고 각 Task의 시작·완료와 필수 Tool 호출이 확인돼야 한다. 문맥 ID와 revision, 해시, 자연어 QUERY 및 ACTION, 기준값, 원시 출력, 반환 행과 최종 답변을 대조한다. 새 실행을 확인할 수 없는 요청은 이 흐름의 증거로 쓰지 않는다. 사용자가 받은 답변은 별도 평가한다.
+
+내부 RUN_TOOL 호출은 직접 SQL Tool 이력 행처럼 꾸미지 않는다. 어댑터 실행 확인값과 REVIEW 출력의 실제 입력·원시 출력으로 입증한다. 이 검사는 SQL 의미의 완전한 검증이나 실제 실행 SQL 텍스트 동일성 증명이 아니다.
+
+## 이전 기록과 구분
+
+11월 24일 [요약 JSON](../native/tests/results/summary.json)은 당시 Granite Worker/기존 Gemma SQL 등의 별도 구성이다. 당시 함수 계약 10/10, Supervisor 경계 전체 JSON 전달, 단독 RUNSQL/SHOWSQL/EXPLAINSQL, 빈 결과 안내/COUNT=0은 통과했지만 Supervisor 전체 조회는 실패했다. 이 결과를 현재 최종 설정의 회귀 통과로 대체하지 않는다.
+
+11월 26일 기본 SQL Tool 단독 SHOWSQL과 EXPLAINSQL은 각각 33.4초/46.5초로 통과했다. 같은 시점 단독 RUNSQL은 실제 행이 맞아도 최종 Agent 응답이 시간 초과되어 실패로 기록했다. 그 뒤 SQL 프로파일의 대소문자/컬럼 지침과 문맥 어댑터를 보완해 전체 순차 RUNSQL을 통과했다. SHOWSQL/EXPLAINSQL의 최종 순차 구성 전체 시험은 남아 있다.
+
+## 알려진 한계
+
+동일 문장에 새 이력 없이 이전 응답이 반환된 원인은 확인하지 못했다. 커서 공유나 결과 재사용 여부는 DB 진단으로 분리한다. 취소 후 `RUNNING` 상태가 남아도 Scheduler의 현재 작업과 구분해서 살핀다. Human 대기와 재개, 다양한 제외·범위·집계, 부하 시험은 남아 있다. DML은 범위에서 제외한다.

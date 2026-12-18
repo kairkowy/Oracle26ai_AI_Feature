@@ -1,0 +1,194 @@
+{
+  "updatedAt": "2026-11-24T07:21:00.516Z",
+  "implementation": "Oracle Select AI Agent direct entry, POC_N3",
+  "contextContracts": {
+    "pass": true,
+    "passed": 10,
+    "total": 10,
+    "tests": [
+      {
+        "name": "missing context is an explicit error",
+        "pass": true
+      },
+      {
+        "name": "real dictionary canonical values",
+        "pass": true
+      },
+      {
+        "name": "Oracle variable read is identical to actual written context",
+        "pass": true
+      },
+      {
+        "name": "original question mismatch is rejected",
+        "pass": true
+      },
+      {
+        "name": "same question retry preserves context identity",
+        "pass": true
+      },
+      {
+        "name": "real duplicate product needs clarification",
+        "pass": true
+      },
+      {
+        "name": "unresolved context cannot be used for SQL",
+        "pass": true
+      },
+      {
+        "name": "unoffered product ID cannot be confirmed",
+        "pass": true
+      },
+      {
+        "name": "actual offered candidate advances revision and narrows product bindings",
+        "pass": true
+      },
+      {
+        "name": "cleared runtime context cannot leak into another question",
+        "pass": true
+      }
+    ]
+  },
+  "native": {
+    "handoff": {
+      "status": "PASS",
+      "elapsedMs": 110693,
+      "sqlActions": [],
+      "handoffEqual": true,
+      "agents": [
+        "POC_N3_SUPERVISOR",
+        "POC_N3_STANDARD",
+        "POC_N3_QUERY"
+      ]
+    },
+    "product": {
+      "status": "PASS",
+      "elapsedMs": 35916,
+      "sqlActions": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "상품 번호 129의 상품 ID와 상품명, 정가를 조회해줘",
+            "ACTION": "RUNSQL"
+          }
+        }
+      ],
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "agents": [
+        "POC_N3_QUERY"
+      ]
+    },
+    "showsql": {
+      "status": "PASS",
+      "elapsedMs": 32197,
+      "sqlActions": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "상품 ID 129의 상품 ID, 상품명, 정가를 조회하는 SQL만 작성해줘. 실행하지 말아줘.",
+            "ACTION": "SHOWSQL"
+          }
+        }
+      ],
+      "agents": [
+        "POC_N3_QUERY"
+      ]
+    },
+    "explainsql": {
+      "status": "PASS",
+      "elapsedMs": 49193,
+      "sqlActions": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "상품 ID 129의 상품 ID, 상품명, 정가를 조회하는 SQL을 설명해줘. 실행하지 말아줘.",
+            "ACTION": "EXPLAINSQL"
+          }
+        }
+      ],
+      "agents": [
+        "POC_N3_QUERY"
+      ]
+    },
+    "business": {
+      "status": "FAIL",
+      "elapsedMs": 55778,
+      "error": "No actual context-reader Tool output",
+      "sqlActions": [],
+      "agents": [
+        "POC_N3_SUPERVISOR",
+        "POC_N3_STANDARD"
+      ]
+    },
+    "business-product": {
+      "status": "FAIL",
+      "elapsedMs": 6941,
+      "error": "No actual standardization Tool output",
+      "sqlActions": [],
+      "agents": [
+        "POC_N3_SUPERVISOR"
+      ]
+    },
+    "empty": {
+      "status": "PASS",
+      "elapsedMs": 34232,
+      "sqlActions": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "상품 ID 99999999의 상품명과 정가를 조회해줘",
+            "ACTION": "RUNSQL"
+          }
+        }
+      ],
+      "reference": [],
+      "agents": [
+        "POC_N3_QUERY"
+      ]
+    },
+    "countzero": {
+      "status": "PASS",
+      "elapsedMs": 25475,
+      "sqlActions": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "상품 ID 99999999에 해당하는 상품 개수는 몇 개인지 조회해줘",
+            "ACTION": "RUNSQL"
+          }
+        }
+      ],
+      "reference": [
+        {
+          "PRODUCT_COUNT": 0
+        }
+      ],
+      "agents": [
+        "POC_N3_QUERY"
+      ]
+    }
+  },
+  "selectAiProbe": [
+    {
+      "kind": "generate",
+      "action": "showsql",
+      "pass": true
+    },
+    {
+      "kind": "generate",
+      "action": "runsql",
+      "pass": true
+    }
+  ],
+  "legacyResultsExcluded": true
+}

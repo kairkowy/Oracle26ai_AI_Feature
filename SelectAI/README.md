@@ -36,6 +36,8 @@ GitHub의 이름순 정렬에서도 학습 순서를 확인할 수 있도록 폴
 
 [Agent README](03_SelectAI_Agent/README.md)와 [온프레미스 공통 환경 구성](03_SelectAI_Agent/OnPremises_Setup.md)을 확인한 뒤 SQL·RAG 기본 예제를 진행합니다. 이후 목적에 맞게 HR JOIN, PL/SQL 함수 기반 벡터 검색, 통계 분석 예제를 선택합니다.
 
+[판매 이력 조회 POC](03_SelectAI_Agent/multi_agent_poc/README.md)는 Oracle 순차 Team으로 자연어 질문을 표준화하고 실제 데이터를 조회합니다. [평가 지표와 결과](03_SelectAI_Agent/multi_agent_poc/docs/EVALUATION.md)에서 같은 질문의 SQL 생성 일관성과 표현을 달리한 질문의 결과를 비교합니다.
+
 ### 5. 합성 데이터 생성 — 선택 실습
 
 [SDG 예제](04_SelectAI_SDG/SyntheticDataGeneration_example.md)에서 대상 테이블과 생성 지침을 지정해 테스트 데이터를 생성합니다. Intro의 Profile·LLM 연결을 이해한 뒤 진행할 수 있으며, RAG나 Agent 실습을 먼저 완료할 필요는 없습니다. 생성 결과의 형식·건수·업무 규칙을 확인합니다.

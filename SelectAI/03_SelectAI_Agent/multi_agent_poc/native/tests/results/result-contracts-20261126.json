@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-11-26T04:54:57.162Z",
+  "replayedRecordedRuns": [
+    "product",
+    "countzero",
+    "empty",
+    "handoff"
+  ],
+  "nestedErrorDetected": true,
+  "wrongAmountRejected": true,
+  "swappedColumnValuesRejected": true,
+  "answerWithoutRowsRejected": true,
+  "receiptFixtureVerified": true,
+  "tamperedReviewRejected": true,
+  "missingReviewRejected": true,
+  "readAfterSqlRejected": true,
+  "actualSqlErrorStringsDetected": true,
+  "pass": true
+}

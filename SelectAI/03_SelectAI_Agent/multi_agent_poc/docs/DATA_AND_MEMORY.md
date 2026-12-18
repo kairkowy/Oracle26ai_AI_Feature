@@ -1,6 +1,6 @@
 # 데이터·표준화·메타정보·메모리
 
-[POC 소개](../README.md) · [질문 하나 따라가기](./QUESTION_TO_ANSWER.md)
+[POC 소개](../README.md) · [질문 하나 따라가기](./QUESTION_TO_ANSWER.md) · [표현별 평가 결과](./EVALUATION.md)
 
 ## 1. 원천 데이터는 무엇인가
 
@@ -34,6 +34,8 @@
 
 위 표에서 “매상”은 국가·성별처럼 DB 조건값에 연결되는 표현과 성격이 다르다. 업무 지표를 가리키는 용어이므로 질문 용어 정보로 관리한다.
 
+2026년 12월 18일 다섯 표현을 시험했다. 국가·성별·상품분류는 다섯 문장 모두 동일한 값으로 연결됐다. “총 구매금액”은 `question_hints`에 매출액과 합계가 남지 않았다. 이 사례에서도 SQL Tool은 `SUM(AMOUNT_SOLD)`를 생성했다. 사전이 직접 해석한 범위와 최종 SQL의 정확도를 따로 기록한 이유다.
+
 표준화 사전은 영역, 기준값, 별칭으로 구성된다. 예를 들어 product 영역의 기준값은 상품 ID, 실제 DB 명칭, 한글명과 영문명을 구분해 저장한다. 한 기준값에 여러 별칭이 연결될 수 있고, 같은 영어명이 여러 상품에 연결될 수도 있다. 후자의 경우 실제 후보 중 하나를 사용자에게 확인한다.
 
 기존 POC_STANDARD가 용어 정규화·질문 검색·표시명 처리를 담당한다. POC_PRODUCT_RESOLVE는 사전에서 찾은 상품 ID로 PRODUCTS의 실제 명칭과 정가를 읽는다.
@@ -42,21 +44,37 @@
 
 “매상”이 매출액이라는 것을 알아도 어느 컬럼을 더할지, 어떤 테이블을 연결할지, 무엇을 한 행으로 볼지는 더 알아야 한다. 메타정보는 AI와 검토 프로그램이 사용할 이 업무 정의를 제공한다.
 
-데이터셋 정의는 상품 기준정보와 판매 분석을 나눈다. 필드 정의는 매출액을 SALES.AMOUNT_SOLD에 연결하고 가능한 집계와 필요한 조인을 설명한다. 데이터셋별 필드 소속은 상품 목록에서 판매 지표를 잘못 사용하는 것을 막는 검사에 쓰인다. 상품 고유 키는 상품당 한 행이라는 기준을 검토할 때 사용한다.
+데이터셋 정의는 상품 기준정보와 판매 분석을 나눈다. 필드 정의는 매출액을 SALES.AMOUNT_SOLD에 연결하고 가능한 집계와 필요한 조인을 설명한다. 데이터셋별 필드 소속은 조회 범위 해석에 쓰인다. 현재 Native 경로에서 이 메타정보 전체를 강제 검사기로 사용하지는 않는다. 상품 고유 키는 상품당 한 행이라는 기준을 검토할 때 사용한다.
 
-정책에는 조회·보고 행 수, 후보 수, 생성 재시도 같은 한도가 있다. 연산자·집계 정의와 한글 표시명도 기존 메타정보를 재사용한다. 다만 SQL 자체는 LLM이 생성하며, 모든 메타정보를 결정형 컴파일러로 변환하는 구조는 아니다. 주요 요구 추출·검토 프롬프트 일부는 PL/SQL 코드에 있다.
+기존 정책에는 조회·보고 행 수, 후보 수, 생성 재시도 같은 한도가 있다. 모든 정책/연산자 정의가 현재 Native 경로에서 자동 강제되는 것은 아니다. 연산자·집계 정의와 한글 표시명도 기존 메타정보를 재사용한다. 다만 SQL 자체는 LLM이 생성하며, 모든 메타정보를 결정형 컴파일러로 변환하는 구조는 아니다. 주요 요구 추출·검토 프롬프트 일부는 PL/SQL 코드에 있다.
 
-## 4. 메모리는 무엇을 기억하는가
 
-이 POC에서 메모리를 말할 때는 **모델의 대화 이력**과 **DB의 업무 상태**를 구분해야 한다.
+## 4. Oracle 상태 변수와 Agent 메모리
 
-대화 이력은 지금 수행 중인 Native 작업을 이어 가는 문맥이다. Tool 내부의 요구 추출·SQL 생성·검토 호출은 각기 별도 대화를 만들고 명시적 문맥을 전달한다. 이전 모델 답변이 뒤 단계의 정답처럼 섞이는 일을 줄이기 위해서다.
+이번 구현은 DBMS_CLOUD_AI_AGENT의 state_variables로 Tool 간 문맥을 전달한다. 표준화 Tool이 SET_VARIABLE로 JSON을 저장하고 조회/검토 Tool이 GET_VARIABLE로 읽는다. 변수명은 poc_standard_context다.
 
-DB의 업무 상태는 원문, 확정한 조건, 현재 SQL, 승인받은 SQL, 실제 실행한 SQL과 결과, 보고서를 보관한다. 재시도하거나 상품 선택 후 이어 갈 때는 이 상태가 기준이다. 승인은 특정 요청 버전과 SQL에 연결되므로 조건이 바뀌면 이전 승인을 무효화한다.
+| JSON 필드 | 의미 |
+|---|---|
+| schema_version / context_id / revision | 전달 데이터 형식과 식별·후보 확정 버전 |
+| original_question | 바꾸지 않은 원문 |
+| status / needs_human | READY 또는 사용자 확인 필요 |
+| bindings | 원래 표현, 표준화 영역·필드·실제 값 |
+| question_hints / metadata | 기존 질문 용어와 데이터셋·필드·조인 정보 |
+| product_resolution / confirmed_product_id | 실제 후보와 확정한 상품 ID |
 
-별도의 Native 실행 기록은 어떤 Worker가 호출됐고 어디서 멈췄는지 확인할 때 사용한다. 실행 추적 자료가 업무 승인 자체를 대신하지 않는다. 모델의 장기 이력 설정도 영구 지식 DB나 정답 캐시를 자동으로 만든다는 뜻이 아니다.
+다음 Worker의 Tool이 읽은 JSON이 원래 Tool 출력과 같은지는 Oracle Tool 실행 이력으로 비교한다. 값이 없으면 전달 실패로 보고한다. 별도 DB 테이블을 조회해 성공처럼 대체하지 않는다. 실제 SQL Tool 입력에서 기준값을 다시 확인해야 한다.
 
-이번 범위에는 이전 질문의 “그중”, “같은 조건으로”를 자동 해석하는 분석 메모리나 벡터 메모리를 구현하지 않았다. 현재 자동 보존 기간·정리 작업도 없으므로 운영 전에는 질문·결과·실행 이력의 접근 권한과 보존 정책을 정해야 한다.
+표준화/후보 확정 Tool의 반환은 작은 확인값이다. 전체 문맥은 `poc_standard_context`에 저장하고, Tool은 `receipt_version`, `status`, `context_id`, `revision`, `needs_human`, `context_sha256`, `context_chars`를 반환한다. 확인이 필요하면 실제 `product_resolution`도 포함한다. 조회/검토 Tool은 저장한 전체 JSON을 읽는다. 테스트는 실제 읽기 원문을 UTF-8로 해시해 확인값과 대조한다. 문맥 전달의 동일성과 SQL 의미의 정확성은 별도로 검증한다.
+
+확인값 계산은 SQL `STANDARD_HASH`와 `UTL_I18N.STRING_TO_RAW`를 사용한다. 추가 DBMS_CRYPTO 권한을 요구하지 않는다. 현재 구현은 VARCHAR2 32767바이트 안에서 전체 문맥을 변환할 수 있는지 먼저 확인한다. 초과하면 `CONTEXT_TOO_LARGE_FOR_RECEIPT` 오류를 반환하며, 일부만 잘라 해시하지 않는다.
+
+실제 후보 확정 후에는 현재 `product_resolution`을 MATCH/한 건으로 맞춘다. 최초 제시 목록은 `offered_product_resolution`에 보존한다. 후보 목록에 포함된 ID라는 검사는 실제 사람의 응답을 증명하지 않는다. 실제 Human 대기·응답 이력이 별도로 필요하다.
+
+Native Agent 프로파일은 conversation=false로 설정하고 Agent 프레임워크가 관리하는 실행 문맥을 사용한다. `short_term_memory_length`는 Task가 아닌 Agent 속성이며 30을 명시한다. Team long_term_memory_length는 1이다. SQL 프로파일도 별도 대화 이력을 끄고 현재 자연어 QUERY와 객체 정보를 사용한다. 11월 26일 비교한 conversation=true/다른 모델 설정은 전체 흐름을 해결하지 못해 기본 구성으로 채택하지 않았다.
+
+실행 이력은 USER_AI_AGENT_TEAM_HISTORY, USER_AI_AGENT_TASK_HISTORY, USER_AI_AGENT_TOOL_HISTORY를 사용한다. 상태 변수는 실행 범위이며 사용자별 영구 정답 저장소나 이전 질문의 “그중”을 자동 해석하는 분석 메모리를 구현한 것은 아니다. Human 대기 중 상태 보존·재개는 해당 LAB에서 별도 검증할 항목이다.
+
+이전 Gate 방식의 POC_V2_RUNS/EXECS는 새 실행의 상태 저장소로 사용하지 않는다.
 
 ## 부록 A. 표준화·메타정보 테이블
 
@@ -80,16 +98,18 @@ DB의 업무 상태는 원문, 확정한 조건, 현재 SQL, 승인받은 SQL, �
 
 기존 통화 CROSS JOIN 정의는 v2 SQL 생성·검사 소스에서 제외하고 USD 리터럴 가정으로 다룬다. 원본 메타정보를 수정한 것은 아니다.
 
-## 부록 B. 메모리의 구현 위치와 설정
+## 5. 실행 중 문맥과 실제 결과의 연결
 
-| 위치 | 내용·설정 |
+| Oracle 실행 변수 | 내용과 수명 |
 |---|---|
-| POC_V2_RUNS | 요청 ID, 사용자 대화/turn, 원문·revision·문맥·요구·SQL·승인·실행·결과·보고서·이벤트 |
-| POC_V2_EXECS | 요청 FK, round_no, Native 대화 ID·상태·Task 이력 스냅샷 |
-| RUN_TEAM state_variables | request_id, request_revision을 Worker 도구에 전달 |
-| instruction_variables | 실제 질문과 후보를 human_question으로 전달 |
-| Native 프로파일·실행 대화 | conversation=true, conversation_length=30. Agent short_term_memory_length는 명시하지 않아 환경 기본값 사용 |
-| Native Team | long_term_memory_length=1 |
-| Tool 모델 호출 | 매번 별도 conversation_length=1 대화, 호출 뒤 기존 세션 대화 ID 복원 |
+| state_variables.poc_standard_context | 원문·기준값·메타정보 전체 JSON. 표준화/후보 확정 시 갱신 |
+| state_variables.poc_n3_context_written | 저장 시점의 문맥 ID, revision, 상태, 전체 JSON의 SHA-256과 길이가 담긴 확인값 |
+| state_variables.poc_n3_context_read | 실제 읽은 context_id/revision/SHA-256 확인값 |
+| state_variables.poc_n3_sql_observation | 실제 RUN_TOOL 입력·원시 출력·결과 SHA-256. 같은 문맥/action의 재호출은 같은 관찰 사용 |
+| instruction_variables.poc_n3_query_context | 읽은 문맥의 간결한 안내. 실제 SQL 입력은 어댑터가 저장 문맥에서 다시 구성 |
 
-사용자 대화 ID와 Native 실행 대화 ID는 다르다. 하나의 요청에 여러 Native 대화가 연결될 수 있으며, 이들은 요청 ID로 업무 기록을 찾는다.
+문맥을 새로 저장하면 이전 읽기 확인값·SQL 관찰·안내를 지운다. 같은 질문을 다른 실행에서 다시 물었을 때 과거 답을 가져오지 않는다. READ_TOOL은 쓰기 시점의 확인값과 현재 문맥을 대조한 뒤 읽기 확인값을 발급한다. EXECUTE_TOOL은 두 확인값이 모두 현재 문맥에서 계산한 값과 정확히 일치해야 SQL Tool을 호출한다. SQL 실행 단계에서 읽기 확인값을 다시 발급하지 않는다.
+
+REVIEW_TOOL은 해당 실행의 문맥으로 자연어 입력을 재구성해 저장된 QUERY와 비교한다. Tool 이름과 action을 확인하고 원시 결과의 SHA-256을 다시 계산한다. 관찰값이 없으면 `SQL_OBSERVATION_MISSING`으로 중단한다. 재호출 시에도 같은 검사를 거친다. 해시는 전달 중 누락과 변경을 찾는 용도이며 상태 변수 전체를 덮어쓸 수 있는 주체를 인증하지는 않는다.
+
+검토 결과에는 standard_context_json, native_sql_input, native_output_json, actual_result, review_scope가 포함된다. 내부 RUN_TOOL은 별도 Tool 이력 행으로 보이지 않을 수 있으므로 이 관찰과 어댑터 이력을 연결한다. 모델이 기준값을 입력에 포함했다는 사실만으로 생성 SQL의 모든 의미가 맞다고 판단하지 않는다.

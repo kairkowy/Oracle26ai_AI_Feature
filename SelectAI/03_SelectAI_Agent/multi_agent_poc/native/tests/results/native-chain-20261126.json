@@ -1,0 +1,411 @@
+{
+  "checkedAt": "2026-11-26T04:55:19.634Z",
+  "model": "granite4.1:8b",
+  "process": "Oracle sequential; three distinct workers, four tasks",
+  "entry": "SELECT AI AGENT",
+  "evidenceScope": "These are actual native runs. Inner RUN_TOOL evidence is saved adapter input/output, not an invented direct SQL tool history row. Credential and endpoint attributes are excluded.",
+  "runs": [
+    {
+      "scenario": "product",
+      "startedAt": "2026-11-26T04:49:18.514Z",
+      "finishedAt": "2026-11-26T04:51:30.128Z",
+      "elapsedMs": 131614,
+      "team": "POC_N3_CHAIN_TEAM",
+      "question": "상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.",
+      "executedStatement": "SELECT AI AGENT 상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.",
+      "conversationId": "6127AAB7-D148-6BE3-E063-0213000AE574",
+      "modelSnapshot": [
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        }
+      ],
+      "teamHistory": [
+        {
+          "TEAM_EXEC_ID": "ref-1",
+          "STATE": "SUCCEEDED",
+          "START_DATE": "2026-11-26T04:49:21.598Z",
+          "END_DATE": "2026-11-26T04:51:28.454Z"
+        }
+      ],
+      "tasks": [
+        {
+          "order": 0,
+          "agent": "POC_N3_STANDARD",
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:49:21.634Z",
+          "end": "2026-11-26T04:49:32.598Z"
+        },
+        {
+          "order": 1,
+          "agent": "POC_N3_QUERY",
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:49:32.615Z",
+          "end": "2026-11-26T04:50:03.536Z"
+        },
+        {
+          "order": 2,
+          "agent": "POC_N3_QUERY",
+          "task": "POC_N3_QUERY_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:50:03.559Z",
+          "end": "2026-11-26T04:50:41.018Z"
+        },
+        {
+          "order": 3,
+          "agent": "POC_N3_REVIEW",
+          "task": "POC_N3_REVIEW_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:50:41.072Z",
+          "end": "2026-11-26T04:51:28.413Z"
+        }
+      ],
+      "toolHistory": [
+        {
+          "invocationId": "ref-2",
+          "tool": "POC_N3_STANDARD_TOOL",
+          "input": "{\"P_QUESTION\":\"상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.\"}"
+        },
+        {
+          "invocationId": "ref-3",
+          "tool": "POC_N3_READ_TOOL",
+          "input": "{\"P_QUESTION\":\"상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.\"}"
+        },
+        {
+          "invocationId": "ref-4",
+          "tool": "POC_N3_EXECUTE_TOOL",
+          "input": "{\"P_ACTION\":\"RUNSQL\"}"
+        },
+        {
+          "invocationId": "ref-5",
+          "tool": "POC_N3_REVIEW_TOOL",
+          "input": "{\"P_QUESTION\":\"상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.\"}"
+        }
+      ],
+      "contextHandoffs": [
+        {
+          "tool": "POC_N3_READ_TOOL",
+          "context_id": "ref-6",
+          "revision": 1,
+          "identical": true,
+          "proof": "sha256-full-utf8"
+        },
+        {
+          "tool": "POC_N3_REVIEW_TOOL",
+          "context_id": "ref-6",
+          "revision": 1,
+          "identical": true,
+          "proof": "sha256-full-utf8"
+        }
+      ],
+      "nativeSqlReceipts": [
+        {
+          "sql_receipt_version": 1,
+          "status": "NATIVE_SQL_OBSERVED",
+          "context_id": "ref-6",
+          "revision": 1,
+          "sql_observation_id": "ref-7",
+          "native_sql_tool": "POC_N3_PRODUCT_SQL",
+          "action": "RUNSQL",
+          "native_result_sha256": "645A9AA67670611322994D1A0E12E28EB5D535D01E4C9B856C2853D1EE476308"
+        }
+      ],
+      "nativeSqlCalls": [
+        {
+          "tool": "POC_N3_PRODUCT_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_PRODUCT_SQL",
+            "QUERY": "Answer this natural-language request using the exact canonical database values below. Do not translate canonical values, add product IDs, or invent optional date filters. Original request: 상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.\n{\"original_question\":\"상품번호 129의 상품 ID와 상품명, 정가를 한 행으로 조회해줘.\",\"canonical_values\":[],\"question_hints\":[{\"term\":\"상품 ID\",\"kind\":\"FIELD\",\"target\":\"product_id\",\"meaning\":\"원본 상품 식별자\"},{\"term\":\"상품ID\",\"kind\":\"FIELD\",\"target\":\"product_id\",\"meaning\":\"원본 상품 식별자\"},{\"term\":\"상품명\",\"kind\":\"FIELD\",\"target\":\"product_name\",\"meaning\":\"상품 영문명, 결과는 질문 용어로 표시\"},{\"term\":\"품명\",\"kind\":\"FIELD\",\"target\":\"product_name\",\"meaning\":\"상품 영문명, 결과는 질문 용어로 표시\"},{\"term\":\"정가\",\"kind\":\"FIELD\",\"target\":\"list_price\",\"meaning\":\"상품 정가\"}],\"datasets\":[{\"key\":\"products\",\"meaning\":\"상품 기준정보. 상품당 한 행. 판매실적이 없는 상품도 포함한다.\",\"identity\":\"product_id\"},{\"key\":\"sales\",\"meaning\":\"판매실적. 매출액과 판매수량 집계에 사용한다.\",\"identity\":null}],\"currency_note\":\"SH has no currency column. USD is a POC assumption; no conversion.\",\"date_policy\":\"An omitted date means all available dates; do not request optional filters.\"}",
+            "ACTION": "RUNSQL"
+          },
+          "output": {
+            "status": "success",
+            "result": "[\n  {\n    \"PROD_ID\" : 129,\n    \"PROD_NAME\" : \"Pro Maple Bat\",\n    \"PROD_LIST_PRICE\" : 192.99\n  }\n]"
+          },
+          "proofOrigin": "oracle-run-tool-via-context-adapter"
+        }
+      ],
+      "actualRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "referenceRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "finalResponse": [
+        {
+          "RESPONSE": "상품번호 129의 상품 ID는 129이며, 상품명은 Pro Maple Bat이고, 정가는 192.99입니다."
+        }
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "aggregate",
+      "startedAt": "2026-11-26T04:52:08.772Z",
+      "finishedAt": "2026-11-26T04:54:35.365Z",
+      "elapsedMs": 146593,
+      "team": "POC_N3_CHAIN_TEAM",
+      "question": "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "executedStatement": "SELECT AI AGENT 전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "conversationId": "6127B4DD-8E5C-6D42-E063-0213000AA2EA",
+      "modelSnapshot": [
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_AGENT_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_PRODUCT_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SALES_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "conversation",
+          "ATTRIBUTE_VALUE": "false"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "max_tokens",
+          "ATTRIBUTE_VALUE": "2048"
+        },
+        {
+          "PROFILE_NAME": "POC_N3_SUP_PROFILE",
+          "ATTRIBUTE_NAME": "model",
+          "ATTRIBUTE_VALUE": "granite4.1:8b"
+        }
+      ],
+      "teamHistory": [
+        {
+          "TEAM_EXEC_ID": "ref-8",
+          "STATE": "SUCCEEDED",
+          "START_DATE": "2026-11-26T04:52:11.750Z",
+          "END_DATE": "2026-11-26T04:54:33.712Z"
+        }
+      ],
+      "tasks": [
+        {
+          "order": 0,
+          "agent": "POC_N3_STANDARD",
+          "task": "POC_N3_STANDARD_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:52:11.786Z",
+          "end": "2026-11-26T04:52:24.360Z"
+        },
+        {
+          "order": 1,
+          "agent": "POC_N3_QUERY",
+          "task": "POC_N3_CONTEXT_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:52:24.377Z",
+          "end": "2026-11-26T04:52:54.015Z"
+        },
+        {
+          "order": 2,
+          "agent": "POC_N3_QUERY",
+          "task": "POC_N3_QUERY_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:52:54.031Z",
+          "end": "2026-11-26T04:53:51.523Z"
+        },
+        {
+          "order": 3,
+          "agent": "POC_N3_REVIEW",
+          "task": "POC_N3_REVIEW_TASK",
+          "state": "SUCCEEDED",
+          "start": "2026-11-26T04:53:51.538Z",
+          "end": "2026-11-26T04:54:33.708Z"
+        }
+      ],
+      "toolHistory": [
+        {
+          "invocationId": "ref-9",
+          "tool": "POC_N3_STANDARD_TOOL",
+          "input": "{\"P_QUESTION\":\"전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.\"}"
+        },
+        {
+          "invocationId": "ref-10",
+          "tool": "POC_N3_READ_TOOL",
+          "input": "{\"P_QUESTION\":\"전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.\"}"
+        },
+        {
+          "invocationId": "ref-11",
+          "tool": "POC_N3_EXECUTE_TOOL",
+          "input": "{\"P_ACTION\":\"RUNSQL\"}"
+        },
+        {
+          "invocationId": "ref-12",
+          "tool": "POC_N3_REVIEW_TOOL",
+          "input": "{\"P_QUESTION\":\"전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.\"}"
+        }
+      ],
+      "contextHandoffs": [
+        {
+          "tool": "POC_N3_READ_TOOL",
+          "context_id": "ref-13",
+          "revision": 1,
+          "identical": true,
+          "proof": "sha256-full-utf8"
+        },
+        {
+          "tool": "POC_N3_REVIEW_TOOL",
+          "context_id": "ref-13",
+          "revision": 1,
+          "identical": true,
+          "proof": "sha256-full-utf8"
+        }
+      ],
+      "nativeSqlReceipts": [
+        {
+          "sql_receipt_version": 1,
+          "status": "NATIVE_SQL_OBSERVED",
+          "context_id": "ref-13",
+          "revision": 1,
+          "sql_observation_id": "ref-14",
+          "native_sql_tool": "POC_N3_SALES_SQL",
+          "action": "RUNSQL",
+          "native_result_sha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F"
+        }
+      ],
+      "nativeSqlCalls": [
+        {
+          "tool": "POC_N3_SALES_SQL",
+          "input": {
+            "TOOL_NAME": "POC_N3_SALES_SQL",
+            "QUERY": "Answer this natural-language request using the exact canonical database values below. Do not translate canonical values, add product IDs, or invent optional date filters. Original request: 전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.\n{\"original_question\":\"전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계를 알려줘.\",\"canonical_values\":[{\"field\":\"category\",\"value\":\"Baseball\"},{\"field\":\"country\",\"value\":\"United States of America\"},{\"field\":\"gender\",\"value\":\"F\"}],\"question_hints\":[{\"term\":\"매출액\",\"kind\":\"FIELD\",\"target\":\"revenue\",\"meaning\":\"매출액 지표. 기본 집계는 SUM\"},{\"term\":\"매출\",\"kind\":\"FIELD\",\"target\":\"revenue\",\"meaning\":\"매출액 지표. 기본 집계는 SUM\"},{\"term\":\"합계\",\"kind\":\"AGGREGATE\",\"target\":\"SUM\",\"meaning\":\"합계 집계\"}],\"datasets\":[{\"key\":\"products\",\"meaning\":\"상품 기준정보. 상품당 한 행. 판매실적이 없는 상품도 포함한다.\",\"identity\":\"product_id\"},{\"key\":\"sales\",\"meaning\":\"판매실적. 매출액과 판매수량 집계에 사용한다.\",\"identity\":null}],\"currency_note\":\"SH has no currency column. USD is a POC assumption; no conversion.\",\"date_policy\":\"An omitted date means all available dates; do not request optional filters.\"}",
+            "ACTION": "RUNSQL"
+          },
+          "output": {
+            "status": "success",
+            "result": "[\n  {\n    \"TOTAL_REVENUE\" : 6063776.96\n  }\n]"
+          },
+          "proofOrigin": "oracle-run-tool-via-context-adapter"
+        }
+      ],
+      "actualRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "referenceRows": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "finalResponse": [
+        {
+          "RESPONSE": "전체 판매기간 동안 미국 여성 고객의 야구용품 매출액 합계는 6063776.96입니다."
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "earlierAggregateRecovery": {
+    "teamExecId": "612783E2-C3C7-5D76-E063-0213000A898F",
+    "clientExitCode": 0,
+    "allFourOracleTasksSucceeded": true,
+    "finalOracleReview": "미국 여성 고객이 구입한 야구용품의 매출액을 전체 판매기간 기준으로 합산한 결과는 **6,063,776.96** USD입니다.",
+    "note": "The local helper overwrote the primary final JSON with a stale snapshot. Final Oracle task/tool history was recovered separately. No responseRows or pass field was fabricated for that file."
+  },
+  "pass": true
+}
