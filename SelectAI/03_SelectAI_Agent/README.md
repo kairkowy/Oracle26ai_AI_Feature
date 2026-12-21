@@ -62,6 +62,10 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 | DBMS | [버전과 지원 범위](./OnPremises_Setup.md#1-지원-버전과-환경-구분)를 확인한 뒤 [패키지 설치와 계정 권한](./OnPremises_Setup.md#2-패키지-설치와-계정-권한)을 점검합니다. LLM 연결에 필요한 ACL과 Wallet도 확인합니다. |
 | 실행 확인 | SQLcl 또는 SQL*Plus로 실습 PDB에 접속합니다. `SELECT AI CHAT`으로 연결을 확인한 뒤 예제별 Team을 구성하고 [실행 이력](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 Tool의 입력과 출력을 대조합니다. |
 
+## [고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md)
+
+판매 이력 조회 예제를 통해 표준화 사전과 메타정보를 구성하고, Task 간에 조회 조건을 전달하며, 고객 데이터로 답변의 정확도를 검증하는 방법을 설명합니다.
+
 ## 참조문서
 
 - **기본 개념과 지원 범위** — [26ai Select AI 사용자 가이드](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/index.html) · [Select AI·Agent 기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)
