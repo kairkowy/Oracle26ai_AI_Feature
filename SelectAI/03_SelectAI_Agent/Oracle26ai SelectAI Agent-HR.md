@@ -1,10 +1,24 @@
-# Select AI Agent: HR 데이터 조회와 JOIN
+# SQL Tool 기본 Agent 예제
 
-> **온프레미스 기준**: Oracle AI Database 26ai의 지원 RU와 대상 PDB에서 실행합니다. 먼저 [공통 환경 구성](./OnPremises_Setup.md)에서 버전·패키지·권한·ACL·LLM 연결을 확인합니다. 엔드포인트·모델·스키마·테이블은 실제 환경에 맞게 변경합니다. 아래 SQL은 실습용이며, 생성된 객체를 정리한 후 재실행합니다.
+**HR 직원 수를 묻는 간단한 질문으로 SQL Tool의 동작을 확인한 뒤, 유럽 지역 직원의 직무별 평균 급여를 조회합니다.** 첫 질문에서는 한 테이블의 행 수를, 두 번째 질문에서는 여러 테이블을 연결한 결과를 기준 SQL과 비교합니다.
+
+> 온프레미스 Oracle AI Database 26ai 환경을 기준으로 합니다. [공통 환경 구성](./OnPremises_Setup.md)에서 지원 RU, PDB, 권한과 LLM 연결을 확인하고 예제의 엔드포인트와 모델명을 실습 환경에 맞게 변경합니다.
+
+## 질문을 처리하는 객체
+
+`SELECT AI AGENT`로 질문을 보내면 현재 세션에 지정한 Team이 Agent와 Task를 연결합니다. 이 실습에서는 하나의 Agent가 하나의 SQL Tool을 사용합니다.
+
+| Oracle 객체 | 예제의 객체 이름 | 이 예제에서 하는 일 |
+| --- | --- | --- |
+| Team (실행 구성) | `HR_SQL_AGENCY` | `HR_SQL_AGENT`에 `HR_SQL_TASK`를 배정합니다. |
+| Agent (수행 주체) | `HR_SQL_AGENT` | 질문에 맞춰 Tool을 호출하고 조회 결과를 한국어로 설명합니다. |
+| Task (작업) | `HR_SQL_TASK` | `HR_SQL`을 먼저 호출하고 질문의 집계 기준을 지키도록 지시합니다. |
+| SQL Tool (조회 도구) | `HR_SQL` | 자연어 요청을 받아 HR 데이터에 대한 SQL을 생성하고 실행합니다. |
+| AI Profile (설정) | `HR_NL2SQL_PROFILE` | Agent와 SQL Tool이 함께 사용합니다. LLM과 대상 테이블, 메타데이터 설정을 지정합니다. |
 
 ## 사전 준비
 
-HR의 COUNTRIES·DEPARTMENTS·EMPLOYEES·JOBS·JOB_HISTORY·LOCATIONS·REGIONS 테이블과 PK·FK가 대상 PDB에 있어야 합니다. 예제는 LABADMIN으로 실행하며 관리자가 각 테이블의 SELECT 권한을 부여합니다. HR 자체 계정으로 실행해도 프로파일의 owner는 HR입니다.
+대상 PDB에 아래 HR 테이블 7개와 기본 키·외래 키가 필요합니다. 관리자는 `LABADMIN`에 각 테이블의 `SELECT` 권한을 부여합니다. HR 계정에서 직접 실행하는 경우 권한 부여 단계를 건너뛰고 AI Profile의 `owner`는 `HR`로 유지합니다.
 
 ```sql
 -- 관리자: 대상 PDB에서 실행
@@ -17,15 +31,15 @@ GRANT SELECT ON HR.LOCATIONS TO LABADMIN;
 GRANT SELECT ON HR.REGIONS TO LABADMIN;
 ```
 
-프로파일의 comments는 COMMENT, annotations는 Annotation, constraints는 PK·FK 메타데이터의 활용 설정입니다. Annotation이 JOIN을 자동으로 보장하지 않으므로 실제 생성 SQL과 결과를 확인합니다. Annotation 작성 방식은 [샘플 데이터 구성](../01_SelectAI_Intro_Lab/SampleDataConfig.md)을 참고합니다. 해당 문서의 SH용 스크립트를 HR에 그대로 적용하지 않습니다.
+`object_list`에는 SQL Tool에서 조회할 HR 테이블을 지정합니다. `constraints`는 기본 키와 외래 키 정보, `annotations`는 Annotation, `comments`는 테이블과 컬럼의 설명을 활용하는 설정입니다. JOIN 경로는 두 번째 질문의 기준 SQL과 대조합니다.
 
-Annotation을 준비하지 않았다면 아래 annotations를 false로 바꾸고, 먼저 PK·FK와 명시적인 Task 지침을 이용해 실행합니다.
+HR에 Annotation을 준비하지 않았다면 아래 `"annotations": true`를 `"annotations": false`로 변경합니다. [샘플 데이터 구성](../01_SelectAI_Intro_Lab/SampleDataConfig.md)에서 작성 방법을 참고하고 대상 스키마와 컬럼은 HR에 맞춥니다.
 
-## 1. SQL Tool 생성
+## 1. AI Profile과 SQL Tool 생성
 
 ```sql
 -- ==========================================================
--- 1.1 SQL 툴에서 사용할 데이터 프로파일 생성
+-- 1.1 SQL Tool에서 사용할 AI Profile 생성
 -- 데이터 프로파일명 : HR_NL2SQL_PROFILE
 -- 엔드포인트 : 로컬 Ollama 서비스
 -- 오브젝트(HR 테이블) 리스트 추가
@@ -103,6 +117,8 @@ END;
 
 ## 2. Task 생성
 
+`{query}`에 사용자 질문이 들어갑니다. `tools`에 `HR_SQL`을 등록하고, 유효한 결과를 받은 뒤에는 같은 질문으로 다시 호출하지 않도록 지시합니다.
+
 ```sql
 -- ==================================================
 -- Task 생성
@@ -154,7 +170,7 @@ END;
 
 ```
 
-## 3. AI Agent 생성
+## 3. Agent 생성
 
 ```sql
 -- ================================================
@@ -176,12 +192,12 @@ END;
 /
 ```
 
-## 4. Agent Team 생성
+## 4. Team 생성
 
 ```sql
 -- ======================================================
 -- Agent team 생성
--- Agent Name : HR_SQL_AGENCY
+-- Team Name : HR_SQL_AGENCY
 -- ======================================================
 
 BEGIN
@@ -202,18 +218,34 @@ END;
 /
 ```
 
-## 5. 실행과 결과 검증
+## 5. 단일 테이블에서 직원 수 조회
+
+같은 세션에서 Team을 지정하고 첫 질문을 실행합니다. `GET_TEAM()`의 값이 `HR_SQL_AGENCY`인지 확인합니다.
 
 ```sql
 EXEC DBMS_CLOUD_AI_AGENT.SET_TEAM('HR_SQL_AGENCY');
 SELECT DBMS_CLOUD_AI_AGENT.GET_TEAM() AS current_team FROM dual;
+
+SELECT AI AGENT HR의 EMPLOYEES 테이블에 등록된 전체 직원 수를 알려줘;
+```
+
+다음 기준 SQL의 `employee_count`와 답변을 비교합니다. 전체 직원을 세는 질문이므로 부서나 지역 조건이 추가되지 않았는지 확인합니다.
+
+```sql
+SELECT COUNT(*) AS employee_count
+FROM HR.EMPLOYEES;
+```
+
+## 6. 여러 테이블을 연결해 직무별 급여 조회
+
+앞에서 지정한 Team을 그대로 사용합니다. 질문에 지역 조건과 집계 기준을 추가합니다.
+
+```sql
 SELECT AI AGENT 유럽(Europe) 지역 직원의 직무별 평균 급여와 직원 수를 알려줘;
 EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 ```
 
-같은 질문의 원본 SQL 결과와 도구 이력을 비교합니다. 대화 ID를 재사용하는 RUN_TEAM 예제와 전체 CLOB 출력은 [공통 실행 안내](./OnPremises_Setup.md#4-실행과-대화-문맥)를 참고합니다.
-
-다음 SQL과 비교해 직무별 그룹화, 유럽 지역 필터, 급여 단위를 확인합니다. HR의 SALARY 값을 임의의 원화나 연봉으로 환산하지 않습니다.
+기준 SQL에서는 `REGIONS`에서 유럽을 선택하고 `COUNTRIES`, `LOCATIONS`, `DEPARTMENTS`를 거쳐 직원을 찾습니다. `JOBS`에서 직무명을 가져와 직무별로 집계합니다.
 
 ```sql
 SELECT j.job_title, COUNT(*) AS employee_count,
@@ -229,9 +261,10 @@ GROUP BY j.job_title
 ORDER BY j.job_title;
 ```
 
-실제 도구 호출과 입력·출력은 [공통 모니터링](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 tool_name = 'HR_SQL'로 확인합니다.
+- `JOB_TITLE`별 직원 수와 평균 급여를 비교합니다. 평균은 소수점 둘째 자리까지 맞추고, `SALARY`에 임의의 통화나 연봉 단위를 붙이지 않습니다.
+- [실행 이력](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 각 질문의 `team_exec_id`로 `HR_SQL`의 입력과 출력을 찾습니다. 집계 기준이 부서명으로 바뀌었는지, 유럽 조건이 빠졌는지 확인합니다.
 
-참고: [Oracle Agent 공식 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/examples-using-select-ai-agent1.html), [메타데이터와 Annotation](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/data-and-metadata-concepts.html).
+대화를 이어서 질문하는 `RUN_TEAM` 예제는 [공통 실행 안내](./OnPremises_Setup.md#4-실행과-대화-문맥)에서 확인합니다. [Oracle Agent 공식 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/examples-using-select-ai-agent1.html)와 [메타데이터와 Annotation](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/data-and-metadata-concepts.html)도 참고할 수 있습니다.
 
 ## 실습 객체 정리
 
@@ -248,3 +281,5 @@ BEGIN
 END;
 /
 ```
+
+[Select AI Agent 실습 목록](./README.md) · [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md)

@@ -1,4 +1,4 @@
-# Oracl Select AI Agent 소개
+# Oracle Select AI Agent 소개
 
 > **적용 환경**: 이 폴더는 온프레미스 Oracle AI Database 26ai를 대상으로 합니다. 사용 RU의 지원 범위와 패키지·권한·네트워크 준비는 [공통 환경 구성](./OnPremises_Setup.md)에서 확인합니다.
 
@@ -110,7 +110,9 @@ EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 
 애플리케이션이나 PL/SQL에서는 `DBMS_CLOUD_AI_AGENT.RUN_TEAM`에 팀 이름과 요청을 전달할 수도 있습니다. [Oracle 패키지 문서](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html)
 
-객체 생성부터 실행까지의 전체 스크립트는 [SQL·RAG 도구 기본 예제](./Oracle26ai%20SelectAI%20Agent.md)를 참고합니다. 다른 실습은 [문서 목록](./README.md)에서 확인할 수 있습니다.
+객체를 처음 만들 때는 [SQL Tool 기본 Agent 예제](./Oracle26ai%20SelectAI%20Agent-HR.md)에서 HR 테이블을 조회합니다. SQL Tool을 활용한 업종별 집계는 [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md)에서 확인합니다.
+
+문서 검색은 [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md)에서 내장 RAG Tool을, [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)에서 PL/SQL 함수를 등록한 Tool을 사용합니다. [실습 목록](./README.md)에서 예제별 준비 자료를 확인합니다.
 
 ## 온프레미스에서 사용할 도구
 

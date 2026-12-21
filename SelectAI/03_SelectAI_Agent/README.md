@@ -1,33 +1,24 @@
 # Oracle Select AI Agent
 
-Oracle Select AI Agent의 기본 개념과 구성 방법을 소개하고, SQL·RAG·사용자 정의 PL/SQL 도구를 활용한 실습 예제를 제공합니다. SQL과 PL/SQL을 사용해 에이전트를 구성하고, 자연어 요청으로 데이터를 조회하거나 문서를 검색하는 과정을 살펴봅니다.
+자연어 질문으로 테이블을 조회하거나 문서에서 답변의 근거를 찾는 실습입니다. 먼저 [온프레미스 환경 구성](./OnPremises_Setup.md)에서 실습 환경을 점검하고 [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md)에서 Agent, Task, Tool, Team의 관계를 확인합니다.
 
-> **적용 기준**: 온프레미스 Oracle AI Database 26ai. Agent·내장 RAG는 공식 지원표의 Oracle AI Database 23.26.1 열을 기준으로 확인했으며, 23.7+ 열과는 지원 범위가 다릅니다. 실습 전에 [공통 환경 구성](./OnPremises_Setup.md)을 확인합니다.
+> 온프레미스 Oracle AI Database 26ai에서는 [기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)의 **Oracle AI Database 23.26.1** 열을 기준으로 Agent와 내장 RAG 지원 여부를 확인합니다. 23.7+ 열과 지원 범위가 다릅니다.
 
 ## 문서 안내
 
-| 문서 | 주요 내용 |
-| --- | --- |
-| [온프레미스 환경 구성](./OnPremises_Setup.md) | RU 지원 범위, PDB·패키지 설치·권한·ACL·LLM 연결, 대화 실행과 공통 모니터링 |
-| [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md) | ReAct 기반 동작 방식, 핵심 객체의 구조도와 실행 흐름도, 온프레미스 도구 구성 |
-| [SQL·RAG 도구 기본 예제](./Oracle26ai%20SelectAI%20Agent.md) | SQL 도구를 이용한 테이블 조회, RAG 도구를 이용한 PDF 문서 검색, 실행 이력과 오류 확인 |
-| [HR 데이터 조회와 JOIN 예제](./Oracle26ai%20SelectAI%20Agent-HR.md) | HR 샘플 테이블의 Annotation을 활용한 자연어 조회와 여러 테이블 간 JOIN |
-| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) | [상품 한글명·동의어 검색](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)으로 상품 ID를 확인하고, 고객·기간 조건과 함께 매출을 조회하고 검토합니다. [고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md) · [검증 기록](./multi_agent_poc/docs/VALIDATION.md) |
-| [PL/SQL 함수 기반 벡터 검색 예제](./SAIAgent-plsql4vectorsearch-example.md) | 기존 벡터 테이블을 검색하는 PL/SQL 함수를 도구로 등록하고, 검색 결과를 근거로 답변하는 에이전트 구성 |
-| [통계 분석 에이전트 예제](./SAIAgent-analytic-agent-example.md) | 관광객 카드 이용 이력에 대한 SQL 기반 집계·통계 분석과 실행 결과 확인 |
+| 실습 | 질문 예시 | 사용할 Tool과 확인할 내용 |
+| --- | --- | --- |
+| [SQL Tool 기본 Agent 예제](./Oracle26ai%20SelectAI%20Agent-HR.md) | 유럽 지역 직원의 직무별 평균 급여와 직원 수는? | SQL Tool `HR_SQL`로 단일 테이블 조회부터 여러 테이블의 JOIN까지 실습합니다. |
+| [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md) | 제주 관광객의 카드 결제 금액이 큰 업종은? | SQL Tool로 업종별 결제 금액과 원본 행 수를 집계하고, 별도 예제에서 성별 합계를 구합니다. |
+| [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md) | PDF에서 질문의 근거가 되는 내용과 파일명은? | 내장 RAG Tool `SAIAGENT_RAG_TOOL`로 폴더에서 적재한 문서를 검색합니다. |
+| [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md) | 답변을 뒷받침하는 문서번호와 청크 ID는? | 사용자 정의 Tool `VECTOR_SEARCH_TOOL`로 테이블에 저장한 문서 조각과 벡터를 검색합니다. |
+| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) | 같은 상품의 한글 표준명과 동의어로 물으면 매출이 같을까? | [표준화 사전](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)에서 상품 ID를 확인하고 판매 이력 조회와 검토를 순서대로 실행합니다. [고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md) · [검증 기록](./multi_agent_poc/docs/VALIDATION.md) |
 
 ## 권장 학습 순서
 
-1. **온프레미스 환경 구성**에서 지원 RU와 실습 PDB를 점검하고, **기본 개념과 아키텍처**에서 에이전트의 동작 방식과 핵심 객체의 역할을 확인합니다.
-2. **SQL·RAG 도구 기본 예제**에서 프로파일과 에이전트 객체를 생성하고 실행하는 흐름을 익힙니다.
-3. 목적에 맞는 확장 예제를 선택합니다.
-
-| 실습 목적 | 선택할 예제 |
-| --- | --- |
-| 여러 업무 테이블을 연결해 자연어로 조회하기 | HR 데이터 조회와 JOIN 예제 |
-| 기존 벡터 테이블과 검색 함수를 재사용하기 | PL/SQL 함수 기반 벡터 검색 예제 |
-| 데이터의 합계·분포·순위 등을 분석하기 | 통계 분석 에이전트 예제 |
-| 상품 한글명과 동의어를 실제 상품 ID로 바꾸고 판매 이력을 조회하기 | [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) |
+1. **Agent를 처음 구성할 때**는 [SQL Tool 기본 Agent 예제](./Oracle26ai%20SelectAI%20Agent-HR.md)에서 Team을 지정하고 `SELECT AI AGENT`로 질문한 뒤 Tool의 실행 결과를 기준 SQL과 비교합니다.
+2. **업무 데이터를 분석할 때**는 [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md)에서 집계 기준과 정렬 순서를 검증합니다. 질문에 포함된 상품명과 동의어까지 처리하려면 [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md)를 참고합니다.
+3. **문서를 검색할 때**는 보유한 자료에 맞춰 예제를 선택합니다. 원본 PDF가 있으면 [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md), 문서 조각과 벡터를 이미 적재했다면 [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)를 진행합니다. 두 실습은 각각 독립적으로 실행할 수 있습니다.
 
 Select AI를 처음 사용하는 경우 [Select AI 소개 및 실습](../01_SelectAI_Intro_Lab/README.md)에서 환경 구성과 데이터 준비를 먼저 진행합니다.
 
@@ -47,11 +38,10 @@ Select AI를 처음 사용하는 경우 [Select AI 소개 및 실습](../01_Sele
 
 | 예제 | 필요한 데이터·객체 |
 | --- | --- |
-| SQL 도구 기본 예제 | 프로파일의 `object_list`에 지정된 `TOUR_HIST_TBL_ENG` 테이블 |
-| RAG 도구 기본 예제 | `DOC_DIR` 디렉터리 객체와 검색할 PDF 파일, `MULTILINGUAL_E5_SMALL` 임베딩 모델 |
-| HR 데이터 조회와 JOIN 예제 | HR 샘플 테이블, 해당 테이블에 대한 접근 권한과 Annotation 설정 |
-| PL/SQL 함수 기반 벡터 검색 예제 | 문서 내용과 벡터가 저장된 `RAG_TBL_V` 테이블, 검색에 사용할 `MULTILINGUAL_E5_SMALL` 임베딩 모델 |
-| 통계 분석 에이전트 예제 | 관광객 카드 이용 이력이 저장된 `TOUR_HIST_TBL` 테이블 |
+| [SQL Tool 기본 Agent 예제](./Oracle26ai%20SelectAI%20Agent-HR.md) | HR 샘플 테이블 7개, SELECT 권한과 기본 키·외래 키 정보. Annotation은 준비한 경우에 활용합니다. |
+| [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md) | 업종별 분석에는 `LABADMIN.TOUR_HIST_TBL`, 성별 분석에는 `LABADMIN.TOUR_HIST_TBL_ENG`를 사용합니다. 선택한 실습의 테이블만 준비합니다. |
+| [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md) | DB 서버의 PDF, 폴더를 가리키는 `DOC_DIR`, `MULTILINGUAL_E5_SMALL` 임베딩 모델과 적재 Pipeline 실행 권한 |
+| [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md) | 문서 조각과 벡터를 저장한 `RAG_TBL_V`, 기존 벡터 생성에 사용한 임베딩 모델, `VECTOR_SEARCH` 함수 생성 권한 |
 | 판매 이력 조회 멀티 에이전트 POC | SH의 `PRODUCTS`·`SALES`·`TIMES`·`CUSTOMERS`·`COUNTRIES`, `POC_STD_*` 사전과 [기존 함수 및 메타정보](./multi_agent_poc/docs/DATA_AND_MEMORY.md). 이전 실습의 `DATA_STANDARD`는 별도로 설치하지 않습니다. |
 
 ## 에이전트 구성과 실행 흐름
@@ -82,8 +72,8 @@ Select AI를 처음 사용하는 경우 [Select AI 소개 및 실습](../01_Sele
 - [Agent 사전 조건과 권한](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/prerequisites-using-select-ai-agent.html)
 - [Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html) 및 [조회 뷰](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/dbms_cloud_ai_agent-views.html)
 
-일부 26ai 가이드의 API 링크는 Autonomous 공통 참조로 연결됩니다. 온프레미스 지원 여부는 기능 지원표를 우선 확인하며, 클라우드 서비스의 사전 구성까지 온프레미스에 적용하지 않습니다. 문서·코드 정적 검토 기준일은 2026-11-11입니다. 실제 DB와 Ollama에 접속한 실행 검증은 수행하지 않았습니다.
+일부 26ai 가이드의 API 링크는 Autonomous 공통 참조로 연결됩니다. 온프레미스 지원 여부는 기능 지원표를 우선 확인하며, 클라우드 서비스의 사전 구성까지 온프레미스에 적용하지 않습니다. 위 네 가지 단일 Agent 예제는 문서와 코드 기준으로 검토했습니다. 멀티 에이전트 POC의 실제 DB 실행 결과는 [검증 기록](./multi_agent_poc/docs/VALIDATION.md)에서 확인합니다.
 
 ---
 
-[상위 문서: Select AI](../README.md)
+[Select AI 전체 실습](../README.md)

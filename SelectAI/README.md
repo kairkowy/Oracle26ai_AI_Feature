@@ -12,7 +12,7 @@ GitHub의 이름순 정렬에서도 학습 순서를 확인할 수 있도록 폴
 | --- | --- | --- | --- |
 | 01 | `01_SelectAI_Intro_Lab` | [Select AI 소개 및 실습](01_SelectAI_Intro_Lab/README.md) | 구조·Action·Profile, 온프레미스 환경 구성, SH 샘플 데이터, Annotation 미사용·사용 비교 |
 | 02 | `02_SelectAI_RAG` | [Select AI RAG 실습](02_SelectAI_RAG/SelectAI_RAG.md) | 로컬 문서 위치 지정, 임베딩 모델과 Select AI 벡터 인덱스 구성, 검색·답변·출처 확인 |
-| 03 | `03_SelectAI_Agent` | [Select AI Agent 소개 및 실습](03_SelectAI_Agent/README.md) | Agent·Tool·Task·Team 구성, SQL·RAG·PL/SQL 도구, HR JOIN과 통계 분석 |
+| 03 | `03_SelectAI_Agent` | [Select AI Agent 소개 및 실습](03_SelectAI_Agent/README.md) | SQL Tool 기본 구성, 관광 데이터 분석, 폴더·테이블 기반 문서 검색, 판매 이력 조회 멀티 에이전트 |
 | 04 | `04_SelectAI_SDG` | [Select AI 활용한 합성 데이터 생성](04_SelectAI_SDG/SyntheticDataGeneration_example.md) | 대상 테이블과 생성 지침을 바탕으로 테스트 데이터 생성 |
 | 99 | `99_SelectAI_ETC` | [Ollama·Nginx 프록시 구성](99_SelectAI_ETC/Ollama_Proxy_Config.md) | 로컬 LLM 연결을 위한 서비스·프록시 구성 참고 |
 
@@ -34,7 +34,10 @@ GitHub의 이름순 정렬에서도 학습 순서를 확인할 수 있도록 폴
 
 ### 4. 도구를 사용하는 AI Agent
 
-[Agent README](03_SelectAI_Agent/README.md)와 [온프레미스 공통 환경 구성](03_SelectAI_Agent/OnPremises_Setup.md)을 확인한 뒤 SQL·RAG 기본 예제를 진행합니다. 이후 목적에 맞게 HR JOIN, PL/SQL 함수 기반 벡터 검색, 통계 분석 예제를 선택합니다.
+[Agent README](03_SelectAI_Agent/README.md)와 [온프레미스 공통 환경 구성](03_SelectAI_Agent/OnPremises_Setup.md)을 확인합니다.
+
+- 테이블 조회는 [SQL Tool 기본 Agent 예제](03_SelectAI_Agent/Oracle26ai%20SelectAI%20Agent-HR.md)에서 시작합니다. [관광 데이터 분석 Agent 예제](03_SelectAI_Agent/SAIAgent-analytic-agent-example.md)에서는 제주 관광객의 카드 이용 이력을 집계합니다.
+- 문서 검색은 원본 PDF가 있으면 [RAG Agent 예제(폴더 저장 문서)](03_SelectAI_Agent/Oracle26ai%20SelectAI%20Agent.md), 문서 조각과 벡터가 이미 준비되어 있으면 [RAG Agent 예제(테이블 저장 문서)](03_SelectAI_Agent/SAIAgent-plsql4vectorsearch-example.md)를 선택합니다.
 
 [판매 이력 조회 POC](03_SelectAI_Agent/multi_agent_poc/README.md)는 Oracle 순차 Team으로 자연어 질문을 표준화하고 실제 데이터를 조회합니다. [평가 지표와 결과](03_SelectAI_Agent/multi_agent_poc/docs/EVALUATION.md)에서 같은 질문의 SQL 생성 일관성과 표현을 달리한 질문의 결과를 비교합니다.
 

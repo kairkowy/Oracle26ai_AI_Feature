@@ -1,158 +1,42 @@
-# Select AI Agent: SQL·RAG 도구 실습
+# RAG Agent 예제(폴더 저장 문서)
 
-> **온프레미스 기준**: Oracle AI Database 26ai의 지원 RU와 대상 PDB에서 실행합니다. 먼저 [공통 환경 구성](./OnPremises_Setup.md)에서 버전·패키지·권한·ACL·LLM 연결을 확인합니다. 엔드포인트·모델·스키마·테이블은 실제 환경에 맞게 변경합니다. 아래 SQL은 실습용이며, 생성된 객체를 정리한 후 재실행합니다.
+**DB 서버 폴더에 있는 PDF를 검색하고, 답변의 근거를 원본 파일에서 확인합니다.** 이 예제는 Select AI가 PDF를 문서 조각(청크)으로 나누고 벡터로 변환해 검색할 수 있도록 준비하는 과정부터 다룹니다.
 
-이 문서는 SQL 도구와 내장 RAG 도구를 각각 구성합니다. 공통 프로파일 설정은 [Oracle 제공자 안내](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-your-ai-provider-and-ai-models.html), 객체 API는 [26ai Agent 패키지 문서](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html)를 기준으로 합니다.
+> 온프레미스 Oracle AI Database 26ai 환경을 기준으로 합니다. [공통 환경 구성](./OnPremises_Setup.md)에서 지원 RU, PDB, 권한과 LLM 연결을 확인하고 예제의 엔드포인트와 모델명을 실습 환경에 맞게 변경합니다.
 
-## 1. SQL 도구
+| 단계 | 사용할 객체 | 확인할 내용 |
+| --- | --- | --- |
+| PDF 준비 | `DOC_DIR` | DB 서버 폴더에서 `*.pdf`에 해당하는 파일을 읽을 수 있는지 확인합니다. |
+| 문서 적재 | `SAIAGENT_RAG_PIPELINE`, `SAIAGENT_RAG_IDX` | 문서에서 추출한 텍스트를 청크로 나누고 임베딩을 생성해 검색에 사용합니다. |
+| 문서 검색 | `SAIAGENT_RAG_PROFILE`, `SAIAGENT_RAG_TOOL` | 내장 RAG Tool이 질문과 관련된 청크를 찾습니다. |
+| 답변 작성 | `RETURNAGENCY_RAG`, `SAIAGENT_RAG`, `VSEARCH_TASK` | Team에 연결된 Agent가 Task 지침에 따라 검색 근거로 답합니다. |
 
-먼저 LABADMIN의 TOUR_HIST_TBL_ENG 데이터가 준비되어 있어야 합니다. 이 문서는 원본 관광 데이터를 배포하지 않습니다. 데이터 소유자가 다르면 object_list와 아래 점검 SQL을 함께 변경합니다.
+PDF는 적재할 때 읽습니다. 질문할 때는 준비한 벡터 인덱스를 검색합니다. 문서 조각과 벡터가 이미 업무 테이블에 있다면 [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)에서 기존 데이터를 재사용하는 방법을 확인합니다.
 
-```sql
-SELECT column_name, data_type FROM all_tab_columns
-WHERE owner = 'LABADMIN' AND table_name = 'TOUR_HIST_TBL_ENG'
-ORDER BY column_id;
-SELECT COUNT(*) AS row_count FROM LABADMIN.TOUR_HIST_TBL_ENG;
-```
+## 1. DB 서버의 PDF 폴더 연결
 
-### 1.1. AI Agent 생성
+예제 질문은 [Select AI RAG 실습](../02_SelectAI_RAG/SelectAI_RAG.md)에 나오는 `software_order.pdf`를 기준으로 작성했습니다. 다른 PDF로 실습할 때는 4단계와 6단계의 질문을 그 문서에서 답을 확인할 수 있는 **같은 질문**으로 바꿉니다.
 
-```sql
-
--- Agent용 프로파일 생성
-
-BEGIN
-  -- 생성
-  DBMS_CLOUD_AI.CREATE_PROFILE(
-    profile_name => 'AGENT_OLLAMA_PROFILE',
-    attributes   => '{
-      "provider_endpoint": "http://service-ollama",
-      "model": "qwen2.5-coder:7b",
-      "conversation": false
-    }',
-    status       => 'enabled'
-  );
-END;
-/
-
--- Agent 생성
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CREATE_AGENT(
-    agent_name => 'SQL_TOOL_AGENT',
-    attributes => '{
-      "profile_name": "AGENT_OLLAMA_PROFILE",
-      "role": "You are a database data analysis assistant. Use the assigned tools and answer in Korean."
-    }'
-  );
-END;
-/
-```
-
-### 1.2. Tool 생성
+관리자는 DB 서버에 폴더를 준비하고 Oracle 실행 계정이 PDF를 읽을 수 있는지 확인합니다. 파일명은 영문과 숫자로 준비합니다. 대상 PDB에서 `DOC_DIR`이 이미 있다면 먼저 경로와 권한을 확인하고 생성 구문을 건너뜁니다.
 
 ```sql
+-- 관리자 계정에서 기존 디렉터리 경로 확인
+SELECT directory_name, directory_path
+FROM dba_directories
+WHERE directory_name = 'DOC_DIR';
 
--- SQL 도구용 프로파일 생성
-
-BEGIN
-
-  -- 프로파일 생성
-  DBMS_CLOUD_AI.CREATE_PROFILE(
-    profile_name => 'NL2SQL_PROFILE',
-    attributes   => '{
-      "provider_endpoint": "http://service-ollama",
-      "model": "qwen2.5-coder:7b",
-      "conversation": false,
-      "enforce_object_list": true,
-      "object_list": [
-        {"owner": "LABADMIN", "name": "TOUR_HIST_TBL_ENG"}
-      ]
-    }');
-END;
-/
-
--- SQL 툴 생성
-
-BEGIN
-
-  DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'SQL',
-    attributes => '{"tool_type": "SQL","tool_params": { "profile_name": "NL2SQL_PROFILE" }
-    }'
-  );
-END;
-/
-
-```
-
-### 1.3. Task 생성
-
-```sql
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-    task_name  => 'SQL_ONLY_TASK',
-    attributes => '{
-      "tools": ["SQL"],
-      "instruction": "Use SQL to query TOUR_HIST_TBL_ENG for the user request: {query}. Answer in Korean using only the query result. Report errors or missing data without guessing.",
-      "enable_human_tool": false
-    }'
-  );
-END;
-/
-```
-
-### 1.4. Team 생성
-
-```sql
-
-BEGIN
-
-  -- 팀 생성
-  DBMS_CLOUD_AI_AGENT.CREATE_TEAM(
-    team_name  => 'RETURNAGENCY',
-    attributes => '{
-      "agents": [
-        { "name": "SQL_TOOL_AGENT", "task": "SQL_ONLY_TASK" }
-      ],
-      "process": "sequential"
-    }'
-  );
-END;
-/
-
-```
-
-### 1.5. AI Agent 실행
-
-```sql
-EXEC DBMS_CLOUD_AI_AGENT.SET_TEAM('RETURNAGENCY');
-SELECT DBMS_CLOUD_AI_AGENT.GET_TEAM() AS current_team FROM dual;
-SELECT AI AGENT 카드 이용금액을 성별로 구분해 합계를 알려줘;
-EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
-```
-
-같은 질문의 원본 SQL 결과와 도구 이력을 비교합니다. 대화 ID를 재사용하는 RUN_TEAM 예제와 전체 CLOB 출력은 [공통 실행 안내](./OnPremises_Setup.md#4-실행과-대화-문맥)를 참고합니다.
-
-```sql
--- 에이전트 결과 비교용 SQL. 실제 컬럼 정의와 금액 단위를 먼저 확인합니다.
-SELECT gender, SUM(card_tr_amount) AS total_amount
-FROM LABADMIN.TOUR_HIST_TBL_ENG
-GROUP BY gender
-ORDER BY gender;
-```
-
-## 2. 내장 RAG 도구
-
-내장 RAG는 문서 적재·청크 분할·임베딩·검색을 위한 Select AI 벡터 인덱스를 생성합니다. 기존 벡터 테이블을 함수로 검색하는 예제와 구분합니다.
-
-관리자가 대상 PDB에 디렉터리를 만들고 권한을 부여합니다. PDF는 DB 서버의 실제 경로에 두고 Oracle OS 계정이 읽을 수 있어야 합니다. 파일명은 영문·숫자 등 단일 바이트 문자로 준비합니다.
-
-```sql
+-- DOC_DIR이 없을 때만 실제 서버 경로에 맞게 생성
 CREATE DIRECTORY DOC_DIR AS '/home/oracle/labs/data/docs/rag';
+
+-- 실습 계정에 필요한 권한 부여
 GRANT READ, WRITE ON DIRECTORY DOC_DIR TO LABADMIN;
 ```
 
-MULTILINGUAL_E5_SMALL 모델을 먼저 적재하고, 실습 계정에서 다음을 확인합니다. 아래 차원 384는 해당 모델을 전제로 한 값이며 다른 모델이면 변경합니다.
+이후 단계는 `LABADMIN`으로 실행합니다. Pipeline 실행 권한과 테이블스페이스 할당량은 [공통 환경 구성](./OnPremises_Setup.md)에서 확인합니다.
+
+## 2. 임베딩 모델과 AI Profile 준비
+
+`MULTILINGUAL_E5_SMALL` 모델을 적재한 뒤 아래 쿼리로 질의 벡터의 차원을 확인합니다. 예제는 384차원을 사용합니다. 다른 모델을 쓰면 Profile의 `embedding_model`과 다음 단계의 `vector_dimension`을 함께 맞춥니다.
 
 ```sql
 SELECT model_name FROM user_mining_models
@@ -162,12 +46,9 @@ SELECT VECTOR_DIMENSION_COUNT(
 ) AS dimensions FROM dual;
 ```
 
-임베딩 모델 준비와 파일 위치 형식은 [공식 RAG 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/use-retrieval-augmented-generation-and-vectors.html)를 참고합니다. Pipeline 실행 권한과 테이블스페이스 quota는 공통 환경 구성에서 준비합니다.
-
-### 2.1. 프로파일·Agent·벡터 인덱스 생성
+`SAIAGENT_RAG_PROFILE`에 LLM, 임베딩 모델과 검색할 인덱스 이름을 지정합니다. Agent와 RAG Tool이 이 Profile을 함께 사용합니다.
 
 ```sql
-
 -- 프로파일 생성
 
 BEGIN
@@ -200,7 +81,13 @@ BEGIN
   );
 END;
 /
+```
 
+## 3. PDF 적재와 벡터 인덱스 생성
+
+`location`에 `DOC_DIR:*.pdf`를 지정합니다. `chunk_size`와 `chunk_overlap`은 문서를 나누는 기준이며, `match_limit`은 검색할 청크 수의 상한입니다. 이 예제에서는 최대 5개를 검색합니다.
+
+```sql
 BEGIN
 
   -- 벡터 인덱스 생성
@@ -221,7 +108,11 @@ BEGIN
   );
 END;
 /
+```
 
+`wait_for_completion => TRUE`로 생성 작업이 완료될 때까지 기다립니다. 인덱스 상태와 최근 Pipeline 실행의 오류를 확인합니다.
+
+```sql
 -- 적재 파이프라인 완료를 기다린 뒤 검색합니다.
 SELECT index_name, status FROM user_cloud_vector_indexes
 WHERE index_name = 'SAIAGENT_RAG_IDX';
@@ -230,29 +121,44 @@ SELECT pipeline_name, status, start_date, end_date, error_message
 FROM user_cloud_pipeline_history
 WHERE pipeline_name = 'SAIAGENT_RAG_PIPELINE'
 ORDER BY start_date DESC;
-
 ```
 
-### 2.2. Tool·Task·Team 생성과 실행
+## 4. 같은 질문으로 검색 결과 확인
+
+먼저 같은 AI Profile에서 두 가지 Select AI Action을 직접 실행해 검색 결과를 점검합니다. `RUNSQL` 결과에서 질문에 답할 수 있는 문장과 PDF 파일명을 찾고, `NARRATE`의 설명을 해당 문장과 대조합니다. 검색 결과가 비었으면 파일 경로, PDF의 텍스트 추출 여부와 Pipeline 이력을 먼저 확인합니다.
+
+```sql
+EXEC DBMS_CLOUD_AI.SET_PROFILE('SAIAGENT_RAG_PROFILE');
+SELECT AI RUNSQL 공공기관 소프트웨어 분리발주 대상 사업을 설명하고 근거가 된 PDF 파일명을 알려줘;
+SELECT AI NARRATE 공공기관 소프트웨어 분리발주 대상 사업을 설명하고 근거가 된 PDF 파일명을 알려줘;
+EXEC DBMS_CLOUD_AI.CLEAR_PROFILE;
+```
+
+## 5. 내장 RAG Tool과 Task를 Team에 연결
+
+`CREATE_TOOL`에서 `tool_type`을 `RAG`로 설정합니다. `VSEARCH_TASK`는 검색 결과에 근거가 없을 때 이를 사용자에게 알리도록 지시합니다. `RETURNAGENCY_RAG`는 이 Task를 `SAIAGENT_RAG`에 배정합니다.
 
 ```sql
 BEGIN
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
     tool_name  => 'SAIAGENT_RAG_TOOL',
-    attributes => '{"tool_type": "RAG",
-                      "tool_params": {"profile_name": "SAIAGENT_RAG_PROFILE"}}'
+    attributes => '{
+      "tool_type": "RAG",
+      "tool_params": {"profile_name": "SAIAGENT_RAG_PROFILE"}
+    }'
   );
 END;
 /
 
 BEGIN
   DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-      task_name =>'VSEARCH_TASK',
-      attributes => '{"instruction": "반드시 RAG 도구 결과(문서 근거)만 사용해서 답변하세요. 근거가 없으면 \"제공된 문서(DOC_DIR)에서 근거를 찾지 못했습니다\"라고만 답하고, 일반 지식으로 추측하지 마세요. User question: {query}",
-        "tools": ["SAIAGENT_RAG_TOOL"],
-         "enable_human_tool": false
-       }'
-    );
+    task_name  => 'VSEARCH_TASK',
+    attributes => '{
+      "instruction": "반드시 RAG 도구 결과(문서 근거)만 사용해서 답변하세요. 근거가 없으면 \"제공된 문서(DOC_DIR)에서 근거를 찾지 못했습니다\"라고만 답하고, 일반 지식으로 추측하지 마세요. User question: {query}",
+      "tools": ["SAIAGENT_RAG_TOOL"],
+      "enable_human_tool": false
+    }'
+  );
 END;
 /
 
@@ -270,44 +176,26 @@ BEGIN
   );
 END;
 /
-
-EXEC DBMS_CLOUD_AI_AGENT.SET_TEAM('RETURNAGENCY_RAG');
-
-SELECT AI AGENT 제공된 문서의 주요 내용을 출처와 함께 요약해줘;
 ```
 
-인덱스 생성은 기본적으로 비동기이므로 위 예제는 wait_for_completion을 TRUE로 설정했습니다. 완료 후에도 실제 문서가 검색되는지 확인합니다.
+## 6. Agent 실행과 출처 확인
+
+Team을 구성한 뒤에는 `SELECT AI AGENT`로 질문합니다. 매번 4단계의 두 명령을 먼저 실행할 필요는 없습니다.
 
 ```sql
-EXEC DBMS_CLOUD_AI.SET_PROFILE('SAIAGENT_RAG_PROFILE');
-SELECT AI RUNSQL 문서의 주요 주제를 찾아줘;
-SELECT AI NARRATE 제공된 문서의 주요 내용을 출처와 함께 요약해줘;
-EXEC DBMS_CLOUD_AI.CLEAR_PROFILE;
+EXEC DBMS_CLOUD_AI_AGENT.SET_TEAM('RETURNAGENCY_RAG');
+SELECT DBMS_CLOUD_AI_AGENT.GET_TEAM() AS current_team FROM dual;
+SELECT AI AGENT 공공기관 소프트웨어 분리발주 대상 사업을 설명하고 근거가 된 PDF 파일명을 알려줘;
 EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 ```
 
-검색 청크와 최종 답변을 비교합니다. 문서 근거를 찾지 못하면 일반 지식으로 보충하도록 지침을 완화하기보다 적재·검색·모델 응답을 각각 점검합니다. 실행 이력은 [공통 문제 확인](./OnPremises_Setup.md#5-실행-이력과-문제-확인)을 사용합니다. 내부 PIPELINE$ 테이블명과 과거 실행 ID는 환경마다 달라 예제에 고정하지 않습니다.
+1. [실행 이력](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 같은 `team_exec_id`의 `SAIAGENT_RAG_TOOL` 입력과 출력을 확인합니다.
+2. 답변에 제시된 파일명과 조건을 Tool 결과 및 원본 PDF에서 찾습니다. 4단계의 직접 검색 결과는 비교 자료로 사용합니다.
+3. 문서에서 근거를 찾을 수 없는 질문도 시도합니다. Task가 지정한 안내 문구는 “제공된 문서(DOC_DIR)에서 근거를 찾지 못했습니다”입니다.
 
 ## 실습 객체 정리
 
-공유 객체가 아닌지 확인한 후 실행합니다. 원본 테이블은 삭제하지 않습니다.
-
-```sql
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
-  DBMS_CLOUD_AI_AGENT.DROP_TEAM('RETURNAGENCY', force => TRUE);
-  DBMS_CLOUD_AI_AGENT.DROP_TASK('SQL_ONLY_TASK', force => TRUE);
-  DBMS_CLOUD_AI_AGENT.DROP_TOOL('SQL', force => TRUE);
-  DBMS_CLOUD_AI_AGENT.DROP_AGENT('SQL_TOOL_AGENT', force => TRUE);
-  DBMS_CLOUD_AI.DROP_PROFILE('NL2SQL_PROFILE', force => TRUE);
-  DBMS_CLOUD_AI.DROP_PROFILE('AGENT_OLLAMA_PROFILE', force => TRUE);
-END;
-/
-```
-
-### RAG 에이전트 정리
-
-공유 객체가 아닌지 확인한 후 실행합니다. 원본 테이블은 삭제하지 않습니다.
+이번 실습에서 만든 객체만 정리합니다. 아래 첫 블록은 Agent에 연결된 객체를 정리하고 벡터 인덱스와 AI Profile은 남깁니다.
 
 ```sql
 BEGIN
@@ -321,7 +209,7 @@ END;
 /
 ```
 
-RAG 벡터 데이터까지 제거하려는 경우에만 다음을 추가 실행합니다. 검색 원본 PDF 파일은 삭제하지 않습니다.
+**실습용 벡터 데이터까지 삭제할 때만** 다음 블록을 실행합니다. `include_data => TRUE`로 인덱스와 관련 데이터를 제거한 후 AI Profile을 삭제합니다. 원본 PDF와 `DOC_DIR`은 유지합니다.
 
 ```sql
 BEGIN
@@ -331,3 +219,7 @@ BEGIN
 END;
 /
 ```
+
+[Oracle RAG 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/use-retrieval-augmented-generation-and-vectors.html) · [AI 제공자와 모델](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-your-ai-provider-and-ai-models.html) · [Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html)
+
+[Select AI Agent 실습 목록](./README.md) · [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)

@@ -1,14 +1,21 @@
-# Select AI Agent: PL/SQL 함수 기반 벡터 검색
+# RAG Agent 예제(테이블 저장 문서)
 
-> **온프레미스 기준**: Oracle AI Database 26ai의 지원 RU와 대상 PDB에서 실행합니다. 먼저 [공통 환경 구성](./OnPremises_Setup.md)에서 버전·패키지·권한·ACL·LLM 연결을 확인합니다. 엔드포인트·모델·스키마·테이블은 실제 환경에 맞게 변경합니다. 아래 SQL은 실습용이며, 생성된 객체를 정리한 후 재실행합니다.
+**테이블에 저장한 문서 조각(청크)과 벡터를 재사용해 질문에 답하고, 문서번호와 청크 ID로 답변의 근거를 확인합니다.** 이 예제에서는 직접 작성한 PL/SQL 검색 함수를 `DBMS_CLOUD_AI_AGENT.CREATE_TOOL`로 등록합니다.
 
-기존 RAG_TBL_V 테이블을 검색하는 PL/SQL 함수를 Tool로 등록합니다. 내장 RAG 도구의 CREATE_VECTOR_INDEX 파이프라인을 새로 만드는 예제는 아닙니다.
+> 온프레미스 Oracle AI Database 26ai 환경을 기준으로 합니다. [공통 환경 구성](./OnPremises_Setup.md)에서 지원 RU, PDB, 권한과 LLM 연결을 확인하고 예제의 엔드포인트와 모델명을 실습 환경에 맞게 변경합니다.
+
+| 단계 | 사용할 객체 | 확인할 내용 |
+| --- | --- | --- |
+| 문서 보관 | `RAG_TBL_V` | 각 행에 문서번호, 청크 ID, 텍스트와 벡터가 있습니다. |
+| 문서 검색 | `VECTOR_SEARCH` | 질문을 벡터로 변환하고 코사인 거리가 가까운 청크를 최대 5개 반환합니다. |
+| Tool 등록 | `VECTOR_SEARCH_TOOL` | `function` 속성으로 검색 함수와 연결합니다. |
+| 답변 작성 | `RETURN_AGENCY`, `INFOSERVICE_AGENT`, `INFO_SERVICE_TASK` | Team에 연결된 Agent가 검색 결과를 요약하고 근거가 된 문서번호와 청크 ID를 제시합니다. |
+
+원본 PDF부터 적재하려면 [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md)를 참고합니다. 이 예제는 기존 테이블을 직접 검색하므로 `DOC_DIR`과 별도의 문서 적재 Pipeline은 필요하지 않습니다.
 
 ## 사전 준비
 
-- 실습 스키마에 RAG_TBL_V가 있어야 하며, 아래 함수는 문서번호·청크ID·문서내용(CLOB)·벡터(VECTOR) 컬럼을 사용합니다. BLOB·이미지 저장소는 텍스트 추출과 컬럼 변환을 별도로 구현해야 합니다.
-- MULTILINGUAL_E5_SMALL 임베딩 모델이 같은 스키마에 적재되어 있어야 합니다. 문서 벡터와 질의 벡터의 모델·전처리·차원·거리 척도를 일치시킵니다. E5처럼 질의·문서 접두어를 사용하는 모델은 기존 적재 방식과 동일하게 적용합니다.
-- 사용자 정의 저장 함수를 생성할 CREATE PROCEDURE 권한이 필요합니다. 타 스키마 테이블·함수·모델을 사용하면 직접 권한과 스키마 한정 이름을 확인합니다.
+실습 스키마에서 `RAG_TBL_V`의 컬럼과 데이터형, 문서 조각 수를 확인합니다. 아래 함수는 `"문서번호"`, `"청크ID"`, `"문서내용"`(CLOB), `"벡터"`(VECTOR)를 사용합니다. 원본 파일만 BLOB에 저장했다면 텍스트 추출, 청크 분할과 임베딩 생성을 먼저 진행합니다.
 
 ```sql
 SELECT column_name, data_type FROM user_tab_columns
@@ -18,16 +25,15 @@ SELECT model_name FROM user_mining_models
 WHERE model_name = 'MULTILINGUAL_E5_SMALL';
 ```
 
-이 문서는 원본 문서와 벡터 데이터를 배포하지 않습니다. 기존 데이터 준비 예시는 [벡터 검색 실습 저장소](https://github.com/kairkowy/handon-labs-for-vector-search)에서 확인할 수 있으며, 위 컬럼 구조와 맞는지 점검합니다.
+- **임베딩 모델**은 문서 벡터를 만들 때 사용한 모델과 일치해야 합니다. 이 예제는 `MULTILINGUAL_E5_SMALL`과 코사인 거리를 사용합니다. 질문과 문서의 접두어, 전처리, 벡터 차원도 기존 적재 기준에 맞춥니다. 아래 함수는 질문을 그대로 사용합니다. 기존 모델이 질문에 접두어를 요구한다면 `VECTOR_EMBEDDING`에 전달할 입력에 반영합니다.
+- **함수 생성**에는 `CREATE PROCEDURE` 권한이 필요합니다. `AUTHID DEFINER`로 실행하므로 함수 소유자가 조회할 수 있는 데이터 중 사용자에게 허용할 범위를 확인합니다. 다른 스키마의 객체를 참조할 때는 직접 부여된 권한과 스키마 이름을 확인합니다.
+- 원본 문서와 벡터 데이터는 이 폴더에 포함되어 있지 않습니다. [벡터 검색 실습 저장소](https://github.com/kairkowy/handon-labs-for-vector-search)에서 준비한 데이터도 실제 컬럼명과 모델을 먼저 확인합니다.
 
-## 1. 벡터 검색 함수 생성
+## 1. 테이블에서 청크를 찾는 함수 생성
+
+`VECTOR_SEARCH`는 질문 하나를 `p_query`로 받아 JSON 배열을 반환합니다. `CREATE OR REPLACE`는 기존 함수를 교체하므로 같은 이름의 업무 함수가 있는지 확인합니다.
 
 ```sql
--- PL/SQL Tool 생성 위한 PL/SQL 함수 생성.
--- 사용자 입력 문장을 기반으로 벡터검색 결과 반환하는 함수임.
-
--- CREATE OR REPLACE는 기존 함수를 교체합니다.
-
 CREATE OR REPLACE FUNCTION VECTOR_SEARCH (
     p_query IN VARCHAR2
 ) RETURN CLOB
@@ -67,15 +73,27 @@ BEGIN
 END;
 /
 SHOW ERRORS FUNCTION VECTOR_SEARCH
-
--- Agent를 연결하기 전에 함수 자체의 검색 결과를 확인합니다.
-SET LONG 20000
-SELECT VECTOR_SEARCH('문서의 주요 주제를 찾아줘') AS retrieved_chunks FROM dual;
 ```
 
-상위 5개를 반환하는 예제이므로 검색 결과가 있다는 사실만으로 관련성이 보장되지는 않습니다. 실제 자료에 맞는 거리 임계값을 정하려면 관련·무관 질의의 거리를 비교해 조정합니다. 위 함수는 문서 내용의 첫 2000자만 전달하므로 중요한 근거가 잘리지 않는지도 확인합니다.
+### 검색 결과를 먼저 확인하기
 
-## 2. Agent Tool 생성
+```sql
+SET LONG 100000
+SELECT VECTOR_SEARCH('검색된 문서 조각의 주요 내용을 요약하고 문서번호와 청크ID를 함께 알려줘') AS retrieved_chunks
+FROM dual;
+```
+
+| JSON 항목 | 의미 | 검증 방법 |
+| --- | --- | --- |
+| `document_id`, `chunk_id` | 원문이 저장된 행을 찾는 두 식별자 | 같은 조합으로 테이블에서 원문을 찾습니다. |
+| `distance` | 질문과 문서 조각의 코사인 거리 | 거리가 작은 순서로 반환됐는지 확인합니다. |
+| `text` | 문서 조각의 앞부분 최대 2,000자 | 답변에 필요한 근거가 잘리지 않았는지 확인합니다. |
+
+함수는 거리 순서로 최대 5개를 가져옵니다. 관련성이 낮은 질문에도 행이 반환될 수 있습니다. 업무에 맞는 거리 기준을 정할 때는 답변 근거가 있는 질문과 없는 질문의 거리를 함께 비교합니다.
+
+## 2. 검색 함수를 Tool로 등록
+
+`VECTOR_SEARCH_TOOL`의 `function` 값에 `VECTOR_SEARCH`를 지정합니다. Tool은 검색 결과를 전달하고, 답변 형식은 다음 단계의 Task에서 지정합니다.
 
 ```sql
 -- PL/SQL 기반의 Agent Tool(VECTOR_SEARCH_TOOL) 생성
@@ -91,12 +109,11 @@ BEGIN
   );
 END;
 /
-
 ```
 
-지침은 이 예제에서 영어로 작성하고 최종 응답 언어는 한국어로 지정합니다. 실제 동작은 모델의 지침 준수·도구 호출 능력에 따라 확인합니다.
+## 3. 근거를 표시하는 Task 생성
 
-## 3. Task 생성
+`INFO_SERVICE_TASK`는 먼저 Tool을 호출하고 요약, 근거, 추가 확인 사항을 한국어로 답하도록 지시합니다. 검색 내용에 답이 없으면 `Insufficient evidence`로 근거 부족을 표시하도록 설정합니다.
 
 ```sql
 DECLARE
@@ -126,11 +143,13 @@ END;
 /
 ```
 
-## 4. Agent 생성
+## 4. AI Profile과 Agent 생성
+
+`INFOSERVICE_PROFILE`은 답변을 작성하는 LLM을 지정합니다. 질문을 벡터로 바꾸는 임베딩 모델은 1단계의 `VECTOR_SEARCH` 함수에서 지정합니다.
 
 ```sql
 BEGIN
-  -- 생성
+  -- 답변을 작성할 LLM과 연결합니다.
   DBMS_CLOUD_AI.CREATE_PROFILE(
     profile_name => 'INFOSERVICE_PROFILE',
     attributes   => '{
@@ -157,7 +176,7 @@ END;
 /
 ```
 
-## 5. Agent 팀 생성
+## 5. Team 생성
 
 ```sql
 BEGIN
@@ -174,29 +193,33 @@ BEGIN
   );
 END;
 /
-
 ```
 
-## 6. 실행과 근거 확인
+## 6. Agent 실행과 원문 대조
+
+1단계에서 함수에 전달한 질문을 같은 문장으로 실행합니다. 실제 업무 문서에 맞게 질문을 바꿀 때도 두 곳을 함께 바꿉니다.
 
 ```sql
 EXEC DBMS_CLOUD_AI_AGENT.SET_TEAM('RETURN_AGENCY');
 SELECT DBMS_CLOUD_AI_AGENT.GET_TEAM() AS current_team FROM dual;
-SELECT AI AGENT 제공된 문서의 주요 내용을 문서번호와 청크ID를 포함해 요약해줘;
+SELECT AI AGENT 검색된 문서 조각의 주요 내용을 요약하고 문서번호와 청크ID를 함께 알려줘;
 EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 ```
 
-같은 질문의 함수 직접 호출 결과와 도구 이력을 비교합니다. 대화 ID를 재사용하는 RUN_TEAM 예제와 전체 CLOB 출력은 [공통 실행 안내](./OnPremises_Setup.md#4-실행과-대화-문맥)를 참고합니다.
+[실행 이력](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 `RETURN_AGENCY`의 `team_exec_id`로 `VECTOR_SEARCH_TOOL`이 받은 `p_query`와 반환한 JSON을 확인합니다. Agent가 검색어를 바꿨다면 Tool에 실제로 전달된 문장으로 `VECTOR_SEARCH`를 다시 호출해 비교합니다.
 
-함수 직접 호출 결과의 document_id·chunk_id·text와 에이전트 답변을 비교합니다. 근거가 없으면 답변에서 근거 부족을 표시해야 합니다. 모델이 생성한 법령명·수치 등을 검증된 결과처럼 고정해 수록하지 않습니다.
+답변에 나온 문서번호와 청크 ID가 Tool의 검색 결과에 함께 있는지 확인합니다. 이어서 아래 SQL의 바인드 변수에 해당 값을 지정하고, 답변의 수치와 조건이 원문에 있는지 대조합니다.
 
-Tool 이력은 [공통 모니터링](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 tool_name = 'VECTOR_SEARCH_TOOL'로 확인합니다. 함수는 DEFINER 권한으로 실행되므로 함수가 참조할 데이터 범위를 명확히 한정합니다.
-
-참고: [Oracle 사용자 정의 Tool 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/examples-using-select-ai-agent1.html), [공식 Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html).
+```sql
+SELECT "문서번호", "청크ID", "문서내용"
+FROM RAG_TBL_V
+WHERE "문서번호" = :document_id
+  AND "청크ID" = :chunk_id;
+```
 
 ## 실습 객체 정리
 
-공유 객체가 아닌지 확인한 후 실행합니다. 원본 테이블은 삭제하지 않습니다.
+이번에 만든 Agent 관련 객체만 정리합니다. `VECTOR_SEARCH` 함수와 `RAG_TBL_V` 테이블, 임베딩 모델은 그대로 남습니다.
 
 ```sql
 BEGIN
@@ -210,4 +233,6 @@ END;
 /
 ```
 
-VECTOR_SEARCH 함수, RAG_TBL_V 테이블과 임베딩 모델은 위 정리에서 삭제하지 않습니다.
+[Oracle 사용자 정의 Tool 예제](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/examples-using-select-ai-agent1.html) · [Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html)
+
+[Select AI Agent 실습 목록](./README.md) · [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md)
