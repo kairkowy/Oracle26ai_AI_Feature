@@ -8,11 +8,11 @@ Oracle Select AI Agent가 한국어 질문에서 기존 표준화 사전과 메�
 SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
 ```
 
-고객 환경에 적용할 때는 [업무 질문 하나로 따라가는 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)에서 지표 정의, 사전 구성, Task 간 전달, 검토 기준, 설치와 시험 방법을 확인한다.
+실습을 직접 실행하려면 [설치 상태별 실행 절차](./docs/RUNBOOK.md#1-기존-lab에서-질문하기)를 따른다. 업무에 적용할 때는 [지표와 집계 기준](./docs/IMPLEMENTATION_GUIDE.md#1-업무-담당자와-정답의-기준을-정한다)을 먼저 정한다.
 
 ## 1. 무엇을 증명하려는가
 
-사용자는 `SELECT AI AGENT`로 질문한다. Oracle의 Team이 표준화, 조회, 검토를 순서대로 수행한다. Oracle Select AI가 SQL을 만들고 실행하며 PL/SQL 함수가 업무 용어의 뜻과 실제 조회 결과를 전달한다. 이 Hybrid 구성은 기존 SH 데이터의 상품·판매·고객·국가·날짜를 조회하는 범위로 한정했다. 업무 데이터 변경과 환율 변환은 범위에서 제외했다.
+`SELECT AI AGENT`로 질문하면 Team이 표준화, 조회, 검토를 순서대로 수행한다. PL/SQL 함수가 사전에서 확인한 업무 조건을 전달하고, Oracle Select AI가 SQL을 생성해 실행한다. 조회 대상은 SH의 상품, 판매, 고객, 국가, 날짜다. 업무 데이터 변경과 환율 변환은 제외한다.
 
 평가 기준은 두 가지다. **같은 질문을 반복하면 같은 SQL이 생성되는가?** **같은 뜻을 다르게 표현해도 같은 결과가 나오는가?** 표준화 함수와 SQL Tool의 [평가 방법과 측정 결과](./docs/EVALUATION.md)는 전체 Agent 시험과 구분해 기록했다.
 
@@ -47,7 +47,7 @@ LAB에서 `SELECT AI AGENT`로 질문하고, Team의 실행 이력과 생성 SQL
 2. **Task (조회)**에서 `POC_H3_EXECUTE_TOOL`이 원문과 확정값으로 자연어 `QUERY`를 구성한다. `DBMS_CLOUD_AI_AGENT.RUN_TOOL`로 `POC_H3_SALES_SQL`에 `ACTION = RUNSQL`을 전달한다. 이때 Oracle Select AI가 SQL을 생성하고 실행한다.
 3. **Task (검토)**에서 요청과 결과가 같은 실행에서 나왔는지 확인하고, 단일 지표 질문에서는 이번 `RUNSQL` 이력의 집계와 표준화 결과를 대조한다. 상품 순위의 경우 정렬과 건수도 확인한 뒤 `answer_text`를 만든다. 최종 응답은 별도로 대조한다.
 
-사용자가 `RUN_TEAM` 또는 `RUN_TOOL`을 추가로 입력할 필요가 없다. `SHOWSQL`은 생성문을 비교할 때 따로 호출했다. [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md)
+`SELECT AI AGENT`로 질문하면 내부 호출까지 처리된다. SQL 원문만 필요할 때는 `SHOWSQL`을 요청한다. [질문 하나 따라가기](./docs/QUESTION_TO_ANSWER.md)
 
 ## 3. 누가 어떤 일을 하는가
 

@@ -113,9 +113,7 @@ Oracle AI Database `23.26.4.0.0`, LAB, `service-ollama`의 `granite4.1:8b`를 �
 
 상품번호 129를 조회하는 과정에서는 표준화 Agent가 임의의 상품 정보를 답했다. 후속 Agent가 조회·검토 Tool을 건너뛰어 Team은 성공 상태인데 정가는 틀렸다. 이 때문에 표준화 Task가 `READY` 등 처리 상태만 반환하도록 지침을 조정하고 같은 질문을 다시 시험했다. [이력 점검 SQL](./NATIVE_SQL.md#06_inspectsql)로 이 실패를 재현하면 `CHECK_TOOL_CALLS`로 표시된다.
 
-`POC_H3_STANDARD_TOOL`과 `POC_H3_REVIEW_TOOL`은 `P_QUESTION`에 고정값 `CURRENT`를 받는다. `POC_H3_CTX.active_request`는 `DBMS_CLOUD_AI.GET_CONVERSATION_ID()`로 현재 대화를 확인한다. `USER_AI_AGENT_TEAM_HISTORY`와 `USER_AI_AGENT_TASK_HISTORY`에서 이 대화와 Team에 속하고 지정한 Agent와 Task가 실행 중인 행을 한 건으로 좁힌다. 같은 `TEAM_EXEC_ID`를 가진 첫 Task의 `INPUT`이 원문이다.
-
-질문이 없거나 동시에 일치하는 실행이 둘 이상이면 오류로 중단한다. 검토할 때에는 표준화 시점에 저장한 `poc_h3_request_exec`와 현재 실행 ID도 대조한다. `CURRENT`는 이 POC의 PL/SQL 함수에서 정한 값이다. Oracle의 Task 지침에서 사용자 입력을 나타내는 `{query}`와 구분한다. [Oracle의 Task와 실행 변수 설명](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html)을 참고한다.
+[현재 실행의 원문을 찾는 절차](./ARCHITECTURE.md#2-원문을-가져오는-방법)에 따라 표준화와 검토 단계의 `team_exec_id`를 대조한다. 원문을 가져올 실행을 하나로 특정할 수 없으면 처리를 중단한다.
 
 [시험 기록](../hybrid/tests/results/hybrid-20261221.json)에 초기 시도, 되돌린 지침, 진단과 중단까지 구분해 두었다. 조회 답변을 평가하는 스크립트는 실습용이다. 운영에서는 사용자에게 표시하기 전에 성공한 검토 결과와 실제 응답을 대조해야 한다.
 

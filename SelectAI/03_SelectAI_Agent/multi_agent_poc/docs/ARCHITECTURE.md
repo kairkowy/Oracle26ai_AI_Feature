@@ -56,4 +56,4 @@ Agent의 공유 Profile은 `POC_N3_AGENT_PROFILE`이다. 세 Profile은 기존 L
 
 ## 판매 지표를 확인하는 위치
 
-별도 Agent나 Task를 추가하지 않았다. `POC_H3_STANDARD_TOOL`로 지표를 확정하고 `POC_H3_EXECUTE_TOOL`이 SQL Tool로 전달한다. `POC_H3_REVIEW_TOOL`에서 해당 대화의 `RUNSQL`로 생성된 SQL을 찾아 지원하는 단일 지표와 상품 순위 조건을 대조한다. [전체 구현 과정과 적용 범위](./IMPLEMENTATION_GUIDE.md)
+`POC_H3_STANDARD_TOOL`이 지표를 확정하고 `POC_H3_EXECUTE_TOOL`이 이를 SQL Tool에 전달한다. `POC_H3_REVIEW_TOOL`은 같은 대화에 기록된 `RUNSQL`의 생성 SQL에서 단일 지표와 상품 순위 조건을 확인한다. [검토 범위와 예외 처리](./IMPLEMENTATION_GUIDE.md#5-검토-결과에-따라-답변을-결정한다)

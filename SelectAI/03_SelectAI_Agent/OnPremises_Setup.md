@@ -79,9 +79,11 @@ GRANT CREATE MINING MODEL TO LABADMIN;
 
 ## 3. LLM 연결·ACL·Wallet
 
-이 폴더는 `http://service-ollama`를 OpenAI 호환 **기본 URL**의 예시로 사용합니다. 데이터베이스가 접속하는 주소이므로 DB 서버에서 이름 해석과 해당 포트 접근이 가능해야 합니다. Nginx와 80번 포트는 실습 구성의 선택 사항입니다.
+DB 서버에서 Ollama 호스트 이름을 확인하고 서비스 포트에 접근할 수 있는지 점검합니다. Nginx와 80번 포트는 이 실습의 구성 예입니다.
 
-이 폴더의 프로파일은 Oracle의 OpenAI 호환 제공자 안내에 따라 `provider_endpoint`와 `model`을 지정하고, `provider`는 함께 지정하지 않습니다. 기본 URL에 `/v1/chat/completions`를 붙이지 않습니다. 기존 프록시가 URL을 재작성한다면 실제 전달 경로도 확인합니다. 기존 환경 구성 문서의 /v1 주소 예시보다 이 폴더의 기본 URL 설정을 우선 적용하고, 사용 RU의 호출 경로를 확인합니다. 이 원칙은 [제공자 선택](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-your-ai-provider-and-ai-models.html)과 [AI 프로파일](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/manage-ai-profiles.html)에 근거합니다.
+OpenAI 호환 연결에는 `provider_endpoint`와 `model`을 지정하고 `provider`는 생략합니다. 단일 Agent 예제의 기본 주소는 `http://service-ollama`입니다. 판매 이력 POC의 [선택 설치 스크립트](./multi_agent_poc/hybrid/01_profiles.sql)에서는 Agent용 Profile에 `http://service-ollama/v1`을 지정하고, SQL Tool용 Profile 두 개는 `POC_AI_PROFILE`의 연결 설정을 가져옵니다.
+
+프록시의 경로 변환 규칙과 실제 요청 경로를 확인해 연결할 주소를 정합니다. 기본 주소에 `/v1/chat/completions` 전체를 붙이지 않습니다. [제공자 선택](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-your-ai-provider-and-ai-models.html)과 [AI 프로파일](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/manage-ai-profiles.html)을 참고합니다.
 
 관리자는 [기존 ACL·Wallet 설정](../01_SelectAI_Intro_Lab/SelectAiConfigure.md)에 따라 DBMS_CLOUD 서비스 계정과 실습 계정의 접근 경로를 구성합니다. ACL의 호스트에는 프로토콜과 경로를 넣지 않습니다. HTTPS는 인증서 체인을 신뢰하는 Wallet과 `SSL_WALLET` 데이터베이스 속성을 확인합니다. HTTP에서도 사용 RU의 DBMS_CLOUD 구성에 필요한 Wallet 설정을 점검합니다.
 
@@ -205,6 +207,6 @@ FETCH FIRST 10 ROWS ONLY;
 
 RAG 인덱스 삭제는 벡터 데이터까지 제거할 수 있으므로 일반 Agent 정리와 분리합니다. 벡터 테이블과 임베딩 모델은 사용자 데이터이므로 자동으로 삭제하지 않습니다.
 
-이 문서의 보강은 공식 문서와 예제 코드의 정적 대조를 기준으로 합니다. 실제 DB·Ollama에 접속한 실행 검증은 별도이며, 사용 RU와 모델에서 연결 → 단일 도구 → Team 순으로 확인합니다.
+실습 환경에서 LLM 연결, 개별 Tool 호출, Team 실행 순으로 확인합니다. 이 절의 설정 예시는 문서와 코드로 검토했으며 DB와 Ollama를 연결한 실행 시험은 별도로 진행해야 합니다.
 
 [Select AI Agent 실습 목록](./README.md) · [참조문서](./README.md#참조문서)

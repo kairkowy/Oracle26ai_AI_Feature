@@ -2,11 +2,11 @@
 
 [목차](../README.md) · [공개 요약 JSON](../tests/results/summary.json)
 
-검증일 2026-11-20. 기존 LAB v2 실행 결과를 정리했다. 이번 문서화·업로드 작업에서 모델 추론을 다시 수행한 결과는 아니다. 공개 요약은 실제 시험 산출물에서 통과 여부·기준값·시간·재사용 해시만 추출했다. 원시 대화/Task 출력과 DB 접속 정보를 저장소에 게시하지 않는다.
+2026년 11월 20일 LAB에서 실행한 Gate v2의 검증 결과다. 공개 자료에는 통과 여부, 기준값, 시간과 재사용 해시를 담았다. 원시 대화와 Task 출력, DB 접속 정보는 제외했다.
 
 당시 환경은 DB 23.26.4.0.0, Ollama 0.17.7이며 Native 조정은 granite4.1:8b, Tool 내부 요구 해석·SQL 생성·검토는 기존 gemma2:9b를 사용했다. Granite 단독 SQL 생성 품질 시험이 아니다.
 
-11월 20일 문서화 시에는 SQL 9개의 실행 내용이 원본과 동일함(독립 주석 제외), 상대 링크와 SVG 렌더링, Node 구문을 확인했다. [당시 정적 검사 기록](../tests/results/documentation-checks.json)을 보존한다. 11월 24일 개정에서는 설명 순서를 다시 구성하고 질문 표현을 “미국”으로 정리했다. DB 추론을 다시 실행한 것은 아니며, 집계 기준값은 11월 20일 동일 조건의 시험 결과다. [개정 정적 검사](../tests/results/documentation-revision-20261124.json)는 별도 기록한다.
+[11월 20일 검사](../tests/results/documentation-checks.json)에서는 SQL 9개의 실행 구문, 상대 링크, SVG와 Node.js 구문을 확인했다. [11월 24일 검사](../tests/results/documentation-revision-20261124.json)는 문서의 설명 순서와 질문 표현을 정리한 뒤 진행했다. 수치는 11월 20일 실행 결과다.
 
 | 시험 | 결과 | 실제 확인 |
 |---|---|---|

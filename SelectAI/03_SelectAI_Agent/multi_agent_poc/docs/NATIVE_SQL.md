@@ -2,22 +2,15 @@
 
 [고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [설치 소스](../hybrid/)
 
-이전 버전은 [기존 H3에 지표 검토 추가](#upgrade_metricssql)를 확인한다. 변경이 반영된 LAB에서는 [현재 세션에서 Team 선택](#04_set_sessionsql)부터 시작한다. 신규 설치 시 Profile이 없다면 3절을 먼저 확인한다. 아래 SQL은 저장소의 각 파일과 같다.
+[파일별 역할과 소스 목록](./PROGRAMS.md)에서 필요한 SQL을 선택한다. 아래 절 번호는 문서 위치를 나타낸다. 실행할 스크립트는 설치 상태에 따라 정한다.
 
-| 순서 | 파일 | SQL 보기 | 역할 |
-|---:|---|---|---|
-| 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 사전에 표현을 추가한다. PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
-| 2 | [00_precheck.sql](../hybrid/00_precheck.sql) | [기존 데이터와 선행 객체 점검](./NATIVE_SQL.md#00_prechecksql) | SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다. |
-| 3 | [01_profiles.sql](../hybrid/01_profiles.sql) | [Profile (모델과 조회 범위) 준비](./NATIVE_SQL.md#01_profilessql) | 선택 단계다. 세 Profile이 모두 없는 별도 환경에서 기존 POC_AI_PROFILE과 모델 연결을 확인한 뒤 설치 전에 실행한다. |
-| 3a | [01a_metric_terms.sql](../hybrid/01a_metric_terms.sql) | [사전에 판매 지표 표현 등록](./NATIVE_SQL.md#01a_metric_termssql) | 기존 사전의 키와 뜻을 유지하고 누락된 표현만 추가한 뒤 커밋한다. 신규 설치와 기존 H3 업데이트가 함께 사용한다. |
-| 4 | [02_context_tools.sql](../hybrid/02_context_tools.sql) | [표준화, SQL Tool 호출 및 결과 검토 구현](./NATIVE_SQL.md#02_context_toolssql) | POC_H3_CTX의 패키지 명세와 본문, Function Tool에 연결할 PL/SQL 함수 네 개를 생성한다. |
-| 5 | [03_agents.sql](../hybrid/03_agents.sql) | [Tool, Agent, Task 등록](./NATIVE_SQL.md#03_agentssql) | Function Tool 네 개와 SQL Tool 두 개를 등록한다. Agent 세 개가 각각 한 Task를 맡는다. |
-| 6 | [07_sequential_diagnostic.sql](../hybrid/07_sequential_diagnostic.sql) | [Team (순차 실행 단위) 등록](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 표준화 → 조회 → 검토 순서로 세 Task를 연결한다. |
-| 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
-| 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
-| 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
-| 10 | [08_product_lookup.sql](../hybrid/08_product_lookup.sql) | [한글 상품명과 판매 기준값 확인](./NATIVE_SQL.md#08_product_lookupsql) | 기존 상품 사전의 한글 표현, 상품 후보 수, ID와 정가, 독립 매출 기준값을 확인한다. 기존 데이터를 읽으며 Agent는 호출하지 않는다. |
-| 별도 | [upgrade_metrics.sql](../hybrid/upgrade_metrics.sql) | [기존 H3에 지표 검토 추가](./NATIVE_SQL.md#upgrade_metricssql) | 기존 H3 설치에서 한 번 실행한다. 사전 표현을 등록하고 PL/SQL 패키지와 함수만 교체한다. |
+| 설치 상태 | 시작할 곳 |
+|---|---|
+| H3가 없고 공유 Profile 세 개도 없음 | `POC_AI_PROFILE`과 연결 설정을 확인하고 [Profile 준비](#01_profilessql)를 먼저 실행한다. |
+| H3가 없고 공유 Profile 세 개가 모두 있음 | [신규 설치](#installsql)를 한 번 실행한다. 설치문이 호출하는 파일은 다시 실행하지 않는다. |
+| 공유 Profile이 일부만 있음 | 누락된 Profile과 기존 설정을 먼저 확인한다. 일괄 생성과 신규 설치는 모두 중단된다. |
+| 기존 H3를 업데이트해야 함 | [업데이트 전 확인 사항](./RUNBOOK.md#1-기존-lab에서-질문하기)을 읽고 [업데이트 스크립트](#upgrade_metricssql)를 확인한다. |
+| H3에 지표 검토와 상품 ID 전달 기능이 적용됨 | [현재 세션에서 Team 선택](#04_set_sessionsql)부터 시작한다. |
 
 <a name="installsql"></a>
 

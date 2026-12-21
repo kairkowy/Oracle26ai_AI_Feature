@@ -2,9 +2,9 @@
 
 [고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [전체 SQL](./NATIVE_SQL.md)
 
-루트의 [설치 스크립트](../install.sql)와 [질문 예시](../05_examples.sql)는 `hybrid/` 아래의 파일을 실행한다. SQL*Plus 또는 SQLcl의 `@@`로 같은 디렉터리의 파일을 참조한다.
+`multi_agent_poc` 폴더의 [설치 스크립트](../install.sql)와 [질문 예시](../05_examples.sql)는 `hybrid/` 아래의 파일을 호출한다. 표의 번호는 [SQL 원문](./NATIVE_SQL.md)의 절 번호다. 처음 설치할 때는 [공유 Profile 준비 여부](./RUNBOOK.md#4-다른-실습-환경에서-처음-설치하기)부터 확인한다.
 
-| 순서 | 소스 | SQL 보기 | 역할 |
+| 문서 절 | 소스 | SQL 보기 | 역할 |
 |---:|---|---|---|
 | 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 사전에 표현을 추가한다. PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
 | 2 | [00_precheck.sql](../hybrid/00_precheck.sql) | [기존 데이터와 선행 객체 점검](./NATIVE_SQL.md#00_prechecksql) | SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다. |

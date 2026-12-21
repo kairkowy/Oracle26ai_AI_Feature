@@ -26,7 +26,7 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 `POC_H3_REVIEW_TOOL`이 실제 요청과 원시 결과를 대조한다. 한 행의 값으로 만든 `answer_text`와 사용자에게 반환된 답변은 모두 **6063776.96**이었다. [독립 기준 SQL](./EVALUATION.md)과도 일치했다.
 
-이 예의 기존 시험 이후 단일 지표 검사도 추가했다. 표준화 Tool은 `metric_plan`에 `revenue`, `AMOUNT_SOLD`, `SUM`을 담는다. 검토 Tool은 해당 대화에 기록된 `RUNSQL`의 집계와 비교한다. [상품 순위의 실제 전달 예시](./IMPLEMENTATION_GUIDE.md)
+현재 구성은 표준화 Tool이 전달한 `metric_plan`의 `revenue`, `AMOUNT_SOLD`, `SUM`을 같은 대화의 `RUNSQL` 이력과 대조한다. 위 금액은 이 검사를 추가하기 전의 실행 기록이다. [상품 순위의 실제 전달 예시](./IMPLEMENTATION_GUIDE.md#4-표준화-결과를-다음-task에-전달한다)
 
 한글 상품명을 직접 지정하는 경우에는 [상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)에서 같은 Task 세 개가 상품 ID 129를 어떻게 전달하고 검토하는지 확인한다.
 

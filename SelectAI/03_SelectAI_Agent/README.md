@@ -38,7 +38,7 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 `POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. [표준화 사전](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)을 통해 ‘프로 단풍나무 야구방망이’와 ‘프로 메이플 배트’가 같은 상품 ID로 연결되는지, 두 질문의 매출액이 같은지 확인합니다.
 
-[고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md) · [구조도와 객체 이름](./multi_agent_poc/docs/ARCHITECTURE.md) · [평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md) · [실행 검증 기록](./multi_agent_poc/docs/VALIDATION.md)
+[구조도와 객체 이름](./multi_agent_poc/docs/ARCHITECTURE.md) · [평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md) · [실행 검증 기록](./multi_agent_poc/docs/VALIDATION.md)
 
 ## 예제별 데이터 준비
 
@@ -64,7 +64,7 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 ## [고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md)
 
-판매 이력 조회 예제를 통해 표준화 사전과 메타정보를 구성하고, Task 간에 조회 조건을 전달하며, 고객 데이터로 답변의 정확도를 검증하는 방법을 설명합니다.
+판매 이력 조회 예제에 맞춰 표준화 사전과 메타정보를 구성합니다. Task 사이에 조회 조건이 정확히 전달되는지 확인하고, 실제 업무 질문으로 답변을 검증합니다.
 
 ## 참조문서
 
@@ -73,6 +73,6 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 - **객체 구성과 실행 이력** — [Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html) · [조회 뷰](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/dbms_cloud_ai_agent-views.html)
 - **관련 실습** — [Select AI 소개 및 실습](../01_SelectAI_Intro_Lab/README.md) · [Select AI RAG 실습](../02_SelectAI_RAG/SelectAI_RAG.md)
 
-단일 Agent 예제 4개는 문서와 코드를 기준으로 검토했습니다. 판매 이력 조회 멀티 에이전트 POC의 실제 DB 실행 결과는 [검증 기록](./multi_agent_poc/docs/VALIDATION.md)에서 확인할 수 있습니다.
+단일 Agent 예제 4개는 문서와 코드 수준에서 검토했습니다. 판매 이력 조회 멀티 에이전트 POC는 [LAB에서 실행한 질문과 결과](./multi_agent_poc/docs/VALIDATION.md)를 함께 제공합니다.
 
 [Select AI 전체 실습](../README.md)

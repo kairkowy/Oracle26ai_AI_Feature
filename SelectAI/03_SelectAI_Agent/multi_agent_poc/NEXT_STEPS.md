@@ -2,7 +2,7 @@
 
 [POC 소개](./README.md) · [실제 시험 기록](./docs/VALIDATION.md)
 
-Hybrid 구성을 기본 실행 경로로 채택했다. 기존 Team과 Profile, SH를 유지했고 사전에 판매 지표 표현 4개를 추가했다. [고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)
+다음 항목은 [고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)의 절차를 운영 환경에 적용하기 전에 추가로 확인한다.
 
 1. 동일 대화에 요청이 겹치는 경우와 서로 다른 대화의 동시 실행을 시험한다. 다른 요청의 조건이나 결과가 전달되지 않아야 한다.
 2. Human Tool로 동명 상품 후보를 제시하고 사용자가 선택한 ID로 같은 대화에서 조회되는지 확인한다.
