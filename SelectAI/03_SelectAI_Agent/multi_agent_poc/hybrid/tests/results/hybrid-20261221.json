@@ -1,0 +1,1495 @@
+{
+  "selectedInstructionCases": [
+    "prod23",
+    "repeat23",
+    "purchase23"
+  ],
+  "dates": [
+    "2026-12-18",
+    "2026-12-21"
+  ],
+  "database": "23.26.4.0.0",
+  "model": "granite4.1:8b",
+  "evaluation": {
+    "questionCount": 5,
+    "completeHints": 5,
+    "identicalSQL": 10,
+    "readOnlyExecutions": 14,
+    "amount": 6063776.96
+  },
+  "expressions": [
+    {
+      "id": "A01",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "dictionaryHints": [
+        "revenue",
+        "SUM"
+      ],
+      "effectiveHints": [
+        "SUM",
+        "revenue"
+      ],
+      "amount": 6063776.96,
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF"
+    },
+    {
+      "id": "B",
+      "question": "미국 여자 고객의 야구용품 매상 총액은?",
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "dictionaryHints": [
+        "revenue",
+        "SUM"
+      ],
+      "effectiveHints": [
+        "SUM",
+        "revenue"
+      ],
+      "amount": 6063776.96,
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF"
+    },
+    {
+      "id": "C",
+      "question": "USA 여성 고객의 Baseball 매출 합계는?",
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "dictionaryHints": [
+        "revenue",
+        "SUM"
+      ],
+      "effectiveHints": [
+        "SUM",
+        "revenue"
+      ],
+      "amount": 6063776.96,
+      "sqlSha256": "475A42BFDC4649A8E080097470849318C1094C17CBA05A8D8E6EE9DDCD7A9DC0"
+    },
+    {
+      "id": "D",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "dictionaryHints": [],
+      "effectiveHints": [
+        "SUM",
+        "revenue"
+      ],
+      "amount": 6063776.96,
+      "sqlSha256": "6C051C46A2F6A524453E7C2E9A4EE83D5369688DF2B1A8303696A9E4A5CD3CA6"
+    },
+    {
+      "id": "E",
+      "question": "미국 여성 야구용품 총매출",
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "dictionaryHints": [
+        "SUM",
+        "revenue"
+      ],
+      "effectiveHints": [
+        "SUM",
+        "revenue"
+      ],
+      "amount": 6063776.96,
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF"
+    }
+  ],
+  "showSQL": [
+    {
+      "id": "A01",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T06:55:45.395Z",
+      "elapsedMs": 118773,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A02",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:00:08.310Z",
+      "elapsedMs": 33101,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A03",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:00:42.475Z",
+      "elapsedMs": 79005,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A04",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:02:02.540Z",
+      "elapsedMs": 25467,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A05",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:02:29.028Z",
+      "elapsedMs": 21903,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A06",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:02:51.965Z",
+      "elapsedMs": 15609,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A07",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:03:08.625Z",
+      "elapsedMs": 29098,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A08",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:03:38.767Z",
+      "elapsedMs": 49857,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A09",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:04:29.689Z",
+      "elapsedMs": 40957,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "A10",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "started": "2026-12-18T07:05:11.679Z",
+      "elapsedMs": 21499,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "D99C215CAAF2E105971C0EA19F04A0D03ACD68C2028459960AA1B281E23FA855",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "B",
+      "question": "미국 여자 고객의 야구용품 매상 총액은?",
+      "started": "2026-12-18T06:58:29.081Z",
+      "elapsedMs": 28098,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "3233D9DB66E6743D2F2C8A209BA87B29698A7E13D9EBE079A077C7B55C9955EF",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    },
+    {
+      "id": "C",
+      "question": "USA 여성 고객의 Baseball 매출 합계는?",
+      "started": "2026-12-18T06:58:58.249Z",
+      "elapsedMs": 35778,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "6E21731C779AB22FBAD9DEB8D72401C592DAAB89A9D4DA792F4FF8503EBE20ED",
+      "sqlSha256": "475A42BFDC4649A8E080097470849318C1094C17CBA05A8D8E6EE9DDCD7A9DC0",
+      "amount": 6063776.96
+    },
+    {
+      "id": "D",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "started": "2026-12-18T06:57:45.229Z",
+      "elapsedMs": 42788,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "F8E2AF488F0CBDA3761A2E6C237AE2EA17BF7A09D170FE7F97747BA5D5C779BC",
+      "sqlSha256": "6C051C46A2F6A524453E7C2E9A4EE83D5369688DF2B1A8303696A9E4A5CD3CA6",
+      "amount": 6063776.96
+    },
+    {
+      "id": "E",
+      "question": "미국 여성 야구용품 총매출",
+      "started": "2026-12-18T06:59:35.076Z",
+      "elapsedMs": 32176,
+      "values": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "targets": [
+        "SUM",
+        "revenue"
+      ],
+      "querySha256": "EA71995BDA2641AD561F46748B57448237A4B45825C02F1C1994663976FB5E07",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "amount": 6063776.96
+    }
+  ],
+  "sqlTexts": {
+    "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+    "475A42BFDC4649A8E080097470849318C1094C17CBA05A8D8E6EE9DDCD7A9DC0": "SELECT SUM(s.AMOUNT_SOLD) AS revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+    "6C051C46A2F6A524453E7C2E9A4EE83D5369688DF2B1A8303696A9E4A5CD3CA6": "SELECT SUM(s.AMOUNT_SOLD) AS total_purchase_amount\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'"
+  },
+  "referenceSQL": {
+    "product": "select prod_id,prod_name,prod_list_price from products where prod_id=129",
+    "sales": "select sum(s.amount_sold) revenue_sum from sales s join products p on p.prod_id=s.prod_id join customers c on c.cust_id=s.cust_id join countries n on n.country_id=c.country_id where c.cust_gender='F' and n.country_name='United States of America' and p.prod_category='Baseball'"
+  },
+  "teamAttempts": [
+    {
+      "id": "sales",
+      "startedAt": "2026-12-18T06:51:27.612Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 27237,
+      "team": "FAILED",
+      "tasks": [
+        "FAILED",
+        null,
+        null
+      ],
+      "tools": [],
+      "answer": null,
+      "pass": false,
+      "issue": "ORA-40441"
+    },
+    {
+      "id": "product",
+      "startedAt": "2026-12-18T06:51:57.612Z",
+      "question": "상품 ID 129의 상품 ID와 상품명, 정가를 한 행으로 보여줘.",
+      "elapsedMs": 150991,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "129 Pro Maple Bat 192.99",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_PRODUCT_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {},
+      "hintTargets": [
+        "product_id",
+        "product_name",
+        "list_price"
+      ],
+      "querySha256": "5AE3E45A21151FA43E5664B939C3028F27DF605BD8715642103084062B54F7E0",
+      "rawResultSha256": "645A9AA67670611322994D1A0E12E28EB5D535D01E4C9B856C2853D1EE476308",
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "observedRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "display": "129 Pro Maple Bat 192.99"
+    },
+    {
+      "id": "second",
+      "startedAt": "2026-12-18T06:54:48.364Z",
+      "question": "전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?",
+      "elapsedMs": 281520,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "EC3163CF11C4911300E88B381CC632E023CC038A7996FBD1CEB8329271500BB8",
+      "rawResultSha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "variant",
+      "startedAt": "2026-12-18T06:59:33.980Z",
+      "question": "전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?",
+      "elapsedMs": 211590,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "ERROR",
+      "pass": false,
+      "issue": "NATIVE_SQL_TOOL_ERROR"
+    },
+    {
+      "id": "prod2",
+      "startedAt": "2026-12-18T07:03:09.610Z",
+      "question": "상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.",
+      "elapsedMs": 167405,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "129 Pro Maple Bat 192.99",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_PRODUCT_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {},
+      "hintTargets": [
+        "product_id",
+        "product_name",
+        "list_price"
+      ],
+      "querySha256": "4CF0D0847EB173F24EDC8163E24C4866EB634BA90DD59A6FDB8588DDF0B3B956",
+      "rawResultSha256": "645A9AA67670611322994D1A0E12E28EB5D535D01E4C9B856C2853D1EE476308",
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "observedRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "display": "129 Pro Maple Bat 192.99"
+    },
+    {
+      "id": "purchase",
+      "startedAt": "2026-12-18T07:06:01.815Z",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "elapsedMs": 127400,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "F8E2AF488F0CBDA3761A2E6C237AE2EA17BF7A09D170FE7F97747BA5D5C779BC",
+      "rawResultSha256": "243E8E54562ECB5B27EB84B08F8FDF94D82CBCFA69F1AAA189F9010C662935C5",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_PURCHASE_AMOUNT": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "retry",
+      "startedAt": "2026-12-18T07:08:12.044Z",
+      "question": "전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?",
+      "elapsedMs": 207,
+      "team": null,
+      "tasks": [],
+      "tools": [],
+      "answer": "ERROR",
+      "pass": false,
+      "issue": "새 Team 이력 없음"
+    },
+    {
+      "id": "repeat",
+      "startedAt": "2026-12-18T07:08:14.700Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 25009,
+      "team": "FAILED",
+      "tasks": [
+        "FAILED",
+        null,
+        null
+      ],
+      "tools": [],
+      "answer": null,
+      "pass": false,
+      "issue": "ORA-40441"
+    },
+    {
+      "id": "b",
+      "startedAt": "2026-12-18T07:09:31.782Z",
+      "question": "미국 여자 고객의 야구용품 매상 총액은?",
+      "elapsedMs": 162081,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "3233D9DB66E6743D2F2C8A209BA87B29698A7E13D9EBE079A077C7B55C9955EF",
+      "rawResultSha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "jsonfix",
+      "startedAt": "2026-12-18T07:12:17.202Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 24823,
+      "team": "FAILED",
+      "tasks": [
+        "FAILED",
+        null,
+        null
+      ],
+      "tools": [],
+      "answer": null,
+      "pass": false,
+      "issue": "ORA-40441"
+    },
+    {
+      "id": "period",
+      "startedAt": "2026-12-18T07:15:11.446Z",
+      "question": "전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?",
+      "elapsedMs": 137818,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "4D595929017FBBE7D90EA57F9D6908DAC629A39E9668B2E71BF2932ECFDD67BF",
+      "rawResultSha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "jsonlast",
+      "startedAt": "2026-12-18T07:17:32.093Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "team": "RUNNING",
+      "tasks": [
+        "RUNNING",
+        null,
+        null
+      ],
+      "tools": [],
+      "answer": null,
+      "pass": false,
+      "issue": "사용자 중단"
+    },
+    {
+      "id": "resumed",
+      "startedAt": "2026-12-21T00:40:46.160Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 38133,
+      "team": "FAILED",
+      "tasks": [
+        "FAILED",
+        null,
+        null
+      ],
+      "tools": [],
+      "answer": null,
+      "pass": false,
+      "issue": "ORA-40441"
+    },
+    {
+      "id": "fmtA",
+      "startedAt": "2026-12-21T00:42:04.796Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 198547,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "2023년 기준 미국 여성 고객의 야구용품 매출액은 1,250,000 달러입니다.",
+      "pass": false,
+      "issue": "원문 전달 실패와 근거 없는 최종 답변"
+    },
+    {
+      "id": "diag21",
+      "startedAt": "2026-12-21T00:45:30.288Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 211,
+      "team": null,
+      "tasks": [],
+      "tools": [],
+      "answer": "2023년 기준 미국 여성 고객의 야구용품 매출액은 1,250,000 달러입니다.",
+      "pass": false,
+      "issue": "새 Team 이력 없음"
+    },
+    {
+      "id": "diag22",
+      "startedAt": "2026-12-21T00:45:57.895Z",
+      "question": "상품 ID 129의 상품 ID와 상품명 및 정가를 알려줘.",
+      "elapsedMs": 47019,
+      "team": "FAILED",
+      "tasks": [
+        "FAILED",
+        null,
+        null
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL"
+      ],
+      "answer": null,
+      "pass": false,
+      "issue": "실행 문맥 접근 진단"
+    },
+    {
+      "id": "bound21",
+      "startedAt": "2026-12-21T00:48:48.501Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 164022,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL"
+      ],
+      "answer": "\" followed by the exact answer_text from the tool, copied verbatim, without translation, headers, markdown, currency, units, rounding, or commentary.",
+      "pass": false,
+      "issue": "검토 Tool 호출 누락"
+    },
+    {
+      "id": "bound22",
+      "startedAt": "2026-12-21T00:52:17.877Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 184882,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "30CD81B97EFAEA59A4C9A52AA438F8804DACF88EEAFDD0FBB7223D50A2FC4EA2",
+      "rawResultSha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "purchase21",
+      "startedAt": "2026-12-21T00:55:32.681Z",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "elapsedMs": 182345,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "F8E2AF488F0CBDA3761A2E6C237AE2EA17BF7A09D170FE7F97747BA5D5C779BC",
+      "rawResultSha256": "243E8E54562ECB5B27EB84B08F8FDF94D82CBCFA69F1AAA189F9010C662935C5",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_PURCHASE_AMOUNT": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "prod21",
+      "startedAt": "2026-12-21T00:58:39.304Z",
+      "question": "상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.",
+      "elapsedMs": 52972,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL"
+      ],
+      "answer": "129, Example Product, $19.99",
+      "pass": false,
+      "issue": "조회·검토 Tool 누락 및 잘못된 상품 정보"
+    },
+    {
+      "id": "prod23",
+      "startedAt": "2026-12-21T01:00:45.743Z",
+      "question": "상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.",
+      "elapsedMs": 152095,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "129 Pro Maple Bat 192.99",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_PRODUCT_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {},
+      "hintTargets": [
+        "product_id",
+        "product_name",
+        "list_price"
+      ],
+      "querySha256": "4CF0D0847EB173F24EDC8163E24C4866EB634BA90DD59A6FDB8588DDF0B3B956",
+      "rawResultSha256": "645A9AA67670611322994D1A0E12E28EB5D535D01E4C9B856C2853D1EE476308",
+      "reference": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "observedRows": [
+        {
+          "PROD_ID": 129,
+          "PROD_NAME": "Pro Maple Bat",
+          "PROD_LIST_PRICE": 192.99
+        }
+      ],
+      "display": "129 Pro Maple Bat 192.99"
+    },
+    {
+      "id": "repeat23",
+      "startedAt": "2026-12-21T01:03:21.637Z",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+      "elapsedMs": 183799,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "30CD81B97EFAEA59A4C9A52AA438F8804DACF88EEAFDD0FBB7223D50A2FC4EA2",
+      "rawResultSha256": "39328425D877EC5630DA2DC45B0F323A5BF1B9C39DAADAA520DE2ED1AF41675F",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    },
+    {
+      "id": "purchase23",
+      "startedAt": "2026-12-21T01:06:29.378Z",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "elapsedMs": 176087,
+      "team": "SUCCEEDED",
+      "tasks": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "answer": "6063776.96",
+      "pass": true,
+      "taskCount": 3,
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "querySha256": "F8E2AF488F0CBDA3761A2E6C237AE2EA17BF7A09D170FE7F97747BA5D5C779BC",
+      "rawResultSha256": "243E8E54562ECB5B27EB84B08F8FDF94D82CBCFA69F1AAA189F9010C662935C5",
+      "reference": [
+        {
+          "REVENUE_SUM": 6063776.96
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_PURCHASE_AMOUNT": 6063776.96
+        }
+      ],
+      "display": "6063776.96"
+    }
+  ],
+  "selectedInstructionTest": "prod23",
+  "extraTests": {
+    "rawSQLTool": {
+      "question": "전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?",
+      "originalRun": "ORA-22275",
+      "originalShow": "ORA-22275",
+      "fullPeriodNote": "Use all available dates for the explicit full period request.",
+      "newShow": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "newRun": [
+        {
+          "TOTAL_REVENUE": 6063776.96
+        }
+      ]
+    },
+    "periodTrials": [
+      {
+        "question": "전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?",
+        "status": "NATIVE_SQL_OBSERVED",
+        "answer": "6063776.96",
+        "inputHash": "4D595929017FBBE7D90EA57F9D6908DAC629A39E9668B2E71BF2932ECFDD67BF"
+      },
+      {
+        "question": "전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?",
+        "status": "NATIVE_SQL_OBSERVED",
+        "answer": "6063776.96",
+        "inputHash": "B20FBFCA09847AEFCABF0D2B01B306133C8567D4589C0149C0E18880BA12E703"
+      },
+      {
+        "question": "미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.",
+        "status": "NATIVE_SQL_OBSERVED",
+        "answer": "6063776.96",
+        "inputHash": "30CD81B97EFAEA59A4C9A52AA438F8804DACF88EEAFDD0FBB7223D50A2FC4EA2"
+      }
+    ]
+  },
+  "historyChecks": [
+    {
+      "id": "bound22",
+      "STD_CALLS": 1,
+      "SQL_CALLS": 1,
+      "REV_CALLS": 1,
+      "REVIEW_CHECK": "MATCH"
+    },
+    {
+      "id": "purchase21",
+      "STD_CALLS": 1,
+      "SQL_CALLS": 1,
+      "REV_CALLS": 1,
+      "REVIEW_CHECK": "MATCH"
+    },
+    {
+      "id": "prod21",
+      "STD_CALLS": 1,
+      "SQL_CALLS": 0,
+      "REV_CALLS": 0,
+      "REVIEW_CHECK": "CHECK_TOOL_CALLS"
+    },
+    {
+      "id": "variant",
+      "STD_CALLS": 1,
+      "SQL_CALLS": 1,
+      "REV_CALLS": 1,
+      "REVIEW_CHECK": "CHECK_REVIEW"
+    },
+    {
+      "id": "fmtA",
+      "STD_CALLS": 1,
+      "SQL_CALLS": 1,
+      "REV_CALLS": 2,
+      "REVIEW_CHECK": "CHECK_TOOL_CALLS"
+    },
+    {
+      "id": "resumed",
+      "STD_CALLS": 0,
+      "SQL_CALLS": 0,
+      "REV_CALLS": 0,
+      "REVIEW_CHECK": "CHECK_TOOL_CALLS"
+    }
+  ],
+  "contracts": [
+    {
+      "name": "STANDARD rejects free text",
+      "pass": true
+    },
+    {
+      "name": "STANDARD requires active task",
+      "pass": true
+    },
+    {
+      "name": "REVIEW rejects free text",
+      "pass": true
+    },
+    {
+      "name": "REVIEW requires active task",
+      "pass": true
+    },
+    {
+      "name": "missing context",
+      "pass": true
+    },
+    {
+      "name": "unsupported action",
+      "pass": true
+    },
+    {
+      "name": "hints 1",
+      "pass": true
+    },
+    {
+      "name": "hints 2",
+      "pass": true
+    },
+    {
+      "name": "hints 3",
+      "pass": true
+    },
+    {
+      "name": "hints 4",
+      "pass": true
+    },
+    {
+      "name": "hints 5",
+      "pass": true
+    },
+    {
+      "name": "hints 6",
+      "pass": true
+    },
+    {
+      "name": "hints 7",
+      "pass": true
+    },
+    {
+      "name": "hints 8",
+      "pass": true
+    },
+    {
+      "name": "hints 9",
+      "pass": true
+    },
+    {
+      "name": "hints 10",
+      "pass": true
+    },
+    {
+      "name": "quantity is not an amount",
+      "pass": true
+    },
+    {
+      "name": "ambiguous product blocked",
+      "pass": true
+    },
+    {
+      "name": "unoffered ID blocked",
+      "pass": true
+    },
+    {
+      "name": "offered ID advances revision",
+      "pass": true
+    },
+    {
+      "name": "receipt SHA256",
+      "pass": true
+    },
+    {
+      "name": "missing observation",
+      "pass": true
+    },
+    {
+      "name": "changed original question",
+      "pass": true
+    },
+    {
+      "name": "price",
+      "pass": true
+    },
+    {
+      "name": "amount",
+      "pass": true
+    },
+    {
+      "name": "no data",
+      "pass": true
+    },
+    {
+      "name": "empty",
+      "pass": true
+    },
+    {
+      "name": "count zero",
+      "pass": true
+    },
+    {
+      "name": "null aggregate",
+      "pass": true
+    },
+    {
+      "name": "multiple rows",
+      "pass": true
+    },
+    {
+      "name": "sql text",
+      "pass": true
+    },
+    {
+      "name": "explain",
+      "pass": true
+    },
+    {
+      "name": "outer error",
+      "pass": true
+    },
+    {
+      "name": "nested error",
+      "pass": true
+    },
+    {
+      "name": "invalid rows",
+      "pass": true
+    },
+    {
+      "name": "SQL error",
+      "pass": true
+    },
+    {
+      "name": "false result",
+      "pass": true
+    },
+    {
+      "name": "altered result",
+      "pass": true
+    },
+    {
+      "name": "missing hash",
+      "pass": true
+    },
+    {
+      "name": "wrong action",
+      "pass": true
+    },
+    {
+      "name": "wrong query",
+      "pass": true
+    },
+    {
+      "name": "wrong tool",
+      "pass": true
+    },
+    {
+      "name": "reuse checked observation",
+      "pass": true
+    },
+    {
+      "name": "empty receipt",
+      "pass": true
+    },
+    {
+      "name": "partial receipt",
+      "pass": true
+    },
+    {
+      "name": "incorrect version",
+      "pass": true
+    },
+    {
+      "name": "실행 없이 SQL을 보여줘.",
+      "pass": true
+    },
+    {
+      "name": "SQL을 설명해줘.",
+      "pass": true
+    },
+    {
+      "name": "쿼리문만 작성해줘.",
+      "pass": true
+    },
+    {
+      "name": "Show SQL only.",
+      "pass": true
+    },
+    {
+      "name": "new context invalidates prior observation",
+      "pass": true
+    },
+    {
+      "name": "altered context blocked",
+      "pass": true
+    }
+  ],
+  "offlineResponseChecks": [
+    {
+      "name": "추가 통화 단위",
+      "rejected": true
+    },
+    {
+      "name": "근거 없는 금액",
+      "rejected": true
+    },
+    {
+      "name": "검토 Tool 누락",
+      "rejected": true
+    },
+    {
+      "name": "새 Team 실행 이력 없음",
+      "rejected": true
+    },
+    {
+      "name": "다른 실행의 Tool",
+      "rejected": true
+    },
+    {
+      "name": "Task의 원문 변경",
+      "rejected": true
+    },
+    {
+      "name": "SQL Tool의 자연어 요청 변경",
+      "rejected": true
+    },
+    {
+      "name": "원시 결과 변경",
+      "rejected": true
+    },
+    {
+      "name": "표시할 금액 반올림",
+      "rejected": true
+    }
+  ],
+  "verification": {
+    "version": "23.26.4.0.0",
+    "facts": [
+      {
+        "PRODUCTS": 72,
+        "SALES": 918843,
+        "CUSTOMERS": 55500,
+        "COUNTRIES": 35,
+        "TIMES": 1826
+      }
+    ],
+    "sourceCountsSame": true,
+    "metadataHashesSame": 13,
+    "oldTeamAndSourceSame": true,
+    "profilesSame": true,
+    "definitions": [
+      {
+        "object": "POC_H3_STANDARD_TOOL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_REVIEW_TOOL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_CONFIRM_TOOL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_SALES_SQL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_PRODUCT_SQL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_EXECUTE_TOOL",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_STANDARD",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_QUERY",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_REVIEW",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_STANDARD_TASK",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_QUERY_TASK",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_REVIEW_TASK",
+        "mismatch": []
+      },
+      {
+        "object": "POC_H3_CHAIN_TEAM",
+        "mismatch": []
+      }
+    ],
+    "sources": [
+      {
+        "name": "POC_H3_CTX",
+        "type": "PACKAGE",
+        "match": true
+      },
+      {
+        "name": "POC_H3_CTX",
+        "type": "PACKAGE BODY",
+        "match": true
+      },
+      {
+        "name": "POC_H3_STANDARD_FN",
+        "type": "FUNCTION",
+        "match": true
+      },
+      {
+        "name": "POC_H3_REVIEW_FN",
+        "type": "FUNCTION",
+        "match": true
+      },
+      {
+        "name": "POC_H3_CONFIRM_FN",
+        "type": "FUNCTION",
+        "match": true
+      },
+      {
+        "name": "POC_H3_EXEC_FN",
+        "type": "FUNCTION",
+        "match": true
+      }
+    ],
+    "errors": []
+  }
+}

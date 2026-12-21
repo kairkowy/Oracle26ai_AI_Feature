@@ -1,43 +1,34 @@
-# SELECT AI AGENT (질문에서 조회 결과까지)
+# 질문에서 조회 결과까지
 
-[POC 소개](../README.md) · [구조와 역할](./ARCHITECTURE.md) · [평가 지표와 결과](./EVALUATION.md)
-
-2026년 12월 18일 LAB에서 사용한 질문을 세 Task로 처리하는 설계 예시다. 아래 금액은 당시 기준 SQL과 [LAB 실행 기록](./VALIDATION.md)에서 가져왔다.
+[POC 소개](../README.md) · [객체 구조도](./ARCHITECTURE.md) · [실행 이력](./VALIDATION.md)
 
 ```sql
-SELECT AI AGENT 미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘;
+-- ==========================================================
+-- 1. 사용자가 입력한 질문
+-- POC_H3_CHAIN_TEAM
+-- ==========================================================
+SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
 ```
 
-[![SELECT AI AGENT 질문부터 표준화, 조회, 검토를 거쳐 최종 답변까지](../diagrams/question-flow.svg)](../diagrams/question-flow.svg)
+[![실제 질문의 세 Task와 반환값](../diagrams/question-flow.svg)](../diagrams/question-flow.svg)
 
-## Task 01 (질문 표준화)
+## 1. Task (질문 표준화)
 
-Agent `POC_N3_STANDARD` (표준화 담당)가 `POC_N3_STANDARD_TASK`를 수행한다. Tool `POC_N3_STANDARD_TOOL`이 표준화 사전에서 미국 → `United States of America`, 여성 → `F`, 야구용품 → `Baseball`을 찾는다. 매출액과 합계에 대한 힌트도 함께 읽는다. 원문과 표준화 결과는 `poc_standard_context`에 저장한다.
+`POC_H3_STANDARD_FN`은 모델에서 `CURRENT`를 받고 현재 대화에서 실행 중인 첫 Task의 `INPUT`을 읽는다. [같은 실행을 확인하는 방법](./ARCHITECTURE.md)을 적용한다.
 
-## Task 02 (매출 합계 조회)
+`POC_H3_STANDARD_TOOL`이 기존 사전에서 원문에 대응하는 값을 읽는다. “미국”은 `United States of America`, “여성”은 `F`, “야구용품”은 `Baseball`로 확정한다. “총 구매금액”에서 지표 `revenue`와 집계 `SUM`을 찾는다. 원문과 표준화 결과를 실행 변수에 넣고 문맥 ID와 해시 등 확인값을 반환한다.
 
-Agent `POC_N3_QUERY` (조회 담당)가 `POC_N3_QUERY_TASK`를 수행한다. Tool `POC_N3_EXECUTE_TOOL`은 `P_ACTION=RUNSQL`을 받아 다음 작업을 처리한다.
+## 2. Task (조회)
 
-1. `GET_VARIABLE`로 원문과 표준화 결과를 읽고 `READY` 상태와 저장 시점의 문맥 ID, 버전, SHA-256을 확인한다. 누락이나 불일치가 있으면 조회를 중단한다.
-2. 원문과 확정된 국가·성별·상품 분류를 `QUERY` (자연어 입력)에 넣는다.
-3. `DBMS_CLOUD_AI_AGENT.RUN_TOOL`로 SQL Tool `POC_N3_SALES_SQL`을 호출한다.
+`POC_H3_EXECUTE_TOOL`이 `P_ACTION = RUNSQL`을 받는다. 저장한 원문과 기준값의 일관성을 검사한 뒤 `POC_H3_SALES_SQL`을 호출한다. 질문에 날짜 범위가 없어 전체 판매 기간을 집계한다. 실제 반환 행의 매출액은 `6063776.96`이었다.
 
-`RUNSQL` (SQL 생성·실행·결과 반환)이 끝나면 실제 입력·원시 출력·해시를 Oracle 실행 변수에 저장한다. 다음 Task에는 `NATIVE_SQL_OBSERVED` (결과 저장 완료)만 전달하도록 지시한다.
+## 3. Task (결과 검토)
 
-## Task 03 (실제 조회 결과 검토)
+`POC_H3_REVIEW_TOOL`이 실제 요청과 원시 결과를 대조한다. 한 행의 값으로 만든 `answer_text`와 사용자에게 반환된 답변은 모두 **6063776.96**이었다. [독립 기준 SQL](./EVALUATION.md)과도 일치했다.
 
-Agent `POC_N3_REVIEW` (검토 담당)가 `POC_N3_REVIEW_TASK`를 수행한다. Tool `POC_N3_REVIEW_TOOL`이 같은 실행의 원문과 SQL Tool 입력, 결과 해시를 대조하고 실제 행을 반환한다.
+## 4. 조건이나 응답이 달라질 때
 
-## LAB에서 확인한 값
-
-기존 LAB에서 SQL Tool은 `[{"TOTAL_REVENUE":6063776.96}]`을 반환했고 최종 답변은 `6063776.96`이었다. [실행 기록](../native/tests/results/native-chain-20261218.json)에서 `revised-aggregate-rephrased`를 보면 문맥과 원시 결과의 해시, 반환 행, 최종 답변까지 확인할 수 있다. 독립 기준 SQL의 결과도 **6,063,776.96**이다. SH에는 통화 컬럼이 없다. USD는 POC 가정이므로 금액에 단위를 임의로 붙이지 않는다.
-
-## SQL 작성·설명 요청
-
-“SQL만 작성, 실행하지 말아줘”는 SHOWSQL, “SQL 설명, 실행하지 말아줘”는 EXPLAINSQL이다. 어댑터는 명시적 실행 금지 요청에 RUNSQL을 선택하면 거부한다. SHOWSQL 결과를 검토한 뒤 동일 SQL을 실행하는 승인 절차는 구현 범위에 포함하지 않는다.
-
-## 검토와 오류의 의미
-
-검토는 같은 원문·확정값과 실제 관찰 결과를 연결하는 검사다. RUNSQL이 실제 실행한 SQL 텍스트 전체를 조사하거나 SQL 의미의 완전성을 증명하는 기능은 아니다. 정확성 시험은 반환 행을 별도 기준 SQL과 비교한다.
-
-실제 0행이면 조회 조건에 맞는 데이터가 없음을 알리고 “요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다”라고 안내하는 것이 정책이다. COUNT=0은 정상적인 0, SUM=NULL은 유효 집계값 없음, SQL/연결 오류는 오류로 구분한다. 현재 기본 구성에서 이 세 경우의 전체 Agent 회귀 시험은 남아 있다. 이전 단독 Tool 안내 시험 통과와 구분한다.
+- “총 구매금액”은 SH에서만 적용하는 [표준화 보완 규칙](./STANDARDIZATION_GUIDE.md)을 거친다.
+- 실제 상품 후보가 여러 개면 Human Tool (사용자 선택 요청)과 `POC_H3_CONFIRM_TOOL`로 확인한다. 후보 검증은 함수 시험을 통과했고 대화 중단·재개 시험은 남아 있다.
+- 0행은 안내 문구를 반환한다. 단일 행의 0과 `NULL`은 각각 그대로 표시한다. 오류는 0행으로 해석하지 않는다.
+- SQL Tool이 실패하면 결과를 추측하지 않는다. [시험 기록](./VALIDATION.md)에는 Task가 성공 상태여도 업무 결과가 없는 사례를 포함했다.

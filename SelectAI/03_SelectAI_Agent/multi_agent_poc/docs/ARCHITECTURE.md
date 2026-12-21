@@ -1,84 +1,55 @@
 # Oracle Select AI Agent 구조와 역할
 
-[POC 소개](../README.md) · [질문 처리](./QUESTION_TO_ANSWER.md) · [평가 지표와 결과](./EVALUATION.md)
+[POC 소개](../README.md) · [질문 처리 흐름](./QUESTION_TO_ANSWER.md) · [실행 SQL](./NATIVE_SQL.md)
 
-아래는 Agent마다 하나의 Task를 맡기는 설계 예시다. [LAB 검증본](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)과 [시험 결과](./VALIDATION.md)는 별도로 확인할 수 있다.
+[![Hybrid Team 객체와 호출 관계](../diagrams/architecture.svg)](../diagrams/architecture.svg)
 
-![전체 구조](../diagrams/architecture.svg)
+## 1. Team (실행 단위)과 Task (업무)
 
-## Team, Agent, Task, Tool의 관계
+`POC_H3_CHAIN_TEAM`은 `process = sequential`로 실행한다. Agent (수행 주체)는 한 Task씩 맡는다. Task에 등록한 Tool은 해당 Agent가 사용할 수 있는 기능이다. 실제 호출 여부와 순서는 실행 이력에서 확인한다.
 
-| Oracle Select AI Agent 용어 | 생성 API | 이 POC의 예 |
-|---|---|---|
-| Team (실행 단위) | `DBMS_CLOUD_AI_AGENT.CREATE_TEAM` | `POC_N3_CHAIN_TEAM`에 Agent와 Task의 실행 순서를 등록한다. |
-| Agent (수행 주체) | `DBMS_CLOUD_AI_AGENT.CREATE_AGENT` | `POC_N3_QUERY`에 `role` (역할)과 `profile_name` (모델 설정)을 지정한다. |
-| Task (업무) | `DBMS_CLOUD_AI_AGENT.CREATE_TASK` | `POC_N3_QUERY_TASK`의 `instruction` (수행 지침)과 `tools` (사용 가능한 도구)를 지정한다. |
-| Tool (사용 도구) | `DBMS_CLOUD_AI_AGENT.CREATE_TOOL` | `POC_N3_EXECUTE_TOOL`은 문맥을 검증하고 `POC_N3_SALES_SQL`은 판매 이력을 조회한다. |
-
-Team의 `agents`에는 Agent와 Task를 한 쌍씩 등록한다. 이 예시에서는 각 Agent에 Task 하나를 지정한다. [Oracle 패키지 문서](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html)와 [이 POC의 Team 정의](./NATIVE_SQL.md#07_sequential_diagnosticsql)를 함께 보면 실행 순서를 확인할 수 있다.
-
-| 순서 | Agent (수행 주체) | Task (업무) | Tool (사용 도구) |
+| Agent | Task | Tool (도구) | PL/SQL 함수 |
 |---|---|---|---|
-| 01 | `POC_N3_STANDARD` (표준화 담당) | `POC_N3_STANDARD_TASK` (질문 표준화) | `POC_N3_STANDARD_TOOL` |
-| 02 | `POC_N3_QUERY` (조회 담당) | `POC_N3_QUERY_TASK` (데이터 조회) | `POC_N3_EXECUTE_TOOL` |
-| 03 | `POC_N3_REVIEW` (검토 담당) | `POC_N3_REVIEW_TASK` (실제 결과 검토) | `POC_N3_REVIEW_TOOL` |
+| `POC_H3_STANDARD` (표준화) | `POC_H3_STANDARD_TASK` | `POC_H3_STANDARD_TOOL` | `POC_H3_STANDARD_FN` |
+| 같은 Agent에서 상품이 모호한 경우 | 같은 Task | Human Tool과 `POC_H3_CONFIRM_TOOL` | `POC_H3_CONFIRM_FN` |
+| `POC_H3_QUERY` (조회) | `POC_H3_QUERY_TASK` | `POC_H3_EXECUTE_TOOL` | `POC_H3_EXEC_FN` |
+| `POC_H3_REVIEW` (검토) | `POC_H3_REVIEW_TASK` | `POC_H3_REVIEW_TOOL` | `POC_H3_REVIEW_FN` |
 
-두 번째 Task부터 `input` (선행 Task의 출력)에 직전 Task 이름을 지정한다. 정상 처리 시 `POC_N3_STANDARD_TASK`는 `READY`, `POC_N3_QUERY_TASK`는 `NATIVE_SQL_OBSERVED`를 반환하도록 지시한다. 실제 문맥과 SQL Tool 결과는 Oracle 실행 변수에 저장한다.
+## 2. 원문을 가져오는 방법
+
+`POC_H3_STANDARD_TOOL`과 `POC_H3_REVIEW_TOOL`은 `P_QUESTION`에 고정값 `CURRENT`를 받는다. `POC_H3_CTX.active_request`는 `DBMS_CLOUD_AI.GET_CONVERSATION_ID()`로 현재 대화를 확인한다. `USER_AI_AGENT_TEAM_HISTORY`와 `USER_AI_AGENT_TASK_HISTORY`에서 이 대화와 Team에 속하고 지정한 Agent와 Task가 실행 중인 행을 한 건으로 좁힌다. 같은 `TEAM_EXEC_ID`를 가진 첫 Task의 `INPUT`이 원문이다.
+
+질문이 없거나 동시에 일치하는 실행이 둘 이상이면 오류로 중단한다. 검토할 때에는 표준화 시점에 저장한 `poc_h3_request_exec`와 현재 실행 ID도 대조한다. `CURRENT`는 이 POC의 PL/SQL 함수에서 정한 값이다. Oracle의 Task 지침에서 사용자 입력을 나타내는 `{query}`와 구분한다. [Oracle의 Task와 실행 변수 설명](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html)을 참고한다.
+
+## 3. 조회 Task 안에서 RUN_TOOL을 호출하는 이유
+
+`SELECT AI AGENT`가 현재 Team을 시작한다. 사용자가 `RUN_TEAM`이나 `RUN_TOOL`을 한 번 더 실행할 필요는 없다. Hybrid에서는 Agent에게 처리 방식인 `P_ACTION`만 맡긴다. Function Tool (사용자 정의 함수 도구)이 원문과 확정값을 읽어 SQL Tool의 입력을 직접 구성한다. LLM이 앞 단계의 기준값을 다시 옮길 때 생길 수 있는 누락을 줄이기 위해서다.
 
 ```sql
 -- ==========================================================
--- Team (실행 단위) 구성 예시
--- 표준화, 조회, 검토 순서로 Agent와 Task를 연결한다.
--- 최초 설치용이므로 이미 존재하는 Team에 다시 실행하지 않는다.
+-- 2.1 패키지 내부의 SQL Tool 호출 부분
+-- POC_H3_CTX.execute_sql
 -- ==========================================================
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CREATE_TEAM(
-    team_name  => 'POC_N3_CHAIN_TEAM',
-    attributes => q'!
-    {
-      "process": "sequential",
-      "agents": [
-        { "name": "POC_N3_STANDARD", "task": "POC_N3_STANDARD_TASK" },
-        { "name": "POC_N3_QUERY",    "task": "POC_N3_QUERY_TASK" },
-        { "name": "POC_N3_REVIEW",   "task": "POC_N3_REVIEW_TASK" }
-      ],
-      "long_term_memory_length": 1
-    }
-    !',
-    status     => 'enabled'
-  );
-END;
-/
+input_json.put('TOOL_NAME', toolname);
+input_json.put('QUERY', query_string);
+input_json.put('ACTION', act);
+native_output := DBMS_CLOUD_AI_AGENT.RUN_TOOL(
+  tool_name => toolname,
+  input     => input_json.to_clob()
+);
 ```
 
-## SQL Tool 연결
+`QUERY`는 원문과 기준값을 포함한 자연어 요청이다. `ACTION`에 `RUNSQL`을 지정하면 SQL 생성과 실행, 결과 반환이 한 번의 SQL Tool 호출에서 이뤄진다. `SHOWSQL`은 생성문 비교 시험에서 따로 호출했다. `EXPLAINSQL`은 설명 요청에 사용한다. 명시적 실행 금지 표현을 보조 검사하지만 모든 표현을 판별할 수는 없다.
 
-`POC_N3_EXECUTE_TOOL`은 모델에서 `P_ACTION` (처리 방식) 하나만 받는다. 이 Tool에 연결한 PL/SQL 함수는 `GET_VARIABLE`로 저장된 원문과 확정값을 읽어 저장 시점의 확인값과 대조하고 `QUERY` (자연어 입력)를 구성한다. `DBMS_CLOUD_AI_AGENT.RUN_TOOL`로 `POC_N3_PRODUCT_SQL` 또는 `POC_N3_SALES_SQL`을 호출한다. 둘 다 `CREATE_TOOL`에서 `tool_type`을 `SQL`로 지정해 등록한 Oracle 기본 SQL Tool이다.
+| SQL Tool | 공유 Profile | 조회 범위 |
+|---|---|---|
+| `POC_H3_PRODUCT_SQL` | `POC_N3_PRODUCT_PROFILE` | 상품 기준정보 |
+| `POC_H3_SALES_SQL` | `POC_N3_SALES_PROFILE` | 판매·상품·고객·국가·기간 |
 
-`ACTION` (처리 방식)은 `RUNSQL` (SQL 생성·실행·결과 반환), `SHOWSQL` (SQL 작성), `EXPLAINSQL` (SQL 설명) 중에서 선택한다. 사용자 정의 함수는 SQL을 생성하거나 실행하지 않는다. 실행 순서는 Oracle Team, SQL 처리는 Oracle Select AI가 맡는다. SHOWSQL을 RUNSQL 앞에 강제하는 Task는 없다.
+Agent의 공유 Profile은 `POC_N3_AGENT_PROFILE`이다. 세 Profile은 기존 LAB 설정을 재사용한다.
 
-## 표준화와 결과 전달
+## 4. 실행 문맥과 정답을 확인하는 방법
 
-`POC_N3_STANDARD_TOOL`은 원문·표준화 결과·메타정보를 `poc_standard_context`에 저장하고 문맥 ID, 버전과 SHA-256을 `poc_n3_context_written`에 기록한다. 조회할 때 `POC_N3_EXECUTE_TOOL`은 현재 문맥의 상태가 `READY`인지, 다시 계산한 확인값이 저장값과 일치하는지 검사한다. 일치하지 않으면 SQL Tool을 호출하지 않는다.
+`POC_H3_CTX`는 `SET_VARIABLE`과 `GET_VARIABLE`로 같은 실행의 문맥을 공유한다. 조회 함수가 문맥 ID, 버전, 길이와 해시를 대조한다. 검토 함수는 같은 문맥에서 재구성한 `QUERY`, Tool 이름, `ACTION`, 원시 결과와 해시를 확인하고 표시 문자열 `answer_text`를 만든다. Agent는 이 값을 그대로 답하도록 지시받는다.
 
-어댑터는 실제 Oracle RUN_TOOL 입력·원시 출력·결과 해시를 실행 변수에 저장한다. 같은 문맥과 action의 반복 호출은 검사를 다시 거친 뒤 저장한 결과를 재사용한다. `POC_N3_REVIEW_TOOL`은 저장된 원문과 기준값에서 재구성한 자연어 QUERY, 지정 Tool, action, 결과 해시 및 응답 형식을 검사한다. Oracle이 내부에서 생성한 SQL의 필터와 집계 의미는 별도 기준 SQL과 결과를 대조해 평가한다.
-
-내부 RUN_TOOL 호출은 LAB에서 별도 SQL Tool 이력 행으로 나타나지 않았다. `POC_N3_EXECUTE_TOOL` 확인값과 `POC_N3_REVIEW_TOOL`의 native_sql_input/native_output_json을 대조하고 원시 출력 해시를 외부 시험에서 재계산한다. 이 증거를 직접 SQL Tool 이력 행처럼 표시하지 않는다.
-
-## 세 가지 검증 범위
-
-| 확인할 내용 | 확인할 근거 |
-|---|---|
-| 같은 질문에 같은 SQL을 생성하는가 | 동일한 표준화 입력으로 SQL Tool을 반복 호출해 `SHOWSQL`의 SQL 원문을 비교한다. |
-| 표현이 바뀌어도 같은 업무 조건을 적용하는가 | 표준화된 값과 지표를 확인하고 각 SQL의 조인·조건·집계와 기준 SQL의 반환 행을 대조한다. |
-| 사용자에게 정확한 답이 전달되는가 | `SELECT AI AGENT`에서 `RUNSQL`이 반환한 행과 사용자에게 전달된 최종 문장을 각각 확인한다. |
-
-실행계획과 결과의 재사용, 새 실행 이력 유무는 DB 동작을 살펴보는 자료다. 이력 유무로 SQL 생성 품질을 판정하지 않는다. 실제 생성 원문을 얻지 못하면 SQL 원문 비교에서 제외한다.
-
-## 비교 구성과 검증 범위
-
-- `POC_N3_CHAIN_TEAM` (기본 조회)은 등록한 세 Task를 순서대로 실행한다.
-- `POC_N3_TEAM` (위임 비교)은 Supervisor Agent (위임 담당)인 `POC_N3_SUPERVISOR`가 세 Agent에 업무를 할당한다. 위임 누락과 반복, 형식 오류로 전체 시험을 통과하지 못했다.
-- `POC_N3_SQL_TEAM` (SQL Tool 단독 진단)은 SQL Tool의 동작만 확인한다.
-
-상품 후보가 여러 개이면 Human Tool (사용자 선택 요청)로 실제 후보를 제시하도록 설정했다. `POC_N3_CONFIRM_TOOL`은 선택한 ID가 제시된 후보에 포함되는지 확인한다. 사람이 응답한 뒤 같은 대화에서 재개하는 과정은 아직 검증하지 않았다.
+해시는 실행 중 입력과 결과가 달라졌는지 확인한다. 업무 의미는 [생성 SQL과 독립 기준 SQL 비교](./EVALUATION.md)로, 최종 응답은 [실제 사용자 질문 시험](./VALIDATION.md)으로 확인한다. 검사 프로그램은 시험 도구이며 사용자 응답을 가로채거나 수정하지 않는다.

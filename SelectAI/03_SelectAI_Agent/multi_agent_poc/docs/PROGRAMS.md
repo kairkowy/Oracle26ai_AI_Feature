@@ -1,55 +1,38 @@
-# Oracle 기능과 POC 프로그램
+# Oracle Select AI Agent 프로그램
 
-[POC 소개](../README.md) · [실행](./RUNBOOK.md)
+[POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [전체 SQL](./NATIVE_SQL.md)
 
-## SQL 파일별 역할
+루트의 [설치 스크립트](../install.sql)와 [질문 예시](../05_examples.sql)는 `hybrid/` 아래의 파일을 실행한다. SQL*Plus 또는 SQLcl의 `@@`로 같은 디렉터리의 파일을 참조한다.
 
-[SQL 설계 예시](./NATIVE_SQL.md)는 Agent 3개가 표준화, 조회, 검토를 한 단계씩 수행하도록 구성했다. 기존 LAB과 동일한 환경을 재현할 때는 [검증 당시 스크립트](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)를 사용한다.
+| 순서 | 소스 | SQL 보기 | 역할 |
+|---:|---|---|---|
+| 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
+| 2 | [00_precheck.sql](../hybrid/00_precheck.sql) | [기존 데이터와 선행 객체 점검](./NATIVE_SQL.md#00_prechecksql) | SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다. |
+| 3 | [01_profiles.sql](../hybrid/01_profiles.sql) | [Profile (모델과 조회 범위) 준비](./NATIVE_SQL.md#01_profilessql) | 선택 단계다. 세 Profile이 모두 없는 별도 환경에서 기존 POC_AI_PROFILE과 모델 연결을 확인한 뒤 설치 전에 실행한다. |
+| 4 | [02_context_tools.sql](../hybrid/02_context_tools.sql) | [표준화, SQL Tool 호출 및 결과 검토 구현](./NATIVE_SQL.md#02_context_toolssql) | POC_H3_CTX의 패키지 명세와 본문, Function Tool에 연결할 PL/SQL 함수 네 개를 생성한다. |
+| 5 | [03_agents.sql](../hybrid/03_agents.sql) | [Tool, Agent, Task 등록](./NATIVE_SQL.md#03_agentssql) | Function Tool 네 개와 SQL Tool 두 개를 등록한다. Agent 세 개가 각각 한 Task를 맡는다. |
+| 6 | [07_sequential_diagnostic.sql](../hybrid/07_sequential_diagnostic.sql) | [Team (순차 실행 단위) 등록](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 표준화 → 조회 → 검토 순서로 세 Task를 연결한다. |
+| 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
+| 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
+| 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
 
-| 파일 | 설명 |
-|---|---|
-| [native/install.sql](./NATIVE_SQL.md#installsql) | 최초 설치 00→01→02→03→07. 설치 뒤 Team 비활성화 |
-| [00_precheck.sql](./NATIVE_SQL.md#00_prechecksql) | 기존 데이터·사전·메타·기준 프로파일 및 Oracle 변수 API 사전 확인 |
-| [01_profiles.sql](./NATIVE_SQL.md#01_profilessql) | 기존 연결 구성을 복제하고 새 Agent/SQL 프로파일 4개 생성 |
-| [02_context_tools.sql](./NATIVE_SQL.md#02_context_toolssql) | POC_N3_CTX 패키지와 Tool 함수. 사전·문맥·후보·기본 SQL Tool 어댑터·실제 결과 연결 |
-| [03_agents.sql](./NATIVE_SQL.md#03_agentssql) | Tool 6개, Agent 3개, 기본 Task 3개 생성. 비교·진단용으로 Supervisor Agent 1개, Task 1개, Team 2개 추가 |
-| [04_set_session.sql](./NATIVE_SQL.md#04_set_sessionsql) | POC_N3_CHAIN_TEAM 활성화 및 현재 세션 선택 |
-| [05_examples.sql](./NATIVE_SQL.md#05_examplessql) | 사용자 질문 5개, SQL Tool 단독 진단 예. 자동 일괄 실행하지 않음 |
-| [06_inspect.sql](./NATIVE_SQL.md#06_inspectsql) | 실제 Team/Task/Tool 이력과 독립 상품·판매 기준 SQL |
-| [07_sequential_diagnostic.sql](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 표준화 → 조회 → 검토 순으로 기본 Team 생성 |
+## PL/SQL 함수와 Oracle 기능의 연결
 
-SQL별 목적과 처리 주석을 소스에 포함했다. 최초 설치 스크립트이며 기존 동명 객체를 삭제/교체하는 마이그레이션은 아니다.
-
-## Tool과 PL/SQL 함수
-
-| Tool | 함수 또는 Oracle 기능 | 역할 |
+| Function Tool | 연결 함수 | POC_H3_CTX 내부 처리 |
 |---|---|---|
-| POC_N3_STANDARD_TOOL | STANDARD_FN → CTX.standardize/control_receipt | 기존 사전 조회, 전체 문맥 저장, ID/revision/SHA-256 반환 |
-| POC_N3_CONFIRM_TOOL | CONFIRM_FN → CTX.confirm_product | 제시한 실제 후보 ID 검사, 현재 후보 축소, revision 증가 |
-| POC_N3_EXECUTE_TOOL | EXEC_FN → CTX.execute_sql | 저장된 문맥의 상태와 해시 검증, 자연어 QUERY 구성, Oracle RUN_TOOL 호출, 실제 결과 보존 |
-| POC_N3_REVIEW_TOOL | REVIEW_FN → CTX.review_observation | 같은 문맥에 속한 실제 SQL Tool 입력·출력 읽기와 제한적 검토 |
-| POC_N3_PRODUCT_SQL | CREATE_TOOL(tool_type=SQL) | 상품 기준정보용 Select AI actions |
-| POC_N3_SALES_SQL | CREATE_TOOL(tool_type=SQL) | 판매·고객·국가·날짜 분석용 Select AI actions |
+| `POC_H3_STANDARD_TOOL` | `POC_H3_STANDARD_FN` | `active_request`로 원문을 확인한다. `standardize`가 질문·조건·지표·메타정보를 저장하고 `control_receipt`가 문맥 ID와 SHA-256 확인값을 반환한다. |
+| `POC_H3_CONFIRM_TOOL` | `POC_H3_CONFIRM_FN` | `confirm_product`가 사용자 선택을 실제 후보 ID와 대조한 뒤 문맥 버전을 올린다. |
+| `POC_H3_EXECUTE_TOOL` | `POC_H3_EXEC_FN` | `execute_sql`이 문맥을 대조하고 `native_query`로 자연어 입력을 만들어 `DBMS_CLOUD_AI_AGENT.RUN_TOOL`을 호출한다. |
+| `POC_H3_REVIEW_TOOL` | `POC_H3_REVIEW_FN` | `active_request`로 같은 실행인지 확인한다. `review_observation`이 저장된 요청과 결과를 대조하고 `answer_text`를 반환한다. |
 
-기본 SQL Tool의 함수는 DBMS_CLOUD_AI_AGENT.sql_tool이다. 기본 SQL Tool의 인수는 TOOL_NAME, 자연어 QUERY, ACTION이다. 사용자 정의 어댑터 인수는 P_ACTION만이다. RUN_TOOL은 기존 Oracle Tool을 호출하는 공식 API이며 RUN_TEAM을 반복하는 외부 Agent 제어기가 아니다.
+`DBMS_CLOUD_AI_AGENT.CREATE_TOOL`로 등록한 두 SQL Tool은 Oracle Select AI에 SQL 생성과 실행을 맡긴다. `POC_H3_PRODUCT_SQL`은 상품, `POC_H3_SALES_SQL`은 판매·고객 조건이 있는 질문을 담당한다. [객체 연결과 호출 이유](./ARCHITECTURE.md)에서 Task별 경계를 설명한다.
 
-## 프로파일
+## 재검증 프로그램
 
-새 프로파일 4개 AGENT_PROFILE, SUP_PROFILE, PRODUCT_PROFILE, SALES_PROFILE의 모델은 모두 service-ollama의 **granite4.1:8b**다. POC_N3_ 접두어를 사용한다. 기존 POC_AI_PROFILE의 모델과 원천 데이터는 변경하지 않는다. SQL 객체 범위는 상품 PRODUCTS, 판매 PRODUCTS/SALES/CUSTOMERS/COUNTRIES/TIMES다.
+| 파일 | 검증 범위 |
+|---|---|
+| [run.cjs](../hybrid/tests/run.cjs) | 새 세션에서 함수 시험, SHOWSQL 비교 또는 SELECT AI AGENT 실행을 선택한다. |
+| [contracts.cjs](../hybrid/tests/contracts.cjs) | 실제 사전과 PL/SQL을 호출한다. 검토 단계의 예외와 경계값은 합성한 SQL Tool 출력으로 재현한다. |
+| [evidence.cjs](../hybrid/tests/evidence.cjs) | 실행별 Task와 Tool, 요청·응답, 기준 행, 표시 문자열과 최종 답변을 대조한다. |
 
-SQL 프로파일은 case_sensitive_values=true와 constraints/comments/annotations/enforce_object_list를 사용한다. 실제 DB 값 대소문자, 국가·성별·상품분류 컬럼, 매출액 컬럼을 안내한다. 이전 생성문에서 UPPER(국가명)과 혼합 대소문자 리터럴 비교가 일치하지 않는 현상을 확인해 보완했다. 이것은 SHOWSQL 진단 결과이며 당시 RUNSQL 실행문과 동일하다고 단정하지 않는다. object_list는 DB 권한 통제 전체를 대신하지 않는다.
-
-conversation=false, Agent short_term_memory_length=30, Team long_term_memory_length=1을 사용한다. 임시 16K 별칭과 다른 모델 비교는 기본 구성에 채택하지 않았다.
-
-## 시험 프로그램과 한계
-
-아래는 [LAB 검증본](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)에 사용한 시험 프로그램이다. 설계 예시를 시험할 때는 해당 구성의 Task와 Tool 목록에 맞춰 판정 조건을 갱신해야 한다. [실행별 결과](../native/tests/results/native-chain-20261218.json)와 [평가 지표](./EVALUATION.md)에서 판정 범위를 확인할 수 있다.
-
-- `context-contracts.cjs`는 실제 사전, 문맥, 후보 선택과 문맥의 무결성에 대한 DB 함수 검사 20건을 수행한다.
-- `observation-contracts.cjs`는 LAB 세션 변수에 합성한 SQL Tool 응답을 넣어 검토와 재호출 처리 26건을 검사한다. 모델을 호출하지 않는다.
-- `direct-agent.cjs`는 실제 SELECT AI AGENT를 실행한다. 전체 문맥과 결과 해시, SQL Tool 입력 및 반환 행을 확인하고 기준 SQL과 대조한다.
-- `evidence.cjs`는 같은 실행의 Task와 필수 Tool의 소속, 실제 완료 여부, 사용자 답변에 포함된 값과 상품명을 검사한다. 문장 전체의 의미나 모든 행의 상호 관계까지 판정하지 않는다. `evidence.test.cjs`는 이 판정기의 오프라인 회귀 검사다.
-
-검토 함수는 새로운 SQL을 생성/실행하지 않는다. 기본 RUNSQL 앞에 SHOWSQL을 강제하지 않는다. 전체 SQL 의미 검증이나 모든 질문에 대한 정확성을 보장하지 않는다.
-
-공식 참조: [Agent 패키지와 RUN_TOOL](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html), [Select AI 프로파일](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-package.html), [런타임 변수](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/runtime-configuration-teams.html).
+[함수 시험 및 전체 Agent 실행 결과](./VALIDATION.md)와 [동일 질문 및 표현별 측정](./EVALUATION.md)을 함께 확인한다.

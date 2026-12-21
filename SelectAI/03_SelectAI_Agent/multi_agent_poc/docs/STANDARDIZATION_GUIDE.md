@@ -1,16 +1,14 @@
 # 사용자 정의 표준화 테이블을 참조하는 Agent 구현 시 주의사항
 
-[POC 소개](../README.md) · [테이블과 메모리](./DATA_AND_MEMORY.md) · [SQL 설계 예시](./NATIVE_SQL.md) · [평가 결과](./EVALUATION.md)
+[POC 소개](../README.md) · [테이블과 메모리](./DATA_AND_MEMORY.md) · [SQL 소스](./NATIVE_SQL.md) · [평가 결과](./EVALUATION.md)
 
 > 야구용품을 구매한 미국 여성 고객의 총 구매금액은?
 
-이 질문에 대한 조회 결과는 기준 SQL과 같은 **6,063,776.96**이었다. 그런데 사전이 반환한 `question_hints`에는 매출액(`revenue`)과 합계(`SUM`)가 모두 빠져 있었다. [LAB 시험 D](./EVALUATION.md)에서 SQL Tool은 힌트가 빠진 상태에서도 `SUM(s.AMOUNT_SOLD)`를 생성했다. 금액만 대조했다면 사전의 누락을 발견하기 어려웠다.
-
-따라서 **사전에서 찾은 값, SQL Tool에 전달한 값, 실제 조회 결과**를 따로 확인한다. 아래 구현 설명은 [표준화 → 조회 → 검토 설계](./ARCHITECTURE.md)를 기준으로 한다. 시험 수치는 [기존 LAB 기록](./VALIDATION.md)에서 가져왔으며, 세 Task 구성은 아직 DB에서 재시험하지 않았다.
+**표준화 결과는 조건값과 지표, 집계를 모두 확인한다.** 이 질문에서 기존 `POC_STANDARD.question_hints`는 매출액과 합계 힌트를 반환하지 않았다. Hybrid의 `POC_H3_CTX.standardize`는 두 힌트를 보완했다. [LAB 시험 D](./EVALUATION.md)에서 SQL Tool에 전달한 `QUERY`와 생성 SQL의 `SUM(s.AMOUNT_SOLD)`, 결과 `6063776.96`을 각각 확인했다.
 
 ## 1. 표준화 사전을 어느 Tool에서 조회할지 정한다
 
-이 POC에서는 [`DBMS_CLOUD_AI_AGENT.CREATE_TOOL`](./NATIVE_SQL.md#03_agentssql)로 `POC_N3_STANDARD_TOOL` (표준화)을 등록하고 Task의 `tools`에 지정한다. 이 Tool에 연결한 PL/SQL 함수가 기존 표준화 테이블을 조회한다. SQL Tool의 Profile (모델과 조회 대상 설정)에 테이블 이름을 추가하는 것만으로는 어떤 표현을 어떤 기준값으로 바꿀지 정해지지 않는다.
+이 POC에서는 [`DBMS_CLOUD_AI_AGENT.CREATE_TOOL`](./NATIVE_SQL.md#03_agentssql)로 `POC_H3_STANDARD_TOOL` (표준화)을 등록하고 Task의 `tools`에 지정한다. 이 Tool에 연결한 PL/SQL 함수가 기존 표준화 테이블을 조회한다. SQL Tool의 Profile (모델과 조회 대상 설정)에 테이블 이름을 추가하는 것만으로는 어떤 표현을 어떤 기준값으로 바꿀지 정해지지 않는다.
 
 | 사용자 표현 | 참조할 정보 | SQL에 반영할 내용 |
 |---|---|---|
@@ -20,9 +18,17 @@
 | 매상, 매출액 | `POC_QUESTION_TERM`의 `revenue`와 `POC_AI_FIELD`의 필드 정의 | `SALES.AMOUNT_SOLD` |
 | 합계, 총액 | `POC_QUESTION_TERM`의 `SUM`과 업무상 허용한 집계 | `SUM(s.amount_sold)` |
 
-`POC_N3_STANDARD_FN`이 호출하는 `POC_N3_CTX.standardize`는 `POC_STANDARD.scan_question`에서 `bindings` (조건값)를 얻고, `POC_STANDARD.question_hints`에서 지표와 집계 등의 힌트를 얻는다.
+`POC_H3_STANDARD_FN`이 호출하는 `POC_H3_CTX.standardize`는 `POC_STANDARD.scan_question`에서 `bindings` (조건값)를 얻고, `POC_STANDARD.question_hints`에서 지표와 집계 등의 힌트를 얻는다.
 
-“구매금액”을 “매출액”과 같은 지표로 쓸 수 있는지는 반품·할인 등의 업무 기준을 확인한 뒤 결정한다. 매출액으로 정의했다면 `POC_QUESTION_TERM`에서 “구매금액”이 `revenue`에, “총”이 해당 문맥에서 `SUM`에 연결되는지 각각 점검한다. “총”처럼 짧은 표현은 “총수량”과 “총매출”에서 서로 다른 지표와 결합하므로 문장 전체로 시험한다.
+이 판매 이력 POC에서는 고객의 “구매금액”을 판매자의 “매출액”으로 해석한다. 내부 함수 `business_hints`는 띄어쓰기를 허용하고, 지표가 빠졌을 때 사전의 “매출액” 항목을 참조한다. “총 구매금액”에 집계가 없으면 “합계” 항목을 추가한다. 사전 원본은 유지했다.
+
+| 반례 | 보완 후 힌트 | 확인할 위험 |
+|---|---|---|
+| 구매금액 평균 | `revenue`, `AVG` | 이미 지정한 집계가 합계로 바뀌는가? |
+| 구매금액 | `revenue` | 요청하지 않은 합계를 추가하는가? |
+| 총 구매수량 | 매출액 힌트 없음 | 수량을 금액으로 잘못 취급하는가? |
+
+이 규칙은 SH에 한정한다. 반품·할인·세금 때문에 고객 결제액과 매출액이 다르면 업무 담당자가 두 지표의 기준을 별도로 정해야 한다. 운영 시 공통 별칭은 사전에서 관리하고, 특정 데이터셋에만 적용되는 변환은 적용 범위와 시험 문장을 함께 관리한다.
 
 ## 2. 같은 표현이 여러 기준값을 가리키는 경우를 처리한다
 
@@ -35,20 +41,26 @@
 |---|---|
 | 필수 조건을 해석하지 못함 | 누락된 조건을 버리고 전체 범위로 조회하지 않는다. 어떤 표현을 확인해야 하는지 사용자에게 알린다. |
 | 원천에 존재하는 상품 후보 한 건 | `POC_PRODUCT_RESOLVE`로 실제 상품 ID와 이름을 확인한다. |
-| `Team shirt`처럼 후보가 여러 건 | `NEEDS_CLARIFICATION` 상태에서 조회를 멈춘다. Human Tool (사용자 선택 요청)로 후보를 제시하고 `POC_N3_CONFIRM_TOOL`로 선택한 ID가 제시 목록에 있는지 검사한다. |
+| `Team shirt`처럼 후보가 여러 건 | `NEEDS_CLARIFICATION` 상태에서 조회를 멈춘다. Human Tool (사용자 선택 요청)로 후보를 제시하고 `POC_H3_CONFIRM_TOOL`로 선택한 ID가 제시 목록에 있는지 검사한다. |
 | 조건을 확정한 뒤 조회 결과가 0행 | “조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.”라고 안내한다. 사전 미등록, SQL 오류, `COUNT(*) = 0`과 구분한다. |
 
-[LAB 함수 시험](../native/tests/results/context-contracts-20261126.json)에서는 복수 후보 판정과 제시하지 않은 ID의 거부를 확인했다. 실제 사용자의 응답을 기다렸다가 같은 대화에서 조회를 재개하는 과정은 추가 시험이 필요하다.
+[LAB 함수 시험](../hybrid/tests/results/hybrid-20261221.json)에서는 복수 후보 판정과 제시하지 않은 ID의 거부를 확인했다. 실제 사용자의 응답을 기다렸다가 같은 대화에서 조회를 재개하는 과정은 추가 시험이 필요하다.
 
 ## 3. 표준화 결과를 조회 Tool에 정확히 전달한다
 
-1. **Task (표준화)**에서 `POC_N3_STANDARD_TOOL`이 질문 원문, `bindings`, `question_hints`, 메타정보를 `SET_VARIABLE`로 `poc_standard_context`에 저장한다. `READY`만으로 모든 필수 조건을 찾았다고 판단할 수 없다. 예를 들어 “미국 제외”는 국가 값과 함께 제외 조건도 보존해야 한다.
-2. **Task (조회)**에서 `POC_N3_EXECUTE_TOOL`이 `GET_VARIABLE`로 문맥을 읽는다. 문맥이 없거나 `READY` 상태가 아니거나 문맥 ID·버전·SHA-256이 저장 시점과 다르면 조회를 중단한다. 모델은 `P_ACTION` (처리 방식)만 선택한다. [`POC_N3_CTX.execute_sql`](./NATIVE_SQL.md#02_context_toolssql)은 내부 함수 `native_query`로 원문과 확정값을 담은 `QUERY`를 구성해 `RUN_TOOL`로 SQL Tool을 호출한다.
-3. **Task (검토)**에서 `POC_N3_REVIEW_TOOL`이 원문과 기준값으로 다시 만든 질문을 `native_sql_input.QUERY`와 대조하고, `native_output_json`의 해시와 응답 형식을 검사한다. 해시가 같아도 잘못된 매핑이나 조인까지 검출할 수는 없다.
+`POC_H3_STANDARD_TOOL`과 `POC_H3_REVIEW_TOOL`은 `P_QUESTION`에 고정값 `CURRENT`를 받는다. `POC_H3_CTX.active_request`는 `DBMS_CLOUD_AI.GET_CONVERSATION_ID()`로 현재 대화를 확인한다. `USER_AI_AGENT_TEAM_HISTORY`와 `USER_AI_AGENT_TASK_HISTORY`에서 이 대화와 Team에 속하고 지정한 Agent와 Task가 실행 중인 행을 한 건으로 좁힌다. 같은 `TEAM_EXEC_ID`를 가진 첫 Task의 `INPUT`이 원문이다.
+
+질문이 없거나 동시에 일치하는 실행이 둘 이상이면 오류로 중단한다. 검토할 때에는 표준화 시점에 저장한 `poc_h3_request_exec`와 현재 실행 ID도 대조한다. `CURRENT`는 이 POC의 PL/SQL 함수에서 정한 값이다. Oracle의 Task 지침에서 사용자 입력을 나타내는 `{query}`와 구분한다. [Oracle의 Task와 실행 변수 설명](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html)을 참고한다.
+
+이 방식을 다른 환경에 적용할 때는 실행 중인 함수에서 대화 ID와 해당 이력 행이 보이는지 먼저 확인한다. 대화별로 동시에 한 요청만 처리하고, 이전 대화의 최근 이력을 원문으로 대체하지 않는다.
+
+1. **Task (표준화)**에서 `POC_H3_STANDARD_TOOL`이 질문 원문, `bindings`, `question_hints`, 메타정보를 `SET_VARIABLE`로 `poc_h3_standard_context`에 저장한다. `READY`만으로 모든 필수 조건을 찾았다고 판단할 수 없다. 예를 들어 “미국 제외”는 국가 값과 함께 제외 조건도 보존해야 한다.
+2. **Task (조회)**에서 `POC_H3_EXECUTE_TOOL`이 `GET_VARIABLE`로 문맥을 읽는다. 문맥이 없거나 `READY` 상태가 아니거나 문맥 ID·버전·SHA-256이 저장 시점과 다르면 조회를 중단한다. 모델은 `P_ACTION` (처리 방식)만 선택한다. [`POC_H3_CTX.execute_sql`](./NATIVE_SQL.md#02_context_toolssql)은 내부 함수 `native_query`로 원문과 확정값을 담은 `QUERY`를 구성해 `RUN_TOOL`로 SQL Tool을 호출한다.
+3. **Task (검토)**에서 `POC_H3_REVIEW_TOOL`이 원문과 기준값으로 다시 만든 질문을 `native_sql_input.QUERY`와 대조하고, `native_output_json`의 해시와 응답 형식을 검사한다. 해시가 같아도 잘못된 매핑이나 조인까지 검출할 수는 없다.
 
 **정확성 시험**에서는 `SHOWSQL`로 생성된 SQL의 필터·조인·집계를 살펴보고, `RUNSQL`의 반환 행은 독립 기준 SQL과 비교한다. `SHOWSQL` 원문을 `RUNSQL`이 실제 실행한 SQL로 간주하지 않는다.
 
-[LAB에서 Task가 성공으로 끝났는데도 필수 Tool의 이력이 빠진 사례](./FRAMEWORK_REVIEW_20261218.md)가 있었다. `instruction` (수행 지침)에 Tool 호출을 명시하고, [같은 실행 ID의 Task·Tool 이력](./NATIVE_SQL.md#06_inspectsql)에서 실제 호출과 입력을 확인한다.
+[이전 구성의 LAB에서 Task가 성공으로 끝났는데도 필수 Tool의 이력이 빠진 사례](./FRAMEWORK_REVIEW_20261218.md)가 있었다. `instruction` (수행 지침)에 Tool 호출을 명시하고, [같은 실행 ID의 Task·Tool 이력](./NATIVE_SQL.md#06_inspectsql)에서 실제 호출과 입력을 확인한다.
 
 ### 운영 전 점검할 항목
 
@@ -106,4 +118,19 @@ SELECT id,
  ORDER BY id;
 ```
 
-위 쿼리는 두 질문의 매핑만 비교한다. [다섯 질문 전체의 기존 측정값](../native/tests/results/sql-consistency-20261218.json)에서 조건값은 **5/5**, 지표와 집계까지 포함한 표준화는 **4/5**, 기준 SQL과의 결과 일치는 **5/5**였다. 변경 후에는 세 수치를 각각 비교한다. “미국 제외”, “매출액 평균”, “월별 매출액”처럼 의미가 달라지는 질문도 추가해 조건 방향, 집계 함수, 집계 단위가 실제로 바뀌는지 확인한다.
+위 SQL은 기존 사전의 응답을 확인한다. 다음은 **Hybrid가 SQL Tool에 보낼 지표와 집계**를 확인하는 방법이다. 실행 문맥을 설정하므로 별도 점검 세션에서 실행한다.
+
+```sql
+-- ==========================================================
+-- 4.3 표준화 문맥의 조건과 힌트 확인
+-- POC_H3_CTX.standardize
+-- ==========================================================
+SET LONG 20000
+
+SELECT POC_H3_CTX.standardize(
+         '야구용품을 구매한 미국 여성 고객의 총 구매금액은?'
+       ) AS standard_context
+  FROM dual;
+```
+
+`bindings`에 `United States of America`, `F`, `Baseball`이 있고 `question_hints`에 `revenue`, `SUM`이 있어야 한다. [같은 뜻의 다섯 문장](./EVALUATION.md)은 모두 통과했다. 사전이나 모델 변경 후에는 “미국 제외”, “매출액 평균”, “월별 매출액”처럼 뜻이 달라지는 문장도 추가해 조건 방향과 집계 단위를 확인한다.

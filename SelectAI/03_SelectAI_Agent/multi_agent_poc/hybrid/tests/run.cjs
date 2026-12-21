@@ -1,0 +1,123 @@
+'use strict';
+// 전용 실습 연결을 사용한다. 명령 인자로 임의 SQL이나 자연어를 받지 않는다.
+const db = require('oracledb');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { contracts } = require('./contracts.cjs');
+const { check, negativeChecks } = require('./evidence.cjs');
+const sha = s => createHash('sha256').update(s, 'utf8').digest('hex').toUpperCase();
+const sales = `SELECT SUM(s.amount_sold) revenue_sum FROM sales s
+  JOIN products p ON p.prod_id = s.prod_id
+  JOIN customers c ON c.cust_id = s.cust_id
+  JOIN countries n ON n.country_id = c.country_id
+ WHERE c.cust_gender = 'F' AND n.country_name = 'United States of America'
+   AND p.prod_category = 'Baseball'`;
+const product = 'SELECT prod_id, prod_name, prod_list_price FROM products WHERE prod_id = 129';
+const cases = {
+  sales: ['전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?', sales],
+  variant: ['전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?', sales],
+  purchase: ['야구용품을 구매한 미국 여성 고객의 총 구매금액은?', sales],
+  product: ['상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.', product],
+  repeat: ['미국 여성 고객의 야구용품 매출액 합계를 전체 기간으로 조회해줘.', sales]
+};
+const questions = [
+  '미국 여성 고객의 야구용품 매출액 합계를 알려줘.',
+  '미국 여자 고객의 야구용품 매상 총액은?',
+  'USA 여성 고객의 Baseball 매출 합계는?',
+  cases.purchase[0], '미국 여성 야구용품 총매출'
+];
+async function session(fn) {
+  const { POC_USER: user, POC_PASSWORD: password, POC_CONNECT_STRING: connectString } = process.env;
+  assert.ok(user && password && connectString, 'Set POC_USER, POC_PASSWORD and POC_CONNECT_STRING');
+  const c = await db.getConnection({ user, password, connectString });
+  try {
+    c.callTimeout = 660000;
+    const rows = async (sql, b = {}) => (await c.execute(sql, b)).rows;
+    const scalar = async (sql, b) => Object.values((await rows(sql, b))[0])[0];
+    return await fn(c, rows, scalar);
+  } finally {
+    await c.close();
+  }
+}
+// 새 대화 하나를 한 시험에 연결한다. 기준 SQL을 실행 전후에 별도로 확인한다.
+async function teamRun(id) {
+  const [question, ref] = cases[id];
+  return session(async (c, rows, scalar) => {
+    const reference = await rows(ref);
+    const cid = await scalar(`SELECT DBMS_CLOUD_AI.CREATE_CONVERSATION(
+      attributes=>'{"title":"H3 SELECT AI AGENT regression","conversation_length":30}') FROM dual`);
+    const team = 'POC_H3_CHAIN_TEAM';
+    await c.execute(`BEGIN
+      DBMS_CLOUD_AI.SET_PROFILE('POC_N3_AGENT_PROFILE');
+      DBMS_CLOUD_AI.SET_CONVERSATION_ID(:cid);
+      DBMS_CLOUD_AI_AGENT.SET_TEAM(team_name=>:t,params=>JSON_OBJECT('conversation_id' VALUE :cid));
+    END;`, { cid, t: team });
+    const start = Date.now();
+    const responseRows = await rows('SELECT AI AGENT ' + question);
+    const elapsedMs = Date.now() - start;
+    const teamHistory = await rows(`SELECT team_exec_id,team_name,state,start_date,end_date
+      FROM user_ai_agent_team_history WHERE conversation_id=:cid AND team_name=:t`, { cid, t: team });
+    assert.equal(teamHistory.length, 1, 'Fresh Team execution not confirmed');
+    const key = { n: teamHistory[0].TEAM_EXEC_ID };
+    const history = await rows('SELECT * FROM user_ai_agent_task_history WHERE team_exec_id=:n ORDER BY task_order', key);
+    const toolHistory = await rows('SELECT * FROM user_ai_agent_tool_history WHERE team_exec_id=:n ORDER BY invocation_id', key);
+    const referenceAfter = await rows(ref);
+    const record = { question, reference, referenceAfter, elapsedMs, teamHistory, history, toolHistory, responseRows };
+    return { ...check(record), offlineResponseChecks: negativeChecks(record) };
+  });
+}
+// SHOWSQL로 생성한 SQL을 출력한다. 생성문 실행은 별도 검토 후에만 한다.
+async function show(id, question) {
+  return session(async (c, rows, scalar) => {
+    const call = async (fn, v) => JSON.parse(await scalar('SELECT POC_H3_CTX.' + fn + '(:v) FROM dual', { v }));
+    const ctx = await call('standardize', question);
+    assert.equal(ctx.status, 'READY');
+    const exec = await call('execute_sql', 'SHOWSQL');
+    assert.equal(exec.status, 'NATIVE_SQL_OBSERVED');
+    const r = await call('review_observation', question);
+    assert.equal(r.status, 'OBSERVED_NATIVE_SQL_RESULT');
+    assert.equal(r.action, 'SHOWSQL');
+    assert.equal(r.sql_observation_id, exec.sql_observation_id);
+    assert.equal(r.context_receipt.context_id, ctx.context_id);
+    assert.equal(sha(r.native_output_json), exec.native_result_sha256);
+    const q = r.native_sql_input.QUERY;
+    const guide = JSON.parse(q.slice(q.indexOf('\n') + 1));
+    assert.equal(guide.original_question, question);
+    const expected = {country:'United States of America', gender:'F', category:'Baseball'};
+    assert.deepEqual(Object.fromEntries(ctx.bindings.map(x => [x.field, x.db_value])), expected);
+    assert.deepEqual(Object.fromEntries(guide.canonical_values.map(x => [x.field, x.value])), expected);
+    assert.deepEqual([...new Set(guide.question_hints.map(x => x.target))].sort(), ['SUM', 'revenue']);
+    const sql = JSON.parse(r.native_output_json).result;
+    assert.equal(sql, r.answer_text);
+    assert.match(sql.trim(), /^SELECT\s/i);
+    return { id, question, querySha256: sha(q), sql, sqlSha256: sha(sql) };
+  });
+}
+async function main(args) {
+  db.outFormat = db.OUT_FORMAT_OBJECT;
+  db.fetchAsString = [db.CLOB];
+  const print = x => console.log(JSON.stringify(x));
+  if (args.length === 1 && args[0] === 'contracts') {
+    const results = await session(c => contracts(c));
+    print(results);
+    assert.ok(results.length && results.every(x => x.pass));
+  } else if (args.length === 1 && args[0] === 'show') {
+    const hashes = new Set();
+    for (let i = 0; i < 10; i++) {
+      const result = await show('A' + String(i + 1).padStart(2,'0'), questions[0]);
+      hashes.add(result.sqlSha256);
+      print(result);
+    }
+    for (let i = 1; i < questions.length; i++) print(await show('ABCDE'[i], questions[i]));
+    assert.equal(hashes.size, 1, 'Same question produced different SQL text');
+  } else {
+    assert.ok(args.length && args.every(id => Object.hasOwn(cases, id)),
+      'Usage: node run.cjs contracts | show | sales [variant purchase product repeat]');
+    for (const id of args) print(await teamRun(id));
+  }
+}
+if (require.main === module) main(process.argv.slice(2)).catch(e => {
+  console.error(e.code || e.name, e.code === 'ERR_ASSERTION' ? e.message : 'Check LAB session and execution history');
+  process.exitCode = 1;
+});
+module.exports = { main, questions, cases, show, teamRun };

@@ -1,0 +1,126 @@
+'use strict';
+// SELECT AI AGENT로 실행한 한 건의 Team·Task·Tool 이력과 독립 기준 행을 검사한다.
+// 이 두 기준 질의 외의 업무 질문은 별도의 기대 조건과 기준 SQL을 정의한다.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const sha = s => createHash('sha256').update(s, 'utf8').digest('hex').toUpperCase();
+const parse = s => typeof s === 'string' ? JSON.parse(s) : s;
+const steps = [
+  ['STANDARD', 'STANDARD'], ['QUERY', 'EXECUTE'], ['REVIEW', 'REVIEW']
+];
+function check(out) {
+  assert.ok(!out.error, 'Client execution failed');
+  assert.equal(out.teamHistory?.length, 1, 'Expected one new Team run in this conversation');
+  const team = out.teamHistory[0];
+  assert.equal(team.TEAM_NAME, 'POC_H3_CHAIN_TEAM');
+  assert.ok(team.TEAM_EXEC_ID && team.STATE === 'SUCCEEDED' && team.START_DATE && team.END_DATE);
+  assert.equal(out.history.length, 3, 'Three completed tasks required');
+  const calls = steps.map(([role, tool], order) => {
+    const task = out.history[order];
+    const agent = 'POC_H3_' + role;
+    assert.equal(task.TEAM_EXEC_ID, team.TEAM_EXEC_ID);
+    assert.equal(task.AGENT_NAME, agent);
+    assert.equal(task.TASK_NAME, agent + '_TASK');
+    assert.equal(task.TASK_ORDER, order);
+    assert.ok(task.STATE === 'SUCCEEDED' && task.START_DATE && task.END_DATE, agent);
+    const rows = out.toolHistory.filter(t => t.TOOL_NAME === 'POC_H3_' + tool + '_TOOL');
+    assert.equal(rows.length, 1, 'Expected one call to '+tool);
+    const row = rows[0];
+    assert.equal(row.TEAM_EXEC_ID, team.TEAM_EXEC_ID);
+    assert.equal(row.TASK_ORDER, order);
+    assert.equal(row.AGENT_NAME, agent);
+    assert.equal(row.TASK_NAME, task.TASK_NAME);
+    assert.ok(row.START_DATE && row.END_DATE);
+    const input = parse(row.INPUT);
+    if (order === 1) assert.equal(input.P_ACTION, 'RUNSQL');
+    else {
+      assert.equal(input.P_QUESTION, 'CURRENT', 'Tool must use current request');
+      assert.equal(task.INPUT, out.question, 'Task input differs from original');
+    }
+    const result = parse(row.TOOL_OUTPUT || row.OUTPUT);
+    assert.equal(result.status, 'success');
+    return { id: row.INVOCATION_ID, value: parse(result.result) };
+  });
+  assert.ok(calls[0].id < calls[1].id && calls[1].id < calls[2].id);
+  const [standard, exec, review] = calls.map(x => x.value);
+  assert.equal(standard.status, 'READY');
+  assert.equal(standard.needs_human, false);
+  assert.match(standard.context_sha256, /^[A-F0-9]{64}$/);
+  assert.equal(exec.status, 'NATIVE_SQL_OBSERVED');
+  assert.equal(exec.context_id, standard.context_id);
+  assert.equal(exec.revision, standard.revision);
+  assert.equal(review.status, 'OBSERVED_NATIVE_SQL_RESULT');
+  assert.equal(review.result_kind, 'ROWS');
+  assert.deepEqual(review.context_receipt, standard, 'Saved context receipt changed');
+  assert.ok(exec.sql_observation_id && exec.sql_observation_id === review.sql_observation_id);
+  assert.equal(exec.native_result_sha256, sha(review.native_output_json));
+  assert.equal(review.native_result_sha256, exec.native_result_sha256);
+  const q = review.native_sql_input;
+  const isProduct = out.reference[0].PROD_ID !== undefined;
+  const expectedTool = isProduct ? 'POC_H3_PRODUCT_SQL' : 'POC_H3_SALES_SQL';
+  assert.ok([q.TOOL_NAME, exec.native_sql_tool, review.sql_tool].every(n => n === expectedTool));
+  assert.ok([q.ACTION, exec.action, review.action].every(v => v === 'RUNSQL'));
+  const guide = JSON.parse(q.QUERY.slice(q.QUERY.indexOf('\n') + 1));
+  assert.equal(guide.original_question, out.question);
+  assert.ok(q.QUERY.includes('Original request: ' + out.question + '\n'));
+  const values = Object.fromEntries(guide.canonical_values.map(x => [x.field, x.value]));
+  const targets = [...new Set(guide.question_hints.map(x => x.target))];
+  if (isProduct) assert.ok(guide.original_question.includes(String(out.reference[0].PROD_ID)));
+  else {
+    assert.deepEqual(values, { country: 'United States of America', gender: 'F', category: 'Baseball' });
+    assert.ok(targets.includes('revenue') && targets.includes('SUM'));
+  }
+  const native = parse(review.native_output_json);
+  assert.equal(native.status, 'success');
+  const rows = parse(native.result);
+  assert.deepEqual(out.referenceAfter, out.reference);
+  assert.equal(rows.length, 1);
+  assert.equal(out.reference.length, 1);
+  assert.deepEqual(Object.values(rows[0]), Object.values(out.reference[0]), 'Returned row differs');
+  // 숫자 포함 여부로 통과시키지 않는다. PL/SQL 표시 문자열과 사용자 응답도 각각 확인한다.
+  const expected = Object.values(out.reference[0]).join(' ');
+  assert.equal(review.answer_text, expected, 'PL/SQL display differs');
+  assert.equal(out.responseRows.length, 1);
+  assert.equal(out.responseRows[0].RESPONSE.trim(), expected, 'Final answer differs');
+  return { question: out.question, elapsedMs: out.elapsedMs, taskCount: out.history.length,
+    tools: out.toolHistory.map(t => t.TOOL_NAME), sqlTool: q.TOOL_NAME, action: q.ACTION,
+    conditionValues: values, hintTargets: targets, querySha256: sha(q.QUERY),
+    rawResultSha256: exec.native_result_sha256, reference: out.reference, observedRows: rows,
+    display: review.answer_text, answer: out.responseRows[0].RESPONSE.trim(), pass: true };
+}
+// 성공한 실행을 복사한 다음 한 군데씩 바꾼다. DB 호출이나 저장된 이력 변경은 없다.
+function negativeChecks(record) {
+  assert.ok(check(record).pass);
+  const results = [];
+  function reject(name, mutate) {
+    const r = structuredClone(record);
+    mutate(r);
+    assert.throws(() => check(r), { name: 'AssertionError' }, name);
+    results.push({name, rejected:true});
+  }
+  function alterReview(r, modify) {
+    const tool = r.toolHistory.find(t => t.TOOL_NAME === 'POC_H3_REVIEW_TOOL');
+    const field = tool.TOOL_OUTPUT ? 'TOOL_OUTPUT' : 'OUTPUT';
+    const data = parse(tool[field]);
+    const obs = parse(data.result);
+    modify(obs);
+    data.result = JSON.stringify(obs);
+    tool[field] = JSON.stringify(data);
+  }
+  reject('추가 통화 단위', r => {r.responseRows[0].RESPONSE += '원';});
+  reject('근거 없는 금액', r => {r.responseRows[0].RESPONSE = '잘못된 금액';});
+  reject('검토 Tool 누락', r => {r.toolHistory = r.toolHistory.filter(x => x.TOOL_NAME !== 'POC_H3_REVIEW_TOOL');});
+  reject('새 Team 실행 이력 없음', r => {r.teamHistory = [];});
+  reject('다른 실행의 Tool', r => {r.toolHistory.find(t => t.TOOL_NAME === 'POC_H3_EXECUTE_TOOL').TEAM_EXEC_ID = 'prior';});
+  reject('Task의 원문 변경', r => {r.history[0].INPUT += '변경';});
+  reject('SQL Tool의 자연어 요청 변경', r => alterReview(r, o => {
+    o.native_sql_input.QUERY = o.native_sql_input.QUERY.replace('Original request: ', 'Original request: altered ');
+  }));
+  reject('원시 결과 변경', r => alterReview(r, o => {o.native_output_json += ' ';}));
+  reject('표시할 금액 반올림', r => alterReview(r, o => {
+    o.answer_text = o.answer_text.replace(/d+.d+$/, amount => String(Math.round(Number(amount))));
+    if (o.answer_text === r.responseRows[0].RESPONSE.trim()) o.answer_text += '.00';
+  }));
+  return results;
+}
+module.exports = { check, negativeChecks };

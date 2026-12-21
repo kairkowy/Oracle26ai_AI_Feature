@@ -1,69 +1,63 @@
-# Oracle Select AI Agent SQL 설계 예시
+# Oracle Select AI Agent 실행 스크립트
 
-[POC 소개](../README.md) · [파일별 설명](./PROGRAMS.md) · [실행 가이드](./RUNBOOK.md) · [평가 결과](./EVALUATION.md)
+[POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [설치 소스](../hybrid/)
 
-표준화, 조회, 검토를 각각 하나의 Task로 등록하는 예시다. `POC_N3_QUERY_TASK`가 `READY`를 받아 `POC_N3_EXECUTE_TOOL`을 호출하면 `POC_N3_CTX.execute_sql`이 문맥을 검증한 뒤 조회한다.
+기존 LAB에서는 [현재 세션에서 Team 선택](#04_set_sessionsql)부터 시작한다. 신규 설치 시 Profile이 없다면 3절을 먼저 확인한다. 아래 SQL은 저장소의 각 파일과 같다.
 
-> **이 설계 예시는 아직 DB에서 시험하지 않았다.** 기존 LAB을 재현하려면 [검증 당시 SQL 9개](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/NATIVE_SQL.md)와 [당시 실행 절차](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/13c6dfb40c05715b3e7945304d7e52182c658ab2/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/RUNBOOK.md)를 함께 사용한다. 두 구성의 객체 이름이 같으므로 기존 LAB에 이 예시를 덮어쓰거나 서로 다른 버전의 파일을 섞지 않는다.
-
-| 순서 | 파일 | 용도 |
-|---:|---|---|
-| 1 | [install.sql](#installsql) | 최초 설치 순서 |
-| 2 | [00_precheck.sql](#00_prechecksql) | 준비 상태 확인 |
-| 3 | [01_profiles.sql](#01_profilessql) | Agent 및 SQL 프로파일 |
-| 4 | [02_context_tools.sql](#02_context_toolssql) | 표준화와 문맥 전달 및 결과 검토 |
-| 5 | [03_agents.sql](#03_agentssql) | Tool, Agent, Task 및 비교·진단용 Team 생성 |
-| 6 | [07_sequential_diagnostic.sql](#07_sequential_diagnosticsql) | 순차 Team 구성 |
-| 7 | [04_set_session.sql](#04_set_sessionsql) | 세션 설정 |
-| 8 | [05_examples.sql](#05_examplessql) | 예제 질문 |
-| 9 | [06_inspect.sql](#06_inspectsql) | 실행 이력과 독립 기준 SQL |
-
-파일명을 선택하면 해당 단계로 이동한다. 각 단계의 SQL 코드 블록 하나가 파일 하나에 해당한다.
+| 순서 | 파일 | SQL 보기 | 역할 |
+|---:|---|---|---|
+| 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
+| 2 | [00_precheck.sql](../hybrid/00_precheck.sql) | [기존 데이터와 선행 객체 점검](./NATIVE_SQL.md#00_prechecksql) | SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다. |
+| 3 | [01_profiles.sql](../hybrid/01_profiles.sql) | [Profile (모델과 조회 범위) 준비](./NATIVE_SQL.md#01_profilessql) | 선택 단계다. 세 Profile이 모두 없는 별도 환경에서 기존 POC_AI_PROFILE과 모델 연결을 확인한 뒤 설치 전에 실행한다. |
+| 4 | [02_context_tools.sql](../hybrid/02_context_tools.sql) | [표준화, SQL Tool 호출 및 결과 검토 구현](./NATIVE_SQL.md#02_context_toolssql) | POC_H3_CTX의 패키지 명세와 본문, Function Tool에 연결할 PL/SQL 함수 네 개를 생성한다. |
+| 5 | [03_agents.sql](../hybrid/03_agents.sql) | [Tool, Agent, Task 등록](./NATIVE_SQL.md#03_agentssql) | Function Tool 네 개와 SQL Tool 두 개를 등록한다. Agent 세 개가 각각 한 Task를 맡는다. |
+| 6 | [07_sequential_diagnostic.sql](../hybrid/07_sequential_diagnostic.sql) | [Team (순차 실행 단위) 등록](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 표준화 → 조회 → 검토 순서로 세 Task를 연결한다. |
+| 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
+| 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
+| 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
 
 <a name="installsql"></a>
 
-## 1. 최초 설치 순서
+## 1. 신규 환경에 설치하기
 
-기존 데이터와 표준화 사전을 재사용한다. 설치를 마치면 기본 Team과 비교·진단용 Team 두 개를 비활성화한다.
+선행 조건을 검사하고 PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다.
 
 ```sql
 -- ==========================================================
--- 1. 최초 설치 순서
--- install.sql
+-- 1. Hybrid Team 최초 설치. 기존 SH, 사전, Profile을 재사용한다.
+-- 이미 설치한 환경에서는 04_set_session.sql만 실행한다.
 -- ==========================================================
-
--- 이 문서의 코드 블록 9개를 목차의 파일명에 맞춰 별도 native 폴더에 저장한다.
--- SQL*Plus에서 해당 폴더의 install.sql을 실행한다. POC 루트의 동명 파일은 이전 Gate용이다.
--- 원천/표준화 데이터 재적재, 이전 POC 객체 변경, DML 업무 구현은 포함하지 않는다.
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 SET SQLBLANKLINES ON
 @@00_precheck.sql
-@@01_profiles.sql
 @@02_context_tools.sql
-@@03_agents.sql
-@@07_sequential_diagnostic.sql
 
--- 미검토 환경에서 자동 실행하지 않도록 설치 후 비활성화한다.
+DECLARE
+  n NUMBER;
 BEGIN
-  DBMS_CLOUD_AI_AGENT.DISABLE_TEAM(
-    team_name => 'POC_N3_CHAIN_TEAM'
-  );
-  DBMS_CLOUD_AI_AGENT.DISABLE_TEAM(
-    team_name => 'POC_N3_TEAM'
-  );
-  DBMS_CLOUD_AI_AGENT.DISABLE_TEAM(
-    team_name => 'POC_N3_SQL_TEAM'
-  );
+  SELECT COUNT(*) INTO n
+    FROM user_objects
+   WHERE object_name IN ('POC_H3_CTX','POC_H3_STANDARD_FN','POC_H3_CONFIRM_FN',
+                         'POC_H3_EXEC_FN','POC_H3_REVIEW_FN')
+     AND status = 'VALID'
+     AND object_type IN ('PACKAGE','PACKAGE BODY','FUNCTION');
+  IF n <> 6 THEN
+    RAISE_APPLICATION_ERROR(-20502, 'Verify USER_ERRORS before registering tools.');
+  END IF;
 END;
 /
+
+@@03_agents.sql
+@@07_sequential_diagnostic.sql
+@@04_set_session.sql
 ```
 
 <a name="00_prechecksql"></a>
 
-## 2. 선행 객체와 실행 환경 확인
+## 2. 기존 데이터와 선행 객체 점검
 
-테이블과 함수, 기존 AI Profile, 실행 상태 변수 API와 해시 계산을 확인한다.
+SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다.
 
 ```sql
 -- ==========================================================
@@ -105,20 +99,31 @@ BEGIN
     need(r.name);
   END LOOP;
 
-  SELECT COUNT(*)
-    INTO n
+  -- H3 전용 객체만 신규 생성한다. 기존 N3 또는 같은 이름의 객체를 덮어쓰지 않는다.
+  SELECT COUNT(*) INTO n FROM (
+    SELECT object_name FROM user_objects WHERE SUBSTR(object_name,1,7) = 'POC_H3_'
+    UNION ALL SELECT agent_name FROM user_ai_agents WHERE SUBSTR(agent_name,1,7) = 'POC_H3_'
+    UNION ALL SELECT tool_name FROM user_ai_agent_tools WHERE SUBSTR(tool_name,1,7) = 'POC_H3_'
+    UNION ALL SELECT task_name FROM user_ai_agent_tasks WHERE SUBSTR(task_name,1,7) = 'POC_H3_'
+    UNION ALL SELECT agent_team_name FROM user_ai_agent_teams WHERE SUBSTR(agent_team_name,1,7) = 'POC_H3_'
+  );
+  IF n > 0 THEN
+    RAISE_APPLICATION_ERROR(-20501, 'H3 objects already exist. Check status and use 04_set_session.sql.');
+  END IF;
+  SELECT COUNT(DISTINCT profile_name) INTO n
     FROM user_cloud_ai_profile_attributes
-   WHERE profile_name = 'POC_AI_PROFILE';
-  IF n = 0 THEN
-    RAISE_APPLICATION_ERROR(-20501, 'Missing POC_AI_PROFILE');
+   WHERE profile_name IN ('POC_N3_AGENT_PROFILE','POC_N3_PRODUCT_PROFILE','POC_N3_SALES_PROFILE')
+     AND attribute_name = 'model';
+  IF n <> 3 THEN
+    RAISE_APPLICATION_ERROR(-20501, 'Check the three shared profiles and 01_profiles.sql.');
   END IF;
 
   SELECT COUNT(DISTINCT procedure_name)
     INTO n
     FROM all_procedures
    WHERE object_name = 'DBMS_CLOUD_AI_AGENT'
-     AND procedure_name IN ('GET_VARIABLE', 'SET_VARIABLE');
-  IF n <> 2 THEN
+     AND procedure_name IN ('GET_VARIABLE', 'SET_VARIABLE', 'RUN_TOOL');
+  IF n <> 3 THEN
     RAISE_APPLICATION_ERROR(-20501, 'Agent runtime variable APIs unavailable in this installation');
   END IF;
   -- 확인값은 추가 DBMS_CRYPTO 권한 없이 SQL STANDARD_HASH와 명시적 UTF-8 변환을 사용한다.
@@ -134,11 +139,16 @@ END;
 
 <a name="01_profilessql"></a>
 
-## 3. SQL Tool 및 Agent용 Profile 생성
+## 3. Profile (모델과 조회 범위) 준비
 
-기존 `POC_AI_PROFILE` 설정을 읽어 SQL Tool용 Profile 두 개와 Agent용 Profile 두 개를 생성한다.
+선택 단계다. 세 Profile이 모두 없는 별도 환경에서 기존 POC_AI_PROFILE과 모델 연결을 확인한 뒤 설치 전에 실행한다.
 
 ```sql
+-- 선택 사항. 기존 프로파일이 없는 별도 실습 환경에서만 먼저 실행한다.
+-- 기존 POC_AI_PROFILE 연결 정보와 아래 Agent의 엔드포인트를 확인한다.
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+SET DEFINE OFF
+SET SQLBLANKLINES ON
 -- ==========================================================
 -- 3. Profile (SQL Tool 및 Agent의 모델 설정) 생성
 -- 01_profiles.sql
@@ -148,11 +158,17 @@ END;
 -- 기존 POC_AI_PROFILE은 변경하지 않는다. 최초 설치용이며 프로파일을 덮어쓰지 않는다.
 -- provider_endpoint와 모델은 실행 환경에 맞게 확인한다.
 DECLARE
+  n NUMBER;
   a JSON_OBJECT_T := JSON_OBJECT_T();
   v CLOB;
   items JSON_ARRAY_T;
   o JSON_OBJECT_T;
 BEGIN
+  SELECT COUNT(*) INTO n FROM user_cloud_ai_profile_attributes
+   WHERE profile_name IN ('POC_N3_AGENT_PROFILE','POC_N3_PRODUCT_PROFILE','POC_N3_SALES_PROFILE');
+  IF n > 0 THEN
+    RAISE_APPLICATION_ERROR(-20503, 'One or more shared profiles already exist.');
+  END IF;
   FOR r IN (
     SELECT attribute_name, attribute_value
       FROM user_cloud_ai_profile_attributes
@@ -237,37 +253,21 @@ BEGIN
     }
     !'
   );
-
-  -- Supervisor Agent의 프로파일을 다른 Agent와 분리하고 같은 Granite 모델을 사용한다.
-
-  DBMS_CLOUD_AI.CREATE_PROFILE(
-    profile_name => 'POC_N3_SUP_PROFILE',
-    attributes   => q'!
-    {
-      "provider_endpoint": "http://service-ollama/v1",
-      "model": "granite4.1:8b",
-      "conversation": false,
-      "conversation_length": 30,
-      "temperature": 0,
-      "max_tokens": 2048
-    }
-    !'
-  );
 END;
 /
 ```
 
 <a name="02_context_toolssql"></a>
 
-## 4. 문맥 관리와 결과 검토를 위한 Package 정의
+## 4. 표준화, SQL Tool 호출 및 결과 검토 구현
 
-`POC_N3_CTX` 명세와 본문을 만든 뒤 `CREATE_TOOL`에 연결할 PL/SQL 함수 네 개를 정의한다.
+POC_H3_CTX의 패키지 명세와 본문, Function Tool에 연결할 PL/SQL 함수 네 개를 생성한다.
 
 ```sql
 -- ==========================================================
 -- 4.1 Package (문맥 관리와 결과 검토) 정의
 -- 02_context_tools.sql
--- POC_N3_CTX
+-- POC_H3_CTX
 -- ==========================================================
 
 -- 사용자 정의 기능: 사전/메타 조회, 문맥/결과 전달, 후보 검사, Oracle 기본 SQL Tool 호출 어댑터.
@@ -275,7 +275,8 @@ END;
 -- 전달 검증은 실제 Tool 이력과 상태에 보존한 RUN_TOOL 입력/원시 출력을 연결한다.
 -- 별도의 요청/워크플로 상태 테이블을 만들지 않는다.
 
-CREATE OR REPLACE PACKAGE POC_N3_CTX AUTHID CURRENT_USER AS
+CREATE OR REPLACE PACKAGE POC_H3_CTX AUTHID CURRENT_USER AS
+  FUNCTION active_request(p_role VARCHAR2, p_marker VARCHAR2) RETURN CLOB;
   FUNCTION standardize(p_question VARCHAR2) RETURN CLOB;
   FUNCTION review_context(p_question VARCHAR2) RETURN CLOB;
   FUNCTION review_observation(p_question VARCHAR2) RETURN CLOB;
@@ -287,10 +288,10 @@ END;
 
 -- ==========================================================
 -- 4.2 Package Body (문맥 저장과 SQL Tool 호출 및 결과 검토)
--- POC_N3_CTX
+-- POC_H3_CTX
 -- ==========================================================
 
-CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
+CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
   -- 실패를 빈 업무 결과로 표현하지 않는다. Agent는 이 코드에서 멈춰야 한다.
   FUNCTION problem(p_code VARCHAR2) RETURN CLOB IS
     o JSON_OBJECT_T := JSON_OBJECT_T();
@@ -363,18 +364,18 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     v := o.to_clob();
     DBMS_CLOUD_AI_AGENT.SET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_standard_context',
+      name      => 'poc_h3_standard_context',
       value     => v
     );
     -- 조회 Tool에서 대조할 문맥 ID와 버전, SHA-256을 보관한다.
     DBMS_CLOUD_AI_AGENT.SET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_n3_context_written',
+      name      => 'poc_h3_context_written',
       value     => control_receipt(v)
     );
     DBMS_CLOUD_AI_AGENT.SET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_n3_sql_observation',
+      name      => 'poc_h3_sql_observation',
       value     => NULL
     );
   END;
@@ -423,6 +424,48 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     RETURN v IS NOT NULL AND p_receipt IS NOT NULL AND NVL(DBMS_LOB.COMPARE(v, p_receipt), -1) = 0;
   END;
 
+  -- 이 SH 판매 분석에서만 구매금액을 매출액으로 해석한다.
+  -- 사전 테이블은 읽기 전용이다. 기존 인식 결과와 원문을 보존하고 누락된 항목만 추가한다.
+  FUNCTION business_hints(q VARCHAR2) RETURN JSON_ARRAY_T IS
+    hints JSON_ARRAY_T := JSON_ARRAY_T.parse(POC_STANDARD.question_hints(q));
+    h JSON_OBJECT_T;
+    has_amount BOOLEAN := FALSE;
+    has_aggregate BOOLEAN := FALSE;
+    phrase VARCHAR2(400);
+    PROCEDURE add_term(p_label VARCHAR2, p_kind VARCHAR2, p_source VARCHAR2) IS
+      extra JSON_OBJECT_T := JSON_OBJECT_T();
+      target POC_QUESTION_TERM.target_key%TYPE;
+      note POC_QUESTION_TERM.description%TYPE;
+    BEGIN
+      SELECT target_key, description
+        INTO target, note
+        FROM POC_QUESTION_TERM
+       WHERE term_kind = p_kind AND term_text = p_label;
+      extra.put('term', p_source);
+      extra.put('kind', p_kind);
+      extra.put('target', target);
+      extra.put('meaning', note);
+      hints.append(extra);
+    END;
+  BEGIN
+    phrase := REGEXP_SUBSTR(q, '구매[[:space:]]*금액');
+    IF phrase IS NULL THEN
+      RETURN hints;
+    END IF;
+    FOR i IN 0 .. hints.get_size() - 1 LOOP
+      h := TREAT(hints.get(i) AS JSON_OBJECT_T);
+      IF h.get_string('target') = 'revenue' THEN has_amount := TRUE; END IF;
+      IF h.get_string('kind') = 'AGGREGATE' THEN has_aggregate := TRUE; END IF;
+    END LOOP;
+    IF NOT has_amount THEN
+      add_term('매출액', 'FIELD', phrase);
+    END IF;
+    IF NOT has_aggregate AND REGEXP_LIKE(q, '총[[:space:]]*구매[[:space:]]*금액') THEN
+      add_term('합계', 'AGGREGATE', '총');
+    END IF;
+    RETURN hints;
+  END;
+
   -- 기존 사전과 상품 해소 함수를 읽는다. 모델 번역으로 실제 DB 값을 대체하지 않는다.
   FUNCTION standardize(p_question VARCHAR2) RETURN CLOB IS
     o JSON_OBJECT_T := JSON_OBJECT_T();
@@ -438,12 +481,12 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     END IF;
     previous := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_standard_context'
+      name      => 'poc_h3_standard_context'
     );
     IF previous IS NOT NULL THEN
       old := JSON_OBJECT_T.parse(previous);
       IF old.get_string('original_question') = p_question THEN
-        IF NOT same_receipt('poc_n3_context_written', control_receipt(previous)) THEN
+        IF NOT same_receipt('poc_h3_context_written', control_receipt(previous)) THEN
           RETURN problem('CONTEXT_WRITE_STAMP_MISMATCH');
         END IF;
         RETURN previous;
@@ -457,9 +500,9 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     o.put('status', 'READY');
     o.put('needs_human', FALSE);
     o.put('bindings', scan.get_array('bindings'));
-    o.put('question_hints', JSON_ELEMENT_T.parse(POC_STANDARD.question_hints(p_question)));
+    o.put('question_hints', business_hints(p_question));
     o.put('metadata', JSON_ELEMENT_T.parse(metadata()));
-    o.put('currency_note', 'SH has no currency column. USD is a POC assumption; no conversion.');
+    o.put('currency_note', 'SH has no currency column. Do not infer a currency or convert values.');
     IF scan.has('product_term') THEN
       prod := JSON_OBJECT_T.parse(POC_PRODUCT_RESOLVE(scan.get_string('product_term')));
       o.put('product_resolution', prod);
@@ -483,7 +526,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
   BEGIN
     v := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_standard_context'
+      name      => 'poc_h3_standard_context'
     );
     IF v IS NULL THEN
       RETURN problem('STANDARD_CONTEXT_MISSING');
@@ -497,7 +540,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     IF NVL(o.get_string('status'), '?') <> 'READY' THEN
       RETURN problem('CLARIFICATION_REQUIRED');
     END IF;
-    IF NOT same_receipt('poc_n3_context_written', control_receipt(v)) THEN
+    IF NOT same_receipt('poc_h3_context_written', control_receipt(v)) THEN
       RETURN problem('CONTEXT_WRITE_STAMP_MISMATCH');
     END IF;
     RETURN v;
@@ -564,14 +607,14 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     FOR i IN 0..a.get_size()-1 LOOP
       x := TREAT(a.get(i) AS JSON_OBJECT_T);
       IF LOWER(x.get_string('target')) IN ('sales', 'revenue', 'quantity', 'year', 'month', 'sale_date') THEN
-        RETURN 'POC_N3_SALES_SQL';
+        RETURN 'POC_H3_SALES_SQL';
       END IF;
     END LOOP;
     a := o.get_array('bindings');
     FOR i IN 0..a.get_size()-1 LOOP
       x := TREAT(a.get(i) AS JSON_OBJECT_T);
       IF x.get_string('field') IN ('country', 'gender') THEN
-        RETURN 'POC_N3_SALES_SQL';
+        RETURN 'POC_H3_SALES_SQL';
       END IF;
     END LOOP;
     IF REGEXP_LIKE(
@@ -579,9 +622,20 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
       '매출|매상|판매|구매|고객|수량|sales|revenue|customer|purchase|quantity|sold',
       'i'
     ) THEN
-      RETURN 'POC_N3_SALES_SQL';
+      RETURN 'POC_H3_SALES_SQL';
     END IF;
-    RETURN 'POC_N3_PRODUCT_SQL';
+    RETURN 'POC_H3_PRODUCT_SQL';
+  END;
+
+  -- 전 기간이라는 표현이 있고 별도 기간 제한이나 제외 조건이 없는 경우에만 보완한다.
+  FUNCTION period_hint(q VARCHAR2) RETURN VARCHAR2 IS
+  BEGIN
+    IF REGEXP_LIKE(q, '전체[[:space:]]*(판매[[:space:]]*)?기간')
+       AND NOT REGEXP_LIKE(q, '[[:digit:]]|제외|말고|빼고|아니|아닌|대신|비교|최근|이번|작년|올해|지난|전년|부터|까지|이전|이후|분기|월별|일별|연도|년도|매년|매월|년간|월간|마지막|첫[[:space:]]*해|상반기|하반기|except|exclude|last |since |between |before |after ', 'i')
+    THEN
+      RETURN 'Use all available dates for the explicit full period request. ';
+    END IF;
+    RETURN NULL;
   END;
 
   FUNCTION native_query(o JSON_OBJECT_T, proof JSON_OBJECT_T) RETURN CLOB IS
@@ -591,6 +645,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     g.remove('revision');
     g.remove('full_context_sha256');
     RETURN TO_CLOB(
+      period_hint(o.get_string('original_question')) ||
       'Answer this natural-language request using the exact canonical database values ' ||
       'below. Do not translate canonical values, add product IDs, or invent optional ' ||
       'date filters. Original request: '
@@ -729,7 +784,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     END IF;
     v := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_standard_context'
+      name      => 'poc_h3_standard_context'
     );
     IF v IS NULL THEN
       RETURN problem('STANDARD_CONTEXT_MISSING');
@@ -747,7 +802,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     IF proof.get_string('status') = 'ERROR' THEN
       RETURN receipt;
     END IF;
-    IF NOT same_receipt('poc_n3_context_written', receipt) THEN
+    IF NOT same_receipt('poc_h3_context_written', receipt) THEN
       RETURN problem('CONTEXT_WRITE_STAMP_MISMATCH');
     END IF;
     IF act = 'RUNSQL' AND forbids_run(o.get_string('original_question')) THEN
@@ -755,7 +810,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     END IF;
     previous := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_n3_sql_observation'
+      name      => 'poc_h3_sql_observation'
     );
     IF previous IS NOT NULL THEN
       m := JSON_OBJECT_T.parse(previous);
@@ -801,13 +856,46 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     -- 실패도 같은 실행 안에 남겨서 같은 오류를 정상 결과로 재사용하거나 SQL을 반복하지 않게 한다.
     DBMS_CLOUD_AI_AGENT.SET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_n3_sql_observation',
+      name      => 'poc_h3_sql_observation',
       value     => m.to_clob()
     );
     IF result_kind(native_output, act) = 'ERROR' THEN
       RETURN problem('NATIVE_SQL_TOOL_ERROR');
     END IF;
     RETURN sql_receipt(m.to_clob());
+  END;
+
+  -- 조회된 값을 그대로 표시한다. 단일 숫자에 추정 통화를 붙이지 않는다.
+  -- 여러 행은 열 이름과 행 경계를 유지하기 위해 JSON으로 제공한다.
+  FUNCTION display_rows(payload CLOB) RETURN CLOB IS
+    rows_found JSON_ARRAY_T := JSON_ARRAY_T.parse(payload);
+    item JSON_OBJECT_T;
+    names JSON_KEY_LIST;
+    elem JSON_ELEMENT_T;
+    answer CLOB;
+  BEGIN
+    IF rows_found.get_size() <> 1 THEN
+      RETURN payload;
+    END IF;
+    item := TREAT(rows_found.get(0) AS JSON_OBJECT_T);
+    names := item.get_keys();
+    IF names.COUNT = 0 THEN
+      RETURN payload;
+    END IF;
+    FOR i IN 1 .. names.COUNT LOOP
+      elem := item.get(names(i));
+      IF i > 1 THEN
+        answer := answer || ' ';
+      END IF;
+      IF elem.is_string() THEN
+        answer := answer || item.get_string(names(i));
+      ELSIF elem.is_null() THEN
+        answer := answer || 'NULL';
+      ELSE
+        answer := answer || elem.to_string();
+      END IF;
+    END LOOP;
+    RETURN answer;
   END;
 
   -- 검토는 해당 실행의 관찰값만 사용한다. 다른 실행의 이력이나 모델의 문장으로 대체하지 않는다.
@@ -830,7 +918,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     END IF;
     saved := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_n3_sql_observation'
+      name      => 'poc_h3_sql_observation'
     );
     IF saved IS NULL THEN
       RETURN problem('SQL_OBSERVATION_MISSING');
@@ -850,7 +938,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     r.put('review_version', 1);
     r.put('status', 'OBSERVED_NATIVE_SQL_RESULT');
     r.put('result_kind', kind);
-    r.put('standard_context_json', DBMS_LOB.SUBSTR(v, 32767, 1));
+    r.put('context_receipt', proof);
     r.put('sql_tool', stored.get_string('native_sql_tool'));
     r.put('action', stored.get_string('action'));
     r.put('sql_observation_id', stored.get_string('sql_observation_id'));
@@ -858,15 +946,12 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     r.put('native_output_json', stored.get_string('native_output_json'));
     r.put('native_result_sha256', stored.get_string('native_result_sha256'));
     IF kind = 'ROWS' THEN
-      r.put('actual_result', JSON_ARRAY_T.parse(obs.get_clob('result')));
+      r.put('answer_text', display_rows(obs.get_clob('result')));
     ELSIF kind = 'NO_ROWS' THEN
-      r.put('actual_result', JSON_ARRAY_T());
-      r.put('guidance', '조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.');
+      r.put('answer_text', '조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.');
     ELSE
-      r.put('actual_result_text', obs.get_string('result'));
+      r.put('answer_text', obs.get_string('result'));
     END IF;
-    r.put('review_scope',
-        'Verified native SQL tool input and raw output. Executed SQL text was not inspected.');
     RETURN r.to_clob();
   END;
 
@@ -887,7 +972,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
   BEGIN
     v := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(
       namespace => 'state_variables',
-      name      => 'poc_standard_context'
+      name      => 'poc_h3_standard_context'
     );
     IF v IS NULL THEN
       RETURN problem('STANDARD_CONTEXT_MISSING');
@@ -897,7 +982,7 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
        OR NOT o.has('product_resolution') THEN
       RETURN problem('NOT_WAITING_FOR_PRODUCT');
     END IF;
-    IF NOT same_receipt('poc_n3_context_written', control_receipt(v)) THEN
+    IF NOT same_receipt('poc_h3_context_written', control_receipt(v)) THEN
       RETURN problem('CONTEXT_WRITE_STAMP_MISMATCH');
     END IF;
     IF p_product_id IS NULL OR NOT REGEXP_LIKE(p_product_id, '^[0-9]+$') THEN
@@ -941,6 +1026,58 @@ CREATE OR REPLACE PACKAGE BODY POC_N3_CTX AS
     save_context(o);
     RETURN o.to_clob();
   END;
+
+  -- LLM에는 CURRENT만 전달하게 한다. 질문 원문은 Oracle의 현재 대화와 실행에서 읽는다.
+  -- 프로세스 전체의 최신 행을 사용하지 않는다. 실행이 없거나 둘 이상이면 조회를 중단한다.
+  FUNCTION active_request(p_role VARCHAR2, p_marker VARCHAR2) RETURN CLOB IS
+    cid      VARCHAR2(4000) := DBMS_CLOUD_AI.GET_CONVERSATION_ID();
+    exec_id  VARCHAR2(4000);
+    saved_id VARCHAR2(4000);
+    original_text CLOB;
+    q VARCHAR2(32767);
+  BEGIN
+    IF p_marker IS NULL OR p_marker <> 'CURRENT' OR p_role IS NULL
+       OR p_role NOT IN ('STANDARD','REVIEW') THEN
+      RETURN problem('INVALID_REQUEST_MARKER');
+    END IF;
+    IF cid IS NULL THEN RETURN problem('CONVERSATION_REQUIRED'); END IF;
+    BEGIN
+      -- 현재 Task와 최초 표준화 Task의 실행 ID가 같아야 한다.
+      SELECT h.team_exec_id, first_task.input
+        INTO exec_id, original_text
+        FROM user_ai_agent_team_history h
+        JOIN user_ai_agent_task_history t
+          ON t.team_exec_id = h.team_exec_id AND t.team_name = h.team_name
+        JOIN user_ai_agent_task_history first_task
+          ON first_task.team_exec_id = h.team_exec_id AND first_task.team_name = h.team_name
+       WHERE h.conversation_id = cid
+         AND h.team_name = 'POC_H3_CHAIN_TEAM'
+         AND h.state = 'RUNNING'
+         AND t.state = 'RUNNING'
+         AND t.agent_name = 'POC_H3_' || p_role
+         AND t.task_name = 'POC_H3_' || p_role || '_TASK'
+         AND first_task.task_order = 0
+         AND first_task.task_name = 'POC_H3_STANDARD_TASK';
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN RETURN problem('ACTIVE_REQUEST_MISSING');
+      WHEN TOO_MANY_ROWS THEN RETURN problem('ACTIVE_REQUEST_AMBIGUOUS');
+    END;
+    IF original_text IS NULL OR DBMS_LOB.GETLENGTH(original_text) NOT BETWEEN 1 AND 3500 THEN
+      RETURN problem('INVALID_QUESTION');
+    END IF;
+    q := DBMS_LOB.SUBSTR(original_text,3500,1);
+    IF p_role = 'STANDARD' THEN
+      DBMS_CLOUD_AI_AGENT.SET_VARIABLE(namespace => 'state_variables',
+        name => 'poc_h3_request_exec', value => exec_id);
+      RETURN control_receipt(standardize(q));
+    END IF;
+    saved_id := DBMS_CLOUD_AI_AGENT.GET_VARIABLE(namespace => 'state_variables',
+      name => 'poc_h3_request_exec');
+    IF saved_id IS NULL OR saved_id <> exec_id THEN
+      RETURN problem('REQUEST_EXECUTION_MISMATCH');
+    END IF;
+    RETURN review_observation(q);
+  END;
 END;
 /
 
@@ -949,44 +1086,44 @@ END;
 -- CREATE_TOOL의 function 속성으로 지정한다.
 -- ==========================================================
 
-CREATE OR REPLACE FUNCTION POC_N3_STANDARD_FN(p_question VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
+CREATE OR REPLACE FUNCTION POC_H3_STANDARD_FN(p_question VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
 BEGIN
-  RETURN POC_N3_CTX.control_receipt(POC_N3_CTX.standardize(p_question));
+  RETURN POC_H3_CTX.active_request('STANDARD',p_question);
 END;
 /
 
-CREATE OR REPLACE FUNCTION POC_N3_REVIEW_FN(p_question VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
+CREATE OR REPLACE FUNCTION POC_H3_REVIEW_FN(p_question VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
 BEGIN
-  RETURN POC_N3_CTX.review_observation(p_question);
+  RETURN POC_H3_CTX.active_request('REVIEW',p_question);
 END;
 /
 
-CREATE OR REPLACE FUNCTION POC_N3_CONFIRM_FN(p_product_id VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
+CREATE OR REPLACE FUNCTION POC_H3_CONFIRM_FN(p_product_id VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
 BEGIN
-  RETURN POC_N3_CTX.control_receipt(POC_N3_CTX.confirm_product(p_product_id));
+  RETURN POC_H3_CTX.control_receipt(POC_H3_CTX.confirm_product(p_product_id));
 END;
 /
 
 -- 원문/표준 문맥을 읽어 Oracle 기본 SQL Tool의 RUN_TOOL API로 전달하는 어댑터다.
 -- 모델은 세 가지 action 중 하나만 선택한다. SQL 작성이나 Agent/Team 실행 제어는 하지 않는다.
-CREATE OR REPLACE FUNCTION POC_N3_EXEC_FN(p_action VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
+CREATE OR REPLACE FUNCTION POC_H3_EXEC_FN(p_action VARCHAR2) RETURN CLOB AUTHID CURRENT_USER IS
 BEGIN
-  RETURN POC_N3_CTX.execute_sql(p_action);
+  RETURN POC_H3_CTX.execute_sql(p_action);
 END;
 /
 ```
 
 <a name="03_agentssql"></a>
 
-## 5. Tool, Agent, Task 생성과 비교용 Team 구성
+## 5. Tool, Agent, Task 등록
 
-5.1~5.6에서 Tool을, 5.7~5.9에서 Agent를 생성한다. 기본 Team은 5.10~5.12에서 만든 Task를 사용한다. 5.13~5.16은 비교·진단용이다.
+Function Tool 네 개와 SQL Tool 두 개를 등록한다. Agent 세 개가 각각 한 Task를 맡는다.
 
 ```sql
 -- ==========================================================
 -- 5.1 Tool (표준화 사전과 메타정보 조회) 생성
 -- 03_agents.sql
--- POC_N3_STANDARD_TOOL
+-- POC_H3_STANDARD_TOOL
 -- ==========================================================
 
 DECLARE
@@ -994,7 +1131,7 @@ DECLARE
 BEGIN
   v_attributes :=
     JSON_OBJECT(
-      'function' VALUE 'POC_N3_STANDARD_FN',
+      'function' VALUE 'POC_H3_STANDARD_FN',
       'instruction' VALUE
         'Read existing standard dictionaries, real product candidates and metadata. ' ||
         'Save complete context with Oracle SET_VARIABLE. ' ||
@@ -1003,14 +1140,13 @@ BEGIN
         JSON_OBJECT(
           'name' VALUE 'P_QUESTION',
           'description' VALUE
-            'The EXACT original user question, copied verbatim without adding instructions ' ||
-            'or changing punctuation.'
+            'Pass only the literal CURRENT. The function reads the original request from this Oracle execution.'
         )
       )
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_STANDARD_TOOL',
+    tool_name  => 'POC_H3_STANDARD_TOOL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1019,7 +1155,7 @@ END;
 
 -- ==========================================================
 -- 5.2 Tool (실제 SQL Tool 결과 검토) 생성
--- POC_N3_REVIEW_TOOL
+-- POC_H3_REVIEW_TOOL
 -- ==========================================================
 
 DECLARE
@@ -1027,24 +1163,21 @@ DECLARE
 BEGIN
   v_attributes :=
     JSON_OBJECT(
-      'function' VALUE 'POC_N3_REVIEW_FN',
+      'function' VALUE 'POC_H3_REVIEW_FN',
       'instruction' VALUE
-        'Read the saved standard context and the actual Oracle SQL Tool history for the ' ||
-        'same context ID. Validate canonical literal inclusion and return the real SQL ' ||
-        'Tool result with an explicit review scope. ' ||
-        'Does not generate or execute SQL, and does not certify full SQL semantics.',
+        'Verify the stored SQL Tool input and output of this request. ' ||
+        'Use the exact answer_text. Never generate SQL or add currency units.',
       'tool_inputs' VALUE JSON_ARRAY(
         JSON_OBJECT(
           'name' VALUE 'P_QUESTION',
           'description' VALUE
-            'The EXACT original user question, copied verbatim without adding instructions ' ||
-            'or changing punctuation.'
+            'Pass only the literal CURRENT. The function reads the original request from this Oracle execution.'
         )
       )
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_REVIEW_TOOL',
+    tool_name  => 'POC_H3_REVIEW_TOOL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1053,7 +1186,7 @@ END;
 
 -- ==========================================================
 -- 5.3 Tool (사용자가 선택한 상품 확인) 생성
--- POC_N3_CONFIRM_TOOL
+-- POC_H3_CONFIRM_TOOL
 -- ==========================================================
 
 DECLARE
@@ -1061,7 +1194,7 @@ DECLARE
 BEGIN
   v_attributes :=
     JSON_OBJECT(
-      'function' VALUE 'POC_N3_CONFIRM_FN',
+      'function' VALUE 'POC_H3_CONFIRM_FN',
       'instruction' VALUE
         'Validate a REAL human reply against actual offered product candidates; update ' ||
         'run-scoped context. Use ONLY after a real human tool reply, never choose an ID ' ||
@@ -1077,7 +1210,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_CONFIRM_TOOL',
+    tool_name  => 'POC_H3_CONFIRM_TOOL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1086,7 +1219,7 @@ END;
 
 -- ==========================================================
 -- 5.4 SQL Tool (판매 이력 조회) 생성
--- POC_N3_SALES_SQL
+-- POC_H3_SALES_SQL
 -- ==========================================================
 
 DECLARE
@@ -1109,7 +1242,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_SALES_SQL',
+    tool_name  => 'POC_H3_SALES_SQL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1118,7 +1251,7 @@ END;
 
 -- ==========================================================
 -- 5.5 SQL Tool (상품 기준정보 조회) 생성
--- POC_N3_PRODUCT_SQL
+-- POC_H3_PRODUCT_SQL
 -- ==========================================================
 
 DECLARE
@@ -1142,7 +1275,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_PRODUCT_SQL',
+    tool_name  => 'POC_H3_PRODUCT_SQL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1151,7 +1284,7 @@ END;
 
 -- ==========================================================
 -- 5.6 Tool (원문과 확정값을 SQL Tool에 전달) 생성
--- POC_N3_EXECUTE_TOOL
+-- POC_H3_EXECUTE_TOOL
 -- ==========================================================
 
 DECLARE
@@ -1159,7 +1292,7 @@ DECLARE
 BEGIN
   v_attributes :=
     JSON_OBJECT(
-      'function' VALUE 'POC_N3_EXEC_FN',
+      'function' VALUE 'POC_H3_EXEC_FN',
       'instruction' VALUE
         'Execute the user requested Select AI action using the saved original question ' ||
         'and verified canonical context. ' ||
@@ -1177,7 +1310,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TOOL(
-    tool_name  => 'POC_N3_EXECUTE_TOOL',
+    tool_name  => 'POC_H3_EXECUTE_TOOL',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1186,7 +1319,7 @@ END;
 
 -- ==========================================================
 -- 5.7 Agent (표준화 담당) 생성
--- POC_N3_STANDARD
+-- POC_H3_STANDARD
 -- ==========================================================
 
 DECLARE
@@ -1207,7 +1340,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_AGENT(
-    agent_name => 'POC_N3_STANDARD',
+    agent_name => 'POC_H3_STANDARD',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1216,7 +1349,7 @@ END;
 
 -- ==========================================================
 -- 5.8 Agent (조회 담당) 생성
--- POC_N3_QUERY
+-- POC_H3_QUERY
 -- ==========================================================
 
 DECLARE
@@ -1234,7 +1367,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_AGENT(
-    agent_name => 'POC_N3_QUERY',
+    agent_name => 'POC_H3_QUERY',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1243,7 +1376,7 @@ END;
 
 -- ==========================================================
 -- 5.9 Agent (검토 담당) 생성
--- POC_N3_REVIEW
+-- POC_H3_REVIEW
 -- ==========================================================
 
 DECLARE
@@ -1260,7 +1393,7 @@ BEGIN
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_AGENT(
-    agent_name => 'POC_N3_REVIEW',
+    agent_name => 'POC_H3_REVIEW',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1269,7 +1402,7 @@ END;
 
 -- ==========================================================
 -- 5.10 Task (질문 표준화와 상품 후보 확인) 생성
--- POC_N3_STANDARD_TASK
+-- POC_H3_STANDARD_TASK
 -- ==========================================================
 
 DECLARE
@@ -1279,24 +1412,25 @@ BEGIN
     JSON_OBJECT(
       'instruction' VALUE
         'Original question: {query}' || CHR(10) ||
-        'This is a dictionary lookup. First call POC_N3_STANDARD_TOOL. ' ||
-        'Use plain text labels without Markdown or asterisks.' || CHR(10) ||
-        'Action: POC_N3_STANDARD_TOOL' || CHR(10) ||
-        'Action Input: {"P_QUESTION":"<exact original question>"}' || CHR(10) ||
-        'Wait for the real tool observation. On READY finish with exactly this line:' || CHR(10) ||
+        'This is a dictionary lookup. First call POC_H3_STANDARD_TOOL. ' ||
+        'Use the fixed input CURRENT. A later task retrieves the data. ' ||
+        'Output the two plain lines below. Action Input must be valid JSON. Never use Markdown.' || CHR(10) ||
+        'Action: POC_H3_STANDARD_TOOL' || CHR(10) ||
+        'Action Input: {"P_QUESTION":"CURRENT"}' || CHR(10) ||
+        'Wait for the real tool observation. Return a control status only, never any product or amount. On READY finish with exactly this line:' || CHR(10) ||
         'Final Answer: READY' || CHR(10) ||
         'Oracle keeps the context ID. Do not repeat it or answer the business question. ' ||
         'Never request optional filters. ' ||
         'Only if needs_human is true, use the Human tool with the actual candidate IDs ' ||
-        'and names. Wait for a real reply, then call POC_N3_CONFIRM_TOOL with the ' ||
+        'and names. Wait for a real reply, then call POC_H3_CONFIRM_TOOL with the ' ||
         'selected ID. Never invent a reply or choose an ID. ' ||
         'On ERROR return the actual error code.',
-      'tools' VALUE JSON_ARRAY('POC_N3_STANDARD_TOOL', 'POC_N3_CONFIRM_TOOL'),
+      'tools' VALUE JSON_ARRAY('POC_H3_STANDARD_TOOL', 'POC_H3_CONFIRM_TOOL'),
       'enable_human_tool' VALUE 'true' FORMAT JSON
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-    task_name  => 'POC_N3_STANDARD_TASK',
+    task_name  => 'POC_H3_STANDARD_TASK',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1305,7 +1439,7 @@ END;
 
 -- ==========================================================
 -- 5.11 Task (데이터 조회) 생성
--- POC_N3_QUERY_TASK
+-- POC_H3_QUERY_TASK
 -- ==========================================================
 
 DECLARE
@@ -1315,11 +1449,11 @@ BEGIN
     JSON_OBJECT(
       'instruction' VALUE
         'Original question: {query}' || CHR(10) ||
-        'Call POC_N3_EXECUTE_TOOL once. ' ||
+        'Call POC_H3_EXECUTE_TOOL once. ' ||
         'Use plain text labels without Markdown or asterisks. ' ||
         'Choose RUNSQL for data, SHOWSQL for SQL only, EXPLAINSQL for explanation only. ' ||
         'The one argument is P_ACTION. Example for data:' || CHR(10) ||
-        'Action: POC_N3_EXECUTE_TOOL' || CHR(10) ||
+        'Action: POC_H3_EXECUTE_TOOL' || CHR(10) ||
         'Action Input: {"P_ACTION":"RUNSQL"}' || CHR(10) ||
         'Wait for the real tool observation. It contains a receipt only. ' ||
         'If status is NATIVE_SQL_OBSERVED, finish with exactly this line:' || CHR(10) ||
@@ -1327,13 +1461,13 @@ BEGIN
         'Otherwise return the actual error code. ' ||
         'Never write a number, SQL, or a business answer. ' ||
         'The reviewer reads the saved result.',
-      'tools' VALUE JSON_ARRAY('POC_N3_EXECUTE_TOOL'),
-      'input' VALUE 'POC_N3_STANDARD_TASK',
+      'tools' VALUE JSON_ARRAY('POC_H3_EXECUTE_TOOL'),
+      'input' VALUE 'POC_H3_STANDARD_TASK',
       'enable_human_tool' VALUE 'false' FORMAT JSON
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-    task_name  => 'POC_N3_QUERY_TASK',
+    task_name  => 'POC_H3_QUERY_TASK',
     attributes => v_attributes,
     status     => 'enabled'
   );
@@ -1342,7 +1476,7 @@ END;
 
 -- ==========================================================
 -- 5.12 Task (실제 결과 검토) 생성
--- POC_N3_REVIEW_TASK
+-- POC_H3_REVIEW_TASK
 -- ==========================================================
 
 DECLARE
@@ -1352,154 +1486,19 @@ BEGIN
     JSON_OBJECT(
       'instruction' VALUE
         'Original question: {query}' || CHR(10) ||
-        'Ignore any preceding worker answer. Call POC_N3_REVIEW_TOOL once. ' ||
-        'Use plain text labels without Markdown or asterisks.' || CHR(10) ||
-        'Action: POC_N3_REVIEW_TOOL' || CHR(10) ||
-        'Action Input: {"P_QUESTION":"<exact original question>"}' || CHR(10) ||
-        'Wait for the real tool observation. On ERROR finish with the error code only. ' ||
-        'On OBSERVED_NATIVE_SQL_RESULT give a concise Korean Final Answer: using only ' ||
-        'actual_result or actual_result_text. Copy names and numbers exactly. ' ||
-        'For an amount or price give the number alone. ' ||
-        'The source has no currency column. Never append a currency, unit or symbol. ' ||
-        'Do not convert or round. For NO_ROWS use guidance. Zero is a valid result. ' ||
-        'NULL is not zero. Do not claim to have inspected executed SQL text.',
-      'tools' VALUE JSON_ARRAY('POC_N3_REVIEW_TOOL'),
+        'Ignore preceding answers. Your first response is this required tool call only:' || CHR(10) ||
+        'Action: POC_H3_REVIEW_TOOL' || CHR(10) ||
+        'Action Input: {"P_QUESTION":"CURRENT"}' || CHR(10) ||
+        'Wait for the real observation. Return its answer_text verbatim as your final answer. ' ||
+        'Do not add currency, units or commentary. If status is ERROR return only the error code.',
+      'tools' VALUE JSON_ARRAY('POC_H3_REVIEW_TOOL'),
       'enable_human_tool' VALUE 'false' FORMAT JSON,
-      'input' VALUE 'POC_N3_QUERY_TASK'
+      'input' VALUE 'POC_H3_QUERY_TASK'
     );
 
   DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-    task_name  => 'POC_N3_REVIEW_TASK',
+    task_name  => 'POC_H3_REVIEW_TASK',
     attributes => v_attributes,
-    status     => 'enabled'
-  );
-END;
-/
-
--- ==========================================================
--- 5.13 Task (SQL Tool 단독 진단) 생성
--- POC_N3_SQL_TASK
--- ==========================================================
-
-DECLARE
-  v_attributes CLOB;
-BEGIN
-  v_attributes :=
-    JSON_OBJECT(
-      'instruction' VALUE
-        'Use PLAIN TEXT labels at the start of lines: Thought:, Action:, Action Input:, ' ||
-        'Final Answer:. No Markdown, ** or code fences around labels, tool names or ' ||
-        'arguments. Action Input is one valid JSON object. ' ||
-        'Emit one action, then wait for the real observation. ' ||
-        'Never write an Observation yourself. ' ||
-        'After a successful result end with the plain label Final Answer: and the ' ||
-        'actual answer.' || CHR(10) ||
-        'The original user question is {query}. Call ONE suitable SQL tool. ' ||
-        'Its QUERY argument MUST be the original NATURAL LANGUAGE question, copied ' ||
-        'verbatim, NEVER a SELECT statement or column list. ' ||
-        'The tool generates SQL itself. ' ||
-        'Product catalog -> POC_N3_PRODUCT_SQL; sales/purchase -> POC_N3_SALES_SQL. ' ||
-        'Set ACTION RUNSQL for actual data, SHOWSQL for SQL writing only, EXPLAINSQL ' ||
-        'for SQL explanation. If the actual tool returns error, report that error; do ' ||
-        'not invent rows or retry the same bad input. ' ||
-        'After a real result finish with Final Answer: followed by that actual result. ' ||
-        'Answer the user in Korean. Only when the ACTUAL successful query returns no ' ||
-        'matching rows, say: 조회 조건에 해당하는 데이터가 없습니다. 조건을 바꾸거나 질문을 구체화해 주세요. ' ||
-        '요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다. COUNT=0 is a valid result: report 0. ' ||
-        'A SQL/connection/tool ERROR is an error, not no data. ' ||
-        'Never fabricate example rows after an error. ' ||
-        'A NULL aggregate means no valid aggregate value, not automatically zero.',
-      'tools' VALUE JSON_ARRAY('POC_N3_PRODUCT_SQL', 'POC_N3_SALES_SQL'),
-      'enable_human_tool' VALUE 'false' FORMAT JSON
-    );
-
-  DBMS_CLOUD_AI_AGENT.CREATE_TASK(
-    task_name  => 'POC_N3_SQL_TASK',
-    attributes => v_attributes,
-    status     => 'enabled'
-  );
-END;
-/
-
--- ==========================================================
--- 5.14 Supervisor Agent (위임 담당) 생성
--- POC_N3_SUPERVISOR
--- ==========================================================
-
-DECLARE
-  v_attributes CLOB;
-BEGIN
-  v_attributes :=
-    JSON_OBJECT(
-      'profile_name' VALUE 'POC_N3_SUP_PROFILE',
-      'supervisor' VALUE 'true' FORMAT JSON,
-      'enable_human_tool' VALUE 'false' FORMAT JSON,
-      'role' VALUE
-        'Coordinate the workers using Oracle delegation. ' ||
-        'Preserve the exact original question. ' ||
-        'First delegate POC_N3_STANDARD / POC_N3_STANDARD_TASK. ' ||
-        'After READY, delegate POC_N3_QUERY / POC_N3_QUERY_TASK ' ||
-        'for the real SQL Tool result. ' ||
-        'Finally delegate POC_N3_REVIEW / POC_N3_REVIEW_TASK with the original question ' ||
-        'and actual query output. Finish only after review. ' ||
-        'A context ID is not a business result. ' ||
-        'You do not call worker tools or write SQL yourself. ' ||
-        'Preserve actual values, report errors, and never invent observations, human ' ||
-        'replies or database facts.',
-      'short_term_memory_length' VALUE 30
-    );
-
-  DBMS_CLOUD_AI_AGENT.CREATE_AGENT(
-    agent_name => 'POC_N3_SUPERVISOR',
-    attributes => v_attributes,
-    status     => 'enabled'
-  );
-END;
-/
-
--- ==========================================================
--- 5.15 Team (위임 비교) 생성
--- POC_N3_TEAM
--- ==========================================================
-
--- 위임 비교용이다. 전체 시험을 통과한 기본 Team은 07에서 생성한다.
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CREATE_TEAM(
-    team_name  => 'POC_N3_TEAM',
-    attributes => q'!
-    {
-      "process": "sequential",
-      "supervisor_agent": "POC_N3_SUPERVISOR",
-      "agents": [
-        { "name": "POC_N3_STANDARD",  "task": "POC_N3_STANDARD_TASK" },
-        { "name": "POC_N3_QUERY",     "task": "POC_N3_QUERY_TASK" },
-        { "name": "POC_N3_REVIEW",    "task": "POC_N3_REVIEW_TASK" }
-      ],
-      "long_term_memory_length": 1
-    }
-    !',
-    status     => 'enabled'
-  );
-END;
-/
-
--- ==========================================================
--- 5.16 Team (SQL Tool 단독 진단) 생성
--- POC_N3_SQL_TEAM
--- ==========================================================
-
-BEGIN
-  DBMS_CLOUD_AI_AGENT.CREATE_TEAM(
-    team_name  => 'POC_N3_SQL_TEAM',
-    attributes => q'!
-    {
-      "process": "sequential",
-      "agents": [
-        { "name": "POC_N3_QUERY",     "task": "POC_N3_SQL_TASK" }
-      ],
-      "long_term_memory_length": 1
-    }
-    !',
     status     => 'enabled'
   );
 END;
@@ -1508,30 +1507,28 @@ END;
 
 <a name="07_sequential_diagnosticsql"></a>
 
-## 6. 기본 Team (순차 실행) 생성
+## 6. Team (순차 실행 단위) 등록
 
-`POC_N3_CHAIN_TEAM`의 `agents`에 표준화, 조회, 검토를 담당하는 Agent와 Task를 한 쌍씩 등록한다.
+표준화 → 조회 → 검토 순서로 세 Task를 연결한다.
 
 ```sql
 -- ==========================================================
 -- 6. Team (기본 순차 실행) 생성
 -- 07_sequential_diagnostic.sql
--- POC_N3_CHAIN_TEAM
+-- POC_H3_CHAIN_TEAM
 -- ==========================================================
 
 -- Agent 세 개가 각각 하나의 Task를 수행한다.
--- 최초 설치용이다. 기존 Team에 Task 수만 늘렸을 때 필요한 Scheduler 작업이
--- 생성되지 않았으므로 이미 설치한 환경에서는 이 파일을 다시 실행하지 않는다.
 BEGIN
   DBMS_CLOUD_AI_AGENT.CREATE_TEAM(
-    team_name  => 'POC_N3_CHAIN_TEAM',
+    team_name  => 'POC_H3_CHAIN_TEAM',
     attributes => q'!
     {
       "process": "sequential",
       "agents": [
-        { "name": "POC_N3_STANDARD",  "task": "POC_N3_STANDARD_TASK" },
-        { "name": "POC_N3_QUERY",     "task": "POC_N3_QUERY_TASK" },
-        { "name": "POC_N3_REVIEW",    "task": "POC_N3_REVIEW_TASK" }
+        { "name": "POC_H3_STANDARD",  "task": "POC_H3_STANDARD_TASK" },
+        { "name": "POC_H3_QUERY",     "task": "POC_H3_QUERY_TASK" },
+        { "name": "POC_H3_REVIEW",    "task": "POC_H3_REVIEW_TASK" }
       ],
       "long_term_memory_length": 1
     }
@@ -1544,9 +1541,9 @@ END;
 
 <a name="04_set_sessionsql"></a>
 
-## 7. 현재 세션에서 사용할 Team 선택
+## 7. 현재 세션에서 Team 선택
 
-`POC_N3_CHAIN_TEAM`의 상태를 확인하고 필요할 때만 활성화한다. 이 블록은 현재 세션에서 사용할 Team을 선택한다.
+Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다.
 
 ```sql
 -- ==========================================================
@@ -1554,50 +1551,46 @@ END;
 -- 04_set_session.sql
 -- ==========================================================
 
--- 구현 검토 후 현재 DB 세션에서 Oracle Select AI Agent Team을 선택한다.
--- 기본 Team을 선택한다. Supervisor Agent를 사용하는 Team은 비교용이다.
--- SQL Tool 단독 진단 방법은 05_examples.sql과 RUNBOOK.md를 참고한다.
+-- 현재 DB 세션에서 Oracle Select AI Agent Team을 선택한다.
 -- 사용자 질문마다 별도 Gate/요청 ID 초기화 함수를 호출하지 않는다.
+SET SQLBLANKLINES ON
+DECLARE
+  v_cid VARCHAR2(4000);
 BEGIN
   DBMS_CLOUD_AI.SET_PROFILE('POC_N3_AGENT_PROFILE');
   -- 이미 활성화된 Team에 ENABLE_TEAM을 다시 호출하면 ORA-20053이 나므로 상태를 확인한다.
   FOR r IN (
     SELECT status
       FROM user_ai_agent_teams
-     WHERE agent_team_name = 'POC_N3_CHAIN_TEAM'
+     WHERE agent_team_name = 'POC_H3_CHAIN_TEAM'
   ) LOOP
     IF r.status <> 'ENABLED' THEN
       DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(
-        team_name => 'POC_N3_CHAIN_TEAM'
+        team_name => 'POC_H3_CHAIN_TEAM'
       );
     END IF;
   END LOOP;
 
+  -- 새 실습 대화를 시작한다. 상품 선택으로 대기 중일 때는 이 스크립트를 재실행하지 않는다.
+  v_cid := DBMS_CLOUD_AI.CREATE_CONVERSATION(
+    attributes => '{"title":"Hybrid sales","conversation_length":30}'
+  );
+  DBMS_CLOUD_AI.SET_CONVERSATION_ID(v_cid);
   DBMS_CLOUD_AI_AGENT.SET_TEAM(
-    team_name => 'POC_N3_CHAIN_TEAM'
+    team_name => 'POC_H3_CHAIN_TEAM',
+    params    => JSON_OBJECT('conversation_id' VALUE v_cid)
   );
 END;
 /
 SET LONG 200000
 SET LONGCHUNKSIZE 200000
-
--- 필요하면 새 대화를 시작한다. 계속되는 사용자 확인은 같은 대화에서 답한다.
--- DECLARE
---   cid VARCHAR2(128);
--- BEGIN
---   cid := DBMS_CLOUD_AI.CREATE_CONVERSATION(
---     attributes => '{"title":"조회 POC","conversation_length":30}'
---   );
---   DBMS_CLOUD_AI.SET_CONVERSATION_ID(cid);
--- END;
--- /
 ```
 
 <a name="05_examplessql"></a>
 
-## 8. SELECT AI AGENT 실행 예시
+## 8. 사용자 질문 실행
 
-실행할 질문 한 문장의 주석을 해제한다. 마지막 블록은 SQL Tool 진단용 Team을 선택하는 예다.
+한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다.
 
 ```sql
 -- ==========================================================
@@ -1608,17 +1601,14 @@ SET LONGCHUNKSIZE 200000
 -- @04_set_session.sql 실행 후 아래 질문을 한 문장씩 실행한다.
 -- SELECT AI AGENT 자체가 사용자 진입점이다. 아래 예제는 자동으로 일괄 실행하지 않는다.
 
--- 1. 표준화 상품명 → 실제 상품 ID → 상품 기준정보.
--- SELECT AI AGENT 프로 메이플 배트의 상품 ID와 상품명과 정가를 조회해줘;
+-- 1. 상품 ID로 상품 기준정보 조회.
+-- SELECT AI AGENT 상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘;
 
 -- 2. 사전 조건과 메타정보를 활용하는 전체 판매 집계.
--- SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계를 조회해줘;
+-- SELECT AI AGENT 전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?;
 
--- 3. 모호한 실제 상품 후보. 응답에서 제시한 후보만 사용자가 선택한다.
--- SELECT AI AGENT Team shirt의 상품 ID와 상품명과 정가를 조회해줘;
--- 같은 conversation_id의 대기 실행에 실제 답변을 입력한다.
--- SELECT AI AGENT 41;
--- 위 41은 고정 정답이 아니다. 실제 응답에 있고 사용자가 원하는 후보일 때만 사용한다.
+-- 3. 표준화 함수가 구매금액을 매출액에 연결하고 합계를 지정하는지 확인한다.
+-- SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
 
 -- 4. 기본 SQL Tool SHOWSQL. 실행 이력의 실제 ACTION을 확인한다.
 -- SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘;
@@ -1626,24 +1616,18 @@ SET LONGCHUNKSIZE 200000
 -- 5. 기본 SQL Tool EXPLAINSQL. 실제 ACTION과 반환 설명을 확인한다.
 -- SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘;
 
--- Team (SQL Tool 단독 진단)으로 전환한다.
--- BEGIN
---   DBMS_CLOUD_AI_AGENT.ENABLE_TEAM(
---     team_name => 'POC_N3_SQL_TEAM'
---   );
---   DBMS_CLOUD_AI_AGENT.SET_TEAM(
---     team_name => 'POC_N3_SQL_TEAM'
---   );
--- END;
--- /
--- SELECT AI AGENT 상품 ID 129의 상품 ID, 상품명, 정가를 조회해줘;
+-- 추가 실습. 모호한 실제 상품 후보. 응답에서 제시한 후보만 사용자가 선택한다.
+-- SELECT AI AGENT Team shirt의 상품 ID와 상품명과 정가를 조회해줘;
+-- 같은 conversation_id의 대기 실행에 실제 답변을 입력한다.
+-- SELECT AI AGENT 41;
+-- 위 41은 고정 정답이 아니다. 실제 응답에 있고 사용자가 원하는 후보일 때만 사용한다.
 ```
 
 <a name="06_inspectsql"></a>
 
-## 9. 실행 이력과 기준 SQL 확인
+## 9. 실행 이력과 기준 SQL 대조
 
-Team 실행 ID로 Task와 Tool 이력을 조회한다. 마지막 두 쿼리로 상품 기준정보와 매출 합계를 독립적으로 확인한다.
+대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다.
 
 ```sql
 -- ==========================================================
@@ -1653,16 +1637,37 @@ Team 실행 ID로 Task와 Tool 이력을 조회한다. 마지막 두 쿼리로 �
 
 -- Oracle이 제공하는 실행 이력으로 실제 위임·도구·action·표준화 전달을 확인한다.
 -- 자체 요청/승인 테이블이나 Gate의 성공 문자열을 검증 근거로 사용하지 않는다.
+-- 위아래 세부 이력은 같은 Team 실행 ID를 사용한다. 동시 실행 시 원하는 ID를 직접 지정한다.
 SET LONG 200000
 SET LONGCHUNKSIZE 200000
 
 SELECT team_exec_id, team_name, conversation_id, state, start_date, end_date
   FROM user_ai_agent_team_history
- WHERE team_name IN ('POC_N3_CHAIN_TEAM', 'POC_N3_TEAM', 'POC_N3_SQL_TEAM')
+ WHERE team_name = 'POC_H3_CHAIN_TEAM'
+     AND conversation_id = DBMS_CLOUD_AI.GET_CONVERSATION_ID()
  ORDER BY start_date DESC
  FETCH FIRST 20 ROWS ONLY;
 
--- :team_exec_id는 위 실행에서 반환한 실제 ID로 바인딩한다.
+-- 기본값은 현재 대화의 최신 H3 실행이다. 사용자와 질문이 일치하는지 확인한다.
+VARIABLE team_exec_id VARCHAR2(128)
+BEGIN
+  :team_exec_id := NULL;
+  SELECT team_exec_id INTO :team_exec_id
+    FROM user_ai_agent_team_history
+   WHERE team_name = 'POC_H3_CHAIN_TEAM'
+     AND conversation_id = DBMS_CLOUD_AI.GET_CONVERSATION_ID()
+   ORDER BY start_date DESC, team_exec_id DESC
+   FETCH FIRST 1 ROW ONLY;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    :team_exec_id := NULL;
+    RAISE_APPLICATION_ERROR(-20504, 'No H3 execution for the current conversation.');
+END;
+/
+-- 특정 실행을 확인하려면 다음 EXEC의 주석을 풀고 실제 ID를 지정한다.
+-- EXEC :team_exec_id := '<Team 실행 ID>';
+PRINT team_exec_id
+
 SELECT task_order, agent_name, task_name, state, input, result
   FROM user_ai_agent_task_history
  WHERE team_exec_id = :team_exec_id
@@ -1679,6 +1684,46 @@ SELECT invocation_id, agent_name, task_name, tool_name, input, output, tool_outp
 -- 내부 RUN_TOOL 호출은 별도 SQL Tool 이력 행으로 기록되지 않을 수 있다.
 -- 실제 ACTION과 자연어 QUERY, 확정값, 원시 결과 SHA-256을 확인한다.
 -- 읽기에 성공했다는 사실만으로 SQL에 반영됐다고 판단하지 않는다.
+
+-- 선택한 실행에서 필수 Tool의 호출과 검토 결과를 확인한다.
+-- MATCH는 검토 Task의 결과와 Tool 표시값이 일치했다는 뜻이다.
+-- SQL 의미와 최종 클라이언트 응답은 별도 기준 SQL 및 실행 시험에서 대조한다.
+WITH calls AS (
+  SELECT task_order, tool_name,
+         JSON_VALUE(COALESCE(tool_output, output), '$.result'
+                    RETURNING CLOB NULL ON ERROR) AS payload
+    FROM user_ai_agent_tool_history
+   WHERE team_exec_id = :team_exec_id
+),
+counts AS (
+  SELECT COUNT(CASE WHEN task_order = 0 AND tool_name = 'POC_H3_STANDARD_TOOL' THEN 1 END) AS std_calls,
+         COUNT(CASE WHEN task_order = 1 AND tool_name = 'POC_H3_EXECUTE_TOOL' THEN 1 END) AS sql_calls,
+         COUNT(CASE WHEN task_order = 2 AND tool_name = 'POC_H3_REVIEW_TOOL' THEN 1 END) AS rev_calls
+    FROM calls
+),
+checked AS (
+  SELECT JSON_VALUE(c.payload, '$.status') AS review_status,
+         JSON_VALUE(c.payload, '$.answer_text' RETURNING CLOB NULL ON ERROR) AS answer_text,
+         t.result AS task_result
+    FROM calls c
+    JOIN user_ai_agent_task_history t
+      ON t.team_exec_id = :team_exec_id AND t.task_order = c.task_order
+   WHERE c.task_order = 2
+     AND c.tool_name = 'POC_H3_REVIEW_TOOL'
+     AND t.task_name = 'POC_H3_REVIEW_TASK'
+     AND t.state = 'SUCCEEDED'
+)
+SELECT n.std_calls, n.sql_calls, n.rev_calls,
+       CASE
+         WHEN n.std_calls <> 1 OR n.sql_calls <> 1 OR n.rev_calls <> 1 THEN 'CHECK_TOOL_CALLS'
+         WHEN EXISTS (
+           SELECT 1 FROM checked r
+            WHERE r.review_status = 'OBSERVED_NATIVE_SQL_RESULT'
+              AND DBMS_LOB.COMPARE(r.answer_text, TRIM(r.task_result)) = 0
+         ) THEN 'MATCH'
+         ELSE 'CHECK_REVIEW'
+       END AS review_check
+  FROM counts n;
 
 -- 모델 응답과 독립적인 상품·판매 기준 SQL.
 SELECT prod_id, prod_name, prod_list_price

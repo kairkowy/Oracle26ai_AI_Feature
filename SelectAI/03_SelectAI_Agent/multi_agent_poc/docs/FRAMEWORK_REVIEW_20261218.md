@@ -1,5 +1,8 @@
 # Select AI Agent 구조 재검토
 
+> **이전 구성의 시험 기록**
+> 현재 Hybrid 구성의 지표는 [평가 결과](./EVALUATION.md)와 [전체 Agent 검증](./VALIDATION.md)을 참조한다. [당시 문서](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/0f4bc74df5aab55617c866bb4ea2166261602f4c/SelectAI/03_SelectAI_Agent/multi_agent_poc/docs/FRAMEWORK_REVIEW_20261218.md)에서 당시 링크와 함께 볼 수 있다.
+
 [POC 소개](../README.md) · [구성 객체](./ARCHITECTURE.md) · [검증 결과](./VALIDATION.md)
 
 ## 검증할 질문

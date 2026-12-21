@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1150" viewBox="0 0 1040 1150" role="img" aria-labelledby="title description" lang="ko">
 <title id="title">SELECT AI AGENT (질문에서 조회 결과까지)</title>
-<desc id="description">설계 예시. 표준화, 조회, 검토를 각 Agent가 한 Task씩 맡는다. 조회 Tool이 문맥을 검증하고 SQL Tool을 호출한다. 예시 금액은 기준 SQL의 결과다.</desc>
+<desc id="description">Hybrid 검증. 표준화, 조회, 검토를 각 Agent가 한 Task씩 맡는다. 조회 Tool이 문맥을 검증하고 SQL Tool을 호출한다. 최종 답변이 기준 SQL과 일치했다.</desc>
 <style>text {font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif} .code{font-family:Consolas,'Liberation Mono',monospace}</style>
 <rect x="0" y="0" width="1040" height="1150" rx="0" fill="#F6F8FA" stroke="none" stroke-width="1.5"/>
 <text x="36" y="52" fill="#152D43" font-size="34" font-weight="700" text-anchor="start" class="code">SELECT AI AGENT</text>
 <text x="335" y="50" fill="#405D70" font-size="24" font-weight="700" text-anchor="start">(질문에서 조회 결과까지)</text>
-<text x="995" y="47" fill="#405D70" font-size="20" font-weight="600" text-anchor="end">설계 예시</text>
+<text x="995" y="47" fill="#405D70" font-size="20" font-weight="600" text-anchor="end">Hybrid 검증</text>
 <text x="36" y="95" fill="#405D70" font-size="20" font-weight="700" text-anchor="start">Team (실행 단위)</text>
-<text x="235" y="96" fill="#152D43" font-size="24" font-weight="700" text-anchor="start" class="code">POC_N3_CHAIN_TEAM</text>
+<text x="235" y="96" fill="#152D43" font-size="24" font-weight="700" text-anchor="start" class="code">POC_H3_CHAIN_TEAM</text>
 <text x="995" y="95" fill="#405D70" font-size="20" font-weight="600" text-anchor="end">process = sequential (순차 실행)</text>
 <rect x="32" y="122" width="976" height="106" rx="16" fill="#152D43" stroke="none" stroke-width="1.5"/>
 <text x="60" y="157" fill="#9DE3D8" font-size="21" font-weight="700" text-anchor="start" class="code">SELECT AI AGENT</text>
 <text x="269" y="157" fill="#D6E4EC" font-size="18" font-weight="600" text-anchor="start">(사용자 질문)</text>
-<text x="60" y="199" fill="white" font-size="23" font-weight="700" text-anchor="start">미국 여성 고객의 야구용품 매출액 합계를 전체 판매기간 기준으로 알려줘.</text>
+<text x="60" y="199" fill="white" font-size="23" font-weight="700" text-anchor="start">야구용품을 구매한 미국 여성 고객의 총 구매금액은?</text>
 <path d="M679 228V254" fill="none" stroke="#152D43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M671 251h16l-8 13Z" fill="#152D43"/>
 <rect x="32" y="265" width="268" height="196" rx="14" fill="#FBE9E2" stroke="none" stroke-width="1.5"/>
@@ -20,16 +20,16 @@
 <path d="M1 4Q10 1 18 6Q26 1 35 4V30Q26 27 18 32Q10 27 1 30ZM18 6V32M6 11l7 1M6 18l7 1M23 12l7-1M23 19l7-1"/>
 </g>
 <text x="56" y="362" fill="#AA4326" font-size="21" font-weight="700" text-anchor="start">Agent (표준화 담당)</text>
-<text x="56" y="398" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_N3_STANDARD</text>
+<text x="56" y="398" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_H3_STANDARD</text>
 <path d="M300 363H350" fill="none" stroke="#AA4326" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="350" cy="363" r="4.5" fill="#AA4326"/>
 <rect x="350" y="265" width="658" height="196" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <rect x="375" y="285" width="49" height="36" rx="9" fill="#AA4326" stroke="none" stroke-width="1.5"/>
 <text x="400" y="311" fill="white" font-size="22" font-weight="700" text-anchor="middle" class="code">01</text>
 <text x="439" y="312" fill="#AA4326" font-size="23" font-weight="700" text-anchor="start">Task (질문 표준화)</text>
-<text x="375" y="353" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_N3_STANDARD_TASK</text>
+<text x="375" y="353" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_H3_STANDARD_TASK</text>
 <text x="375" y="391" fill="#405D70" font-size="20" font-weight="700" text-anchor="start" class="code">Tool</text>
-<text x="440" y="391" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_N3_STANDARD_TOOL</text>
+<text x="440" y="391" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_H3_STANDARD_TOOL</text><text x="970" y="390" fill="#A4421E" font-size="17" font-weight="600" text-anchor="end" class="code">CURRENT</text>
 <text x="375" y="426" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">미국 → United States of America   ·   여성 → F   ·   야구용품 → Baseball</text>
 <path d="M679 461V504" fill="none" stroke="#152D43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M671 501h16l-8 13Z" fill="#152D43"/>
@@ -39,21 +39,21 @@
 <ellipse cx="18" cy="6" rx="16" ry="5"/><path d="M2 6v21a16 5 0 0 0 32 0V6M2 16a16 5 0 0 0 32 0"/>
 </g>
 <text x="56" y="656" fill="#006C65" font-size="21" font-weight="700" text-anchor="start">Agent (조회 담당)</text>
-<text x="56" y="692" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_N3_QUERY</text>
+<text x="56" y="692" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_H3_QUERY</text>
 <path d="M300 657H350" fill="none" stroke="#006C65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="350" cy="657" r="4.5" fill="#006C65"/>
 <rect x="350" y="515" width="658" height="284" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <rect x="375" y="535" width="49" height="36" rx="9" fill="#006C65" stroke="none" stroke-width="1.5"/>
 <text x="400" y="561" fill="white" font-size="22" font-weight="700" text-anchor="middle" class="code">02</text>
 <text x="439" y="562" fill="#006C65" font-size="23" font-weight="700" text-anchor="start">Task (매출 합계 조회)</text>
-<text x="375" y="603" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_N3_QUERY_TASK</text>
+<text x="375" y="603" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_H3_QUERY_TASK</text>
 <text x="375" y="641" fill="#405D70" font-size="20" font-weight="700" text-anchor="start" class="code">Tool</text>
-<text x="440" y="641" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_N3_EXECUTE_TOOL</text>
-<text x="375" y="676" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">저장한 원문과 기준값을 읽고 문맥 ID, 버전, 해시를 대조</text>
+<text x="440" y="641" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_H3_EXECUTE_TOOL</text>
+<text x="375" y="676" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">원문과 기준값 대조   ·   총 구매금액 → revenue, SUM</text>
 <text x="375" y="708" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">RUN_TOOL로 자연어 QUERY와 ACTION = RUNSQL 전달</text>
 <rect x="373" y="726" width="610" height="52" rx="8" fill="#E6F5F1" stroke="none" stroke-width="1.5"/>
 <text x="390" y="759" fill="#006C65" font-size="19" font-weight="700" text-anchor="start" class="code">SQL Tool</text>
-<text x="503" y="759" fill="#152D43" font-size="21" font-weight="700" text-anchor="start" class="code">POC_N3_SALES_SQL</text>
+<text x="503" y="759" fill="#152D43" font-size="21" font-weight="700" text-anchor="start" class="code">POC_H3_SALES_SQL</text>
 <text x="965" y="758" fill="#006C65" font-size="18" font-weight="700" text-anchor="end">(SQL 생성 · 실행)</text>
 <path d="M679 799V842" fill="none" stroke="#152D43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M671 839h16l-8 13Z" fill="#152D43"/>
@@ -63,21 +63,21 @@
 <path d="M9 5H3v29h28V5h-6M12 1h10v7H12zM9 20l6 6 10-12"/>
 </g>
 <text x="56" y="944" fill="#355F9C" font-size="21" font-weight="700" text-anchor="start">Agent (검토 담당)</text>
-<text x="56" y="980" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_N3_REVIEW</text>
+<text x="56" y="980" fill="#152D43" font-size="22" font-weight="700" text-anchor="start" class="code">POC_H3_REVIEW</text>
 <path d="M300 945H350" fill="none" stroke="#355F9C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="350" cy="945" r="4.5" fill="#355F9C"/>
 <rect x="350" y="853" width="658" height="184" rx="14" fill="white" stroke="#CCD9E2" stroke-width="1.5"/>
 <rect x="375" y="873" width="49" height="36" rx="9" fill="#355F9C" stroke="none" stroke-width="1.5"/>
 <text x="400" y="899" fill="white" font-size="22" font-weight="700" text-anchor="middle" class="code">03</text>
 <text x="439" y="900" fill="#355F9C" font-size="23" font-weight="700" text-anchor="start">Task (실제 조회 결과 검토)</text>
-<text x="375" y="941" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_N3_REVIEW_TASK</text>
+<text x="375" y="941" fill="#152D43" font-size="25" font-weight="700" text-anchor="start" class="code">POC_H3_REVIEW_TASK</text>
 <text x="375" y="979" fill="#405D70" font-size="20" font-weight="700" text-anchor="start" class="code">Tool</text>
-<text x="440" y="979" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_N3_REVIEW_TOOL</text>
-<text x="375" y="1014" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">저장된 SQL Tool 입력과 원시 결과를 확인해 답변 생성</text>
+<text x="440" y="979" fill="#152D43" font-size="22" font-weight="600" text-anchor="start" class="code">POC_H3_REVIEW_TOOL</text><text x="970" y="978" fill="#1E56A2" font-size="17" font-weight="600" text-anchor="end" class="code">CURRENT</text>
+<text x="375" y="1014" fill="#405D70" font-size="18" font-weight="500" text-anchor="start">SQL Tool 입력과 원시 결과를 대조해 answer_text 생성</text>
 <path d="M679 1037V1061" fill="none" stroke="#152D43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M671 1058h16l-8 13Z" fill="#152D43"/>
 <rect x="32" y="1072" width="976" height="62" rx="12" fill="#152D43" stroke="none" stroke-width="1.5"/>
-<text x="60" y="1112" fill="#DDF5F3" font-size="22" font-weight="700" text-anchor="start">Final Answer (답변 예시)</text>
+<text x="60" y="1112" fill="#DDF5F3" font-size="22" font-weight="700" text-anchor="start">Final Answer (최종 답변)</text>
 <text x="679" y="1115" fill="white" font-size="33" font-weight="700" text-anchor="middle" class="code">6063776.96</text>
-<text x="980" y="1111" fill="#ACDFD4" font-size="18" font-weight="600" text-anchor="end">기준 SQL 결과</text>
+<text x="980" y="1111" fill="#ACDFD4" font-size="18" font-weight="600" text-anchor="end">기준 SQL 일치</text>
 </svg>
