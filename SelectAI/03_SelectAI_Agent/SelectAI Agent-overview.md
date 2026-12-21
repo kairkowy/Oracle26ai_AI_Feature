@@ -1,6 +1,6 @@
-# Oracle Select AI Agent 소개
+# 기본 개념과 아키텍처
 
-> **적용 환경**: 이 폴더는 온프레미스 Oracle AI Database 26ai를 대상으로 합니다. 사용 RU의 지원 범위와 패키지·권한·네트워크 준비는 [공통 환경 구성](./OnPremises_Setup.md)에서 확인합니다.
+Oracle Select AI Agent의 [객체 구성도](#select-ai-agent-구조)와 [실행 흐름도](#select-ai-agent-실행-흐름)를 통해 자연어 질문이 Tool 호출과 최종 답변으로 이어지는 과정을 살펴봅니다. [Team 실행 방법](#select-ai-agent-실행-방법)에서는 SQL 세션에서 질문을 보내는 구문을 확인합니다.
 
 ## Select AI Agent란?
 
@@ -112,7 +112,9 @@ EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 
 객체를 처음 만들 때는 [SQL Tool 기본 Agent 예제](./Oracle26ai%20SelectAI%20Agent-HR.md)에서 HR 테이블을 조회합니다. SQL Tool을 활용한 업종별 집계는 [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md)에서 확인합니다.
 
-문서 검색은 [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md)에서 내장 RAG Tool을, [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)에서 PL/SQL 함수를 등록한 Tool을 사용합니다. [실습 목록](./README.md)에서 예제별 준비 자료를 확인합니다.
+문서 검색은 [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md)에서 내장 RAG Tool을, [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md)에서 PL/SQL 함수를 등록한 Tool을 사용합니다.
+
+[판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md)에서는 여러 Agent가 표준화, 조회, 검토를 나누어 처리합니다. [예제별 데이터 준비](./README.md#예제별-데이터-준비)에서 필요한 자료를 확인합니다.
 
 ## 온프레미스에서 사용할 도구
 
@@ -124,3 +126,5 @@ EXEC DBMS_CLOUD_AI_AGENT.CLEAR_TEAM;
 | WEBSEARCH·NOTIFICATION | 지원 RU에서 사용 가능하지만 검색 제공자나 이메일·Slack의 별도 서비스·인증·네트워크 설정이 필요합니다. 폐쇄망에서 자동으로 이용할 수 있는 기능은 아닙니다. |
 
 MCP 서버는 이 예제의 필수 구성 요소가 아닙니다. 26ai 문서에 소개된 Autonomous AI Database MCP Server를 온프레미스에 기본 제공되는 서비스로 해석하지 않습니다. [공식 개념 문서](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-concepts.html)
+
+[Select AI Agent 실습 목록](./README.md) · [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md) · [참조문서](./README.md#참조문서)

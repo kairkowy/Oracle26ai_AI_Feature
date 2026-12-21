@@ -1,10 +1,18 @@
-# 온프레미스 Select AI Agent 실습 환경
+# 환경 구성 - 서버 및 DBMS 준비
 
-이 문서는 **고객이 직접 관리하는 Oracle AI Database 26ai의 PDB**에서 이 폴더의 예제를 실행하기 위한 공통 준비와 점검 절차입니다. 확인 기준일은 2026-11-11입니다. 예제의 Ollama 모델과 데이터는 실습용 구성이고, Oracle 공식 문서의 필수 모델이나 공식 성능 검증 결과를 의미하지 않습니다.
+온프레미스 Oracle AI Database 26ai에서 Select AI Agent를 실행하기 위한 공통 준비 절차입니다. 실습에서는 Ollama를 사용합니다. 예제의 모델과 주소는 실제 서버 설정에 맞게 바꿉니다.
+
+| 준비 대상 | 할 일 | 확인 방법 |
+| --- | --- | --- |
+| LLM 서버 | Ollama에 예제에서 사용할 모델을 준비합니다. Nginx를 사용한다면 [프록시 설정](../99_SelectAI_ETC/Ollama_Proxy_Config.md)을 확인합니다. | 설치한 모델 이름과 AI Profile의 `model` 값이 일치해야 합니다. |
+| DB 서버 | LLM 서버의 이름과 포트를 확인합니다. 폴더 문서 검색 예제는 DB 서버에 PDF를 준비합니다. | DB 서버에서 LLM 주소에 접근할 수 있어야 합니다. PDF는 Oracle 실행 계정이 읽을 수 있어야 합니다. |
+| DBMS | 대상 PDB의 지원 버전, 패키지, 계정 권한과 네트워크 설정을 확인합니다. | 1~3절의 점검 SQL을 실행하고 실습 계정에서 `SELECT AI CHAT`으로 응답을 확인합니다. |
+
+준비가 끝나면 [예제별 데이터 준비](./README.md#예제별-데이터-준비)에서 필요한 자료를 확인합니다. 아래 4~6절은 Team을 구성한 뒤 실행 이력을 확인하고 실습 객체를 정리할 때 사용합니다.
 
 ## 1. 지원 버전과 환경 구분
 
-먼저 [Oracle Select AI 기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)의 **Oracle AI Database 23.26.1** 열을 확인합니다. 이 열에서 AI Agent, SQL·RAG·WEBSEARCH·NOTIFICATION 도구와 사용자 정의 PL/SQL 도구가 지원됩니다. 같은 표의 **23.7+** 열은 AI Agent와 내장 RAG가 지원되지 않습니다. 따라서 제품명이 26ai라는 사실이나 NL2SQL 실행 성공만으로 Agent 지원을 판단하지 않습니다. 다른 RU는 해당 RU의 문서와 지원표를 함께 확인합니다.
+이 문서의 지원 범위는 2026년 11월 11일에 확인했습니다. 먼저 [Oracle Select AI 기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)의 **Oracle AI Database 23.26.1** 열을 확인합니다. 이 열에서 AI Agent, SQL·RAG·WEBSEARCH·NOTIFICATION 도구와 사용자 정의 PL/SQL 도구가 지원됩니다. 같은 표의 **23.7+** 열은 AI Agent와 내장 RAG가 지원되지 않습니다. 따라서 제품명이 26ai라는 사실이나 NL2SQL 실행 성공만으로 Agent 지원을 판단하지 않습니다. 다른 RU는 해당 RU의 문서와 지원표를 함께 확인합니다.
 
 온프레미스에서는 DBMS_CLOUD 계열 패키지를 직접 설치·구성합니다. Autonomous의 사전 설치, DWROLE, 관리형 테이블스페이스, OCI 리소스 프린시펄 설정을 그대로 전제하지 않습니다. 로컬 LLM과 로컬 파일만 사용하는 예제에서 OCI 계정이나 Object Storage는 공통 필수 조건이 아닙니다. 외부 AI 제공자나 클라우드 저장소를 선택하면 해당 서비스의 인증과 네트워크 구성이 추가됩니다.
 
@@ -198,3 +206,5 @@ FETCH FIRST 10 ROWS ONLY;
 RAG 인덱스 삭제는 벡터 데이터까지 제거할 수 있으므로 일반 Agent 정리와 분리합니다. 벡터 테이블과 임베딩 모델은 사용자 데이터이므로 자동으로 삭제하지 않습니다.
 
 이 문서의 보강은 공식 문서와 예제 코드의 정적 대조를 기준으로 합니다. 실제 DB·Ollama에 접속한 실행 검증은 별도이며, 사용 RU와 모델에서 연결 → 단일 도구 → Team 순으로 확인합니다.
+
+[Select AI Agent 실습 목록](./README.md) · [참조문서](./README.md#참조문서)
