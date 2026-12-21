@@ -122,6 +122,20 @@ function check(out) {
   else {
     assert.deepEqual(values, { country: 'United States of America', gender: 'F', category: 'Baseball' });
     assert.ok(targets.includes('revenue') && targets.includes('SUM'));
+    if (out.expressionId) {
+      // 이 다섯 문장에 한해 상품군 전체의 매출 합계와 현재 대화의 RUNSQL 원문을 확인한다.
+      assert.equal(out.prompts.length, 1);
+      const {PROMPT, PROMPT_RESPONSE: sql} = out.prompts[0];
+      assert.equal(PROMPT, q.QUERY);
+      assert.equal(review.metric_check, 'MATCH');
+      assert.equal(review.sql_sha256, sha(sql));
+      const normalized = sql.replaceAll('"', '').replace(/\s+/g, ' ');
+      assert.match(normalized, /\bSUM\s*\(\s*(?:\w+\.)?AMOUNT_SOLD\s*\)/i);
+      assert.match(normalized, /\bPROD_CATEGORY\s*=\s*'Baseball'/i);
+      assert.match(normalized, /\bCOUNTRY_NAME\s*=\s*'United States of America'/i);
+      assert.match(normalized, /\bCUST_GENDER\s*=\s*'F'/i);
+      assert.doesNotMatch(normalized, /\bPROD_ID\s*=\s*'?\d|\bGROUP BY\b|\b(?:POC_STD_\w+|DATA_STANDARD)\b/i);
+    }
   }
   const native = parse(review.native_output_json);
   assert.equal(native.status, 'success');
@@ -135,7 +149,9 @@ function check(out) {
   assert.equal(review.answer_text, expected, 'PL/SQL display differs');
   assert.equal(out.responseRows.length, 1);
   assert.equal(out.responseRows[0].RESPONSE.trim(), expected, 'Final answer differs');
-  return { question: out.question, elapsedMs: out.elapsedMs, taskCount: out.history.length,
+  const expression = out.expressionId ?
+    { id: out.expressionId, sql: out.prompts[0].PROMPT_RESPONSE, metricCheck: review.metric_check } : {};
+  return { ...expression, question: out.question, elapsedMs: out.elapsedMs, taskCount: out.history.length,
     tools: out.toolHistory.map(t => t.TOOL_NAME), sqlTool: q.TOOL_NAME, action: q.ACTION,
     conditionValues: values, hintTargets: targets, querySha256: sha(q.QUERY),
     rawResultSha256: exec.native_result_sha256, reference: out.reference, observedRows: rows,
@@ -182,9 +198,11 @@ function negativeChecks(record) {
       r.prompts[0].PROMPT_RESPONSE=r.prompts[0].PROMPT_RESPONSE.replace(/\bPROD_ID"?\s*=\s*\d+/i,'PROD_ID = 9999');
     });
   }
-  if (record.ranking) {
+  if (record.ranking || record.expressionId) {
     reject('지표 확인값 누락',r=>alterReview(r,o=>{delete o.metric_check;}));
     reject('다른 SQL 이력',r=>{r.prompts[0].PROMPT_RESPONSE+=' ';});
+  }
+  if (record.ranking) {
     reject('조회 지표 변경',r=>{r.ranking.column=r.ranking.column==='QUANTITY_SOLD'?'AMOUNT_SOLD':'QUANTITY_SOLD';});
   }
   reject('표시할 금액 변경', r => alterReview(r, o => {

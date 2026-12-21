@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="876" viewBox="0 0 1160 876" role="img" aria-labelledby="title description" lang="ko">
+  <title id="title">서로 다른 질문을 같은 판매 조건으로 해석하는 과정</title>
+  <desc id="description">미국과 USA, 여자와 여성 등은 표준화 사전에서 같은 값으로 연결한다. 매상과 매출은 업무 정의에서 매출 합계로 연결한다. SQL Tool은 표준값과 Oracle 객체 메타데이터를 사용해 원천 판매 이력을 조회한다. 검토 후 질문별 답변을 기준 SQL과 비교한다.</desc>
+  <defs>
+    <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path d="M0 0L7 3.5 0 7Z" fill="#587083"/></marker>
+    <style>
+      text {font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;fill:#142F43;font-size:21px}
+      .title {font-size:30px;font-weight:700}
+      .section {font-size:23px;font-weight:700}
+      .sql {font-family:Consolas,'Liberation Mono',monospace;font-size:20px}
+      .flow {fill:none;stroke:#587083;stroke-width:2.5;marker-end:url(#arrow)}
+      .muted {fill:#465D70;font-size:18px}
+      .teal {fill:#006D62;font-weight:700}
+      .blue {fill:#1F518E;font-weight:700}
+      .white {fill:#fff}
+      .aqua {fill:#9FE3D3;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1160" height="876" fill="#F6F8FA"/>
+  <text class="title" x="36" y="50">표현이 달라도 조회 조건과 계산 기준은 같다</text>
+  <text class="muted" x="1124" y="48" text-anchor="end">전체 기간 · 야구용품 매출 합계</text>
+  <rect x="36" y="80" width="532" height="96" rx="14" fill="#152D43"/>
+  <rect x="592" y="80" width="532" height="96" rx="14" fill="#152D43"/>
+  <text class="aqua" x="58" y="114">질문 B</text>
+  <text class="white" x="58" y="151">미국 여자 고객의 야구용품 매상 총액은?</text>
+  <text class="aqua" x="614" y="114">질문 C</text>
+  <text class="white" x="614" y="151">USA 여성 고객의 Baseball 매출 합계는?</text>
+  <path class="flow" d="M302 176V212"/>
+  <path class="flow" d="M858 176V212"/>
+  <rect x="36" y="216" width="1088" height="288" rx="14" fill="#FFFFFF" stroke="#BBCAD5" stroke-width="1.5"/>
+  <text class="section" x="60" y="256">Task (표준화)</text>
+  <text class="sql" x="1098" y="255" text-anchor="end">POC_H3_STANDARD_TOOL</text>
+  <rect x="58" y="277" width="510" height="204" rx="12" fill="#E6F5F1"/>
+  <text class="teal" x="76" y="311">조건값을 찾는 사전</text>
+  <text class="sql" x="76" y="345">POC_STD_ALIAS + POC_STD_VALUE</text>
+  <text x="76" y="386">미국, USA</text><text class="sql" x="281" y="386">United States of America</text>
+  <text x="76" y="422">여자, 여성</text><text class="sql" x="281" y="422">F</text>
+  <text x="76" y="458">야구용품, Baseball</text><text class="sql" x="281" y="458">Baseball</text>
+  <rect x="592" y="277" width="510" height="204" rx="12" fill="#E9F1FC"/>
+  <text class="blue" x="610" y="311">지표와 집계를 정하는 업무 정의</text>
+  <text class="sql" x="610" y="345">POC_QUESTION_TERM + POC_AI_FIELD</text>
+  <text x="610" y="386">매상, 매출</text><text class="sql" x="814" y="386">revenue</text>
+  <text x="610" y="422">총액, 합계</text><text class="sql" x="814" y="422">SUM</text>
+  <text x="610" y="458">계산식</text><text class="sql" x="814" y="458">SUM(S.AMOUNT_SOLD)</text>
+  <path class="flow" d="M309 504V549"/>
+  <text class="muted" x="329" y="536">표준값, 지표, 집계</text>
+  <rect x="36" y="554" width="625" height="161" rx="14" fill="#FFFFFF" stroke="#BBCAD5" stroke-width="1.5"/>
+  <text class="section" x="60" y="593">Task (조회)</text>
+  <text class="sql" x="637" y="592" text-anchor="end">POC_H3_SALES_SQL</text>
+  <text class="blue" x="60" y="634">RUNSQL</text><text x="174" y="634">판매 이력에서 세 조건에 맞는 금액을 합산</text>
+  <text class="sql" x="60" y="681">SALES + PRODUCTS + CUSTOMERS + COUNTRIES</text>
+  <rect x="740" y="554" width="384" height="161" rx="14" fill="#FCF3E7" stroke="#E5CEAE" stroke-width="1.5"/>
+  <text class="section" x="760" y="593">Oracle 객체 메타데이터</text>
+  <text x="760" y="634">열, 데이터형, 키와 제약 조건</text>
+  <text x="760" y="679">상품 테이블과 열의 Annotation</text>
+  <path class="flow" d="M740 634H666"/>
+  <path class="flow" d="M309 715V750"/>
+  <rect x="36" y="755" width="1088" height="94" rx="14" fill="#152D43"/>
+  <text class="section white" x="60" y="795">Task (검토)</text>
+  <text class="white" x="60" y="828">같은 실행의 표준화 결과와 조회 이력, 집계식을 확인한다.</text>
+  <text class="aqua" x="1098" y="792" text-anchor="end">두 질문의 기준 금액</text>
+  <text class="title white" x="1098" y="830" text-anchor="end">6,063,776.96</text>
+</svg>

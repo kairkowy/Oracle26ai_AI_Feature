@@ -18,7 +18,7 @@
 
 상품과 판매는 PROD_ID, 판매와 고객은 CUST_ID, 고객과 국가는 COUNTRY_ID, 판매와 날짜는 TIME_ID로 연결한다. SALES 한 행을 상품 한 개나 주문 한 건과 동일시하지 않는다. 월별 집계는 연도를 포함한 YYYY-MM로 구분한다.
 
-기존 LAB의 SH를 재사용한다. 2026년 12월 21일에 판매 지표 표현 4개를 `POC_QUESTION_TERM`에 추가했다. 설치가 끝난 뒤 업무 질문을 처리할 때 사전은 읽기만 한다. SH에 통화 컬럼이 없어 금액만 반환한다. 환율 변환은 지원하지 않는다.
+LAB의 SH를 재사용한다. [표준화 사전과 메타정보 준비](../reference_data/README.md)에서 원천 데이터와 별도로 구성하는 실습 데이터를 확인할 수 있다. 설치가 끝난 뒤 업무 질문을 처리할 때 사전은 읽기만 한다. SH에 통화 컬럼이 없어 금액만 반환한다. 환율 변환은 지원하지 않는다.
 
 ## 2. 표준화는 표현을 실제 값에 연결한다
 
@@ -39,7 +39,7 @@
 
 표준화 사전은 영역, 기준값, 별칭으로 구성된다. 예를 들어 product 영역의 기준값은 상품 ID, 실제 DB 명칭, 한글명과 영문명을 구분해 저장한다. 한 기준값에 여러 별칭이 연결될 수 있고, 같은 영어명이 여러 상품에 연결될 수도 있다. 후자의 경우 실제 후보 중 하나를 사용자에게 확인한다.
 
-기존 POC_STANDARD가 용어 정규화·질문 검색·표시명 처리를 담당한다. POC_PRODUCT_RESOLVE는 사전에서 찾은 상품 ID로 PRODUCTS의 실제 명칭과 정가를 읽는다.
+`POC_STANDARD`가 용어 정규화·질문 검색·표시명 처리를 담당한다. POC_PRODUCT_RESOLVE는 사전에서 찾은 상품 ID로 PRODUCTS의 실제 명칭과 정가를 읽는다.
 
 상품 영역의 `POC_STD_ALIAS` 288행 중 한글은 144행이다. `POC_STD_VALUE.value_key`는 상품 ID이고 `db_value`는 실제 상품명이다. SQL Tool의 `canonical_values`에는 확정된 숫자 ID를 전달한다. [상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)에서 이전 사전과의 대응 관계를 확인할 수 있다.
 
@@ -81,9 +81,13 @@ Agent용 Profile은 conversation=false로 설정하고 Agent 프레임워크가 
 
 이전 Gate 방식의 POC_V2_RUNS/EXECS는 새 실행의 상태 저장소로 사용하지 않는다.
 
+### Oracle 객체 메타데이터
+
+테이블과 열 이름, 데이터형, 기본 키와 외래 키, Comment와 Annotation은 Oracle이 관리하는 객체 정보다. SQL Tool용 Profile은 조회 가능한 SH 객체와 사용할 메타데이터를 정한다. LAB에서는 `PRODUCTS` 테이블의 `AI_TERM_SEARCH`와 `PROD_NAME` 열의 `AI_TERM_LOOKUP`에 상품 식별과 조인 기준을 기록했다. [설정 SQL](../reference_data/05_product_annotations.sql) · [객체와 Profile 조회](../reference_data/06_check.sql)
+
 ### 표준화·메타정보 테이블
 
-아래 건수는 지표 검토 기능을 반영한 LAB 기준이다. 13개 테이블 중 `POC_QUESTION_TERM`만 96행에서 100행으로 늘었다. 기존 96행과 나머지 12개 테이블의 내용은 유지했다. 별도 환경에서 필요한 기존 객체를 만드는 seed 스크립트는 이 폴더에 포함하지 않는다.
+2026년 12월 21일 LAB에서 확인한 13개 테이블의 합계는 **758행**이다. [테이블 정의](../reference_data/01_schema.sql) · [표준화 사전 691행](../reference_data/02_dictionary.sql) · [업무 정의와 공통 설정 67행](../reference_data/03_metadata.sql) · [공통 패키지와 함수](../reference_data/04_standard_api.sql)
 
 | 테이블 | 주요 키·정보 | 건수 |
 |---|---|---:|

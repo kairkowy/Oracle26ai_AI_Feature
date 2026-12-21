@@ -6,6 +6,8 @@
 
 **표준화 결과는 조건값과 지표, 집계를 모두 확인한다.** 이 질문에서 기존 `POC_STANDARD.question_hints`는 매출액과 합계 힌트를 반환하지 않았다. Hybrid의 `POC_H3_CTX.standardize`는 두 힌트를 보완했다. [LAB 시험 D](./EVALUATION.md)에서 SQL Tool에 전달한 `QUERY`와 생성 SQL의 `SUM(s.AMOUNT_SOLD)`, 결과 `6063776.96`을 각각 확인했다.
 
+표준화 테이블을 처음 구성할 때는 [조직별 표현과 표준화 사전](../reference_data/README.md)에서 테이블 정의, 예제 데이터와 Annotation을 먼저 확인한다.
+
 ## 1. 표준화 사전을 어느 Tool에서 조회할지 정한다
 
 이 POC에서는 [`DBMS_CLOUD_AI_AGENT.CREATE_TOOL`](./NATIVE_SQL.md#03_agentssql)로 `POC_H3_STANDARD_TOOL` (표준화)을 등록하고 Task의 `tools`에 지정한다. 이 Tool에 연결한 PL/SQL 함수가 기존 표준화 테이블을 조회한다. SQL Tool의 Profile (모델과 조회 대상 설정)에 테이블 이름을 추가하는 것만으로는 어떤 표현을 어떤 기준값으로 바꿀지 정해지지 않는다.

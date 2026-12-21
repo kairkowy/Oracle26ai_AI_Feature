@@ -4,7 +4,7 @@
 
 ## 1. 기존 LAB에서 질문하기
 
-먼저 `multi_agent_poc` 폴더에서 설치 상태에 맞는 절차를 선택한다.
+먼저 `multi_agent_poc` 폴더에서 설치 상태에 맞는 절차를 선택한다. 기존 LAB에서는 [조회 전용 점검](../reference_data/06_check.sql)으로 사전, 메타정보와 상품 Annotation을 확인할 수 있다. 기존 객체와 사전은 그대로 사용한다.
 
 - **신규 설치**는 [4절](#4-다른-실습-환경에서-처음-설치하기)부터 진행한다.
 - **지표 검토와 상품 ID 전달을 모두 적용한 H3**는 아래 업데이트를 건너뛰고 새 대화에서 Team을 지정한다.
@@ -128,7 +128,7 @@ SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무
 
 ## 4. 다른 실습 환경에서 처음 설치하기
 
-1. [원천과 사전 목록](./DATA_AND_MEMORY.md)을 확인한다. SH 테이블 5개와 기존 사전·메타정보, `POC_STANDARD`, `POC_PRODUCT_RESOLVE`가 필요하다. 이 폴더는 기존 객체를 재사용한다. 설치 계정에 `POC_QUESTION_TERM` 등록 권한과 실행 이력 조회 권한이 필요하다. 설치문은 사전 잠금을 즉시 얻지 못하거나 기존 표현의 뜻과 충돌하면 중단한다.
+1. [SH 테이블 5개](./DATA_AND_MEMORY.md)를 준비한다. 사전과 업무 정의, `POC_STANDARD`, `POC_PRODUCT_RESOLVE`가 없으면 [사전 생성 및 등록 SQL](../reference_data/README.md)을 실행한다. 상품 Annotation을 확인하고 필요할 때만 [두 설명을 설정](../reference_data/05_product_annotations.sql)한다. 예제 데이터의 질문 용어 100개에는 설치문이 확인하는 지표 표현 4개가 포함된다. 설치 계정에 `POC_QUESTION_TERM` 등록 권한과 실행 이력 조회 권한이 필요하다. 설치문은 사전 잠금을 즉시 얻지 못하거나 기존 표현의 뜻과 충돌하면 중단한다.
 2. `DBMS_CLOUD_AI` 및 `DBMS_CLOUD_AI_AGENT` 사용 권한과 모델 연결을 확인한다. LAB에서 사용한 모델은 `granite4.1:8b`다. `POC_N3_AGENT_PROFILE`, `POC_N3_PRODUCT_PROFILE`, `POC_N3_SALES_PROFILE`이 **모두 없을 때만** `POC_AI_PROFILE`과 [연결 설정](./NATIVE_SQL.md#01_profilessql)을 확인한 뒤 `@hybrid/01_profiles.sql`을 먼저 실행한다. 세 개가 모두 있으면 해당 설정을 확인하고 3단계로 간다. 일부만 있으면 일괄 생성과 신규 설치가 모두 중단되므로 먼저 누락된 Profile을 준비한다.
 3. `multi_agent_poc` 디렉터리에서 `@install.sql`을 한 번 실행한다. [사전 점검](./NATIVE_SQL.md#00_prechecksql)이 H3 객체 중복을 거부한다. 일부만 생성된 경우 `USER_ERRORS`와 Agent 객체 상태를 확인하고 누락된 단계부터 복구한다. Oracle DDL의 앞 단계가 자동으로 취소되지는 않는다.
 4. 1절의 조회와 3절의 이력을 대조한다. [이전 Gate](./LEGACY_GATE_V2.md)와 N3 이력은 독립적으로 보존했다.
@@ -145,6 +145,7 @@ node hybrid/tests/run.cjs synonym
 node hybrid/tests/run.cjs standard
 node hybrid/tests/run.cjs shirt
 node hybrid/tests/run.cjs show
+node hybrid/tests/run.cjs expressions
 node hybrid/tests/run.cjs sales
 node hybrid/tests/run.cjs purchase
 node hybrid/tests/run.cjs product
@@ -159,6 +160,7 @@ node hybrid/tests/run.cjs empty
 |---|---|
 | `dictionary` | 기존 상품 표현 144개를 사전과 대조하고 같은 144개의 표현을 포함한 질문을 표준화한다. LLM은 호출하지 않는다. |
 | `contracts` | 표준화, 후보 선택, 상태와 검토 함수를 검사한다. |
+| `expressions` | [다섯 질문](../reference_data/README.md)을 각각 새 대화에서 `SELECT AI AGENT`로 실행한다. 표준값, 지표와 집계, SQL 이력, 기준값과 최종 답변을 확인한다. 한 질문은 `A01`, `B`, `C`, `D`, `E` 중 하나로 지정한다. |
 | `show` | 같은 문장 10회와 다른 표현 4건의 SQL을 출력한다. 생성문을 검토한 후 별도 읽기 전용 트랜잭션에서 [기준 SQL](./EVALUATION.md#3-생성-sql과-기준-sql)과 대조한다. |
 | `sales`, `purchase`, `product`, `variant`, `repeat` | 전체 Agent의 매출 및 상품 조회와 표현별 응답을 검사한다. |
 | `quantity`, `revenue`, `empty` | 2021년 판매 수량과 매출액 상위 5개 상품, 2001년 판매 수량 조회의 빈 결과를 확인한다. |

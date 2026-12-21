@@ -6,6 +6,7 @@
 
 | 설치 상태 | 시작할 곳 |
 |---|---|
+| SH 테이블이 있고 표준화 사전과 공통 함수가 없음 | [사전과 업무 메타정보 생성 및 Annotation 설정](../reference_data/README.md)을 먼저 진행한다. |
 | H3가 없고 공유 Profile 세 개도 없음 | `POC_AI_PROFILE`과 연결 설정을 확인하고 [Profile 준비](#01_profilessql)를 먼저 실행한다. |
 | H3가 없고 공유 Profile 세 개가 모두 있음 | [신규 설치](#installsql)를 한 번 실행한다. 설치문이 호출하는 파일은 다시 실행하지 않는다. |
 | 공유 Profile이 일부만 있음 | 누락된 Profile과 기존 설정을 먼저 확인한다. 일괄 생성과 신규 설치는 모두 중단된다. |

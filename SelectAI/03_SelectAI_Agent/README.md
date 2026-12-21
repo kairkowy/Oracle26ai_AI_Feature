@@ -36,7 +36,7 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 > 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
 
-`POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. [표준화 사전](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)을 통해 ‘프로 단풍나무 야구방망이’와 ‘프로 메이플 배트’가 같은 상품 ID로 연결되는지, 두 질문의 매출액이 같은지 확인합니다.
+`POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. 조직마다 다르게 묻는 “매출액 합계”와 “매상 총액”을 [공통 표준화 사전](./multi_agent_poc/reference_data/README.md)으로 해석합니다. [상품 한글명과 동의어](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)로 같은 상품을 지정했을 때도 매출액이 일치하는지 확인합니다.
 
 [구조도와 객체 이름](./multi_agent_poc/docs/ARCHITECTURE.md) · [평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md) · [실행 검증 기록](./multi_agent_poc/docs/VALIDATION.md)
 
@@ -50,7 +50,7 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 | [관광 데이터 분석 Agent 예제](./SAIAgent-analytic-agent-example.md#준비한-데이터에-따라-실습-선택) | 업종별 분석은 `TOUR_HIST_TBL`, 성별 분석은 `TOUR_HIST_TBL_ENG` | 결제 금액의 단위와 한 행이 의미하는 범위를 확인합니다. |
 | [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md#1-db-서버의-pdf-폴더-연결) | PDF, `DOC_DIR`, `MULTILINGUAL_E5_SMALL` | DB 서버에서 파일을 읽을 수 있는지, 임베딩 모델의 출력 차원이 인덱스 설정과 일치하는지 확인합니다. |
 | [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md#사전-준비) | `RAG_TBL_V`와 문서 벡터를 생성할 때 사용한 임베딩 모델 | 문서번호, 청크 ID, 내용, 벡터 컬럼과 질의 벡터의 차원을 확인합니다. |
-| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/docs/DATA_AND_MEMORY.md) | SH의 `PRODUCTS`, `SALES`, `TIMES`, `CUSTOMERS`, `COUNTRIES`와 `POC_STD_*` 사전 | 기존 함수와 메타정보를 확인하고 데이터를 재사용합니다. 이전 실습의 `DATA_STANDARD`는 별도로 설치하지 않습니다. |
+| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/docs/DATA_AND_MEMORY.md) | SH의 `PRODUCTS`, `SALES`, `TIMES`, `CUSTOMERS`, `COUNTRIES`와 `POC_STD_*` 사전 | SH를 재사용합니다. [사전과 메타정보 준비 SQL](./multi_agent_poc/reference_data/README.md)에서 예제 데이터와 Annotation 설정을 확인합니다. |
 
 ## [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md)
 

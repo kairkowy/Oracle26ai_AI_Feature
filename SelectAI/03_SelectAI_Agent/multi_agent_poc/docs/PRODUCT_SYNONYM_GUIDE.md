@@ -143,6 +143,8 @@ SELECT AI AGENT 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품�
 
 기존 상품 사전을 사용할 때는 상품 ID의 누락, 상품명 변경, 정규화 뒤 여러 ID에 연결되는 표현을 점검한다. 한 상품의 동의어가 늘어도 Agent의 지침에 목록을 복사할 필요는 없다. 새 표현은 사전에 등록하고 표준명과 동의어가 같은 ID와 기준값을 반환하는지 시험한다.
 
+현재 사전의 [생성 SQL](../reference_data/01_schema.sql)과 [한글 표현 등록 SQL](../reference_data/02_dictionary.sql)을 확인할 수 있다. [조회 전용 점검](../reference_data/06_check.sql)의 5번 쿼리는 한글 표현 144개를 상품 ID별로 보여준다.
+
 LAB에서는 [이전 실습의 등록 자료](../legacy/annotation_info_table/scripts/prepare_data_standard.sql)와 현재 사전을 대조했다. 상품 72개와 한글 표현 144개가 모두 일치해 기존 데이터를 그대로 사용했다. `node hybrid/tests/run.cjs dictionary`는 등록 자료를 파일로 읽고 현재 사전과 함수의 결과를 비교한다. SQL 파일을 실행하지 않는다.
 
 [이전 검색 전용 Agent의 구성과 당시 진단 기록](../legacy/annotation_info_table/README.md)에는 별도 Profile과 Team으로 `SHOWSQL`을 시도했던 과정이 남아 있다. 당시 실험의 미완료 상태와 현재 H3의 `RUNSQL` 시험은 [검증 기록](./VALIDATION.md)에서 구분한다.

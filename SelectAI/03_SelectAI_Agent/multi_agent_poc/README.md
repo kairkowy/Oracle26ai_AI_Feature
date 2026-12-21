@@ -2,7 +2,7 @@
 
 **[고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)** · [상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md) · [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [검증 기록](./docs/VALIDATION.md)
 
-Oracle Select AI Agent가 한국어 질문에서 기존 표준화 사전과 메타정보를 참조해 판매 이력을 조회하는 실습이다. LAB에서 아래 질문에 **6063776.96**을 반환했다. 판매 이력에 통화 컬럼이 없어 단위를 붙이지 않았다.
+서로 다른 조직에서 같은 판매 실적을 “매출액 합계”, “매상 총액”, “총 구매금액”으로 묻는다고 가정한다. Oracle Select AI Agent가 [표준화 사전과 업무 메타정보](./reference_data/README.md)를 사용해 같은 조건과 집계식으로 해석하는지 확인한다. 아래 질문에 대한 LAB의 답은 **6,063,776.96**이다. 판매 이력에는 통화 열이 없어 단위를 붙이지 않았다.
 
 ```sql
 SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
@@ -14,7 +14,7 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 `SELECT AI AGENT`로 질문하면 Team이 표준화, 조회, 검토를 순서대로 수행한다. PL/SQL 함수가 사전에서 확인한 업무 조건을 전달하고, Oracle Select AI가 SQL을 생성해 실행한다. 조회 대상은 SH의 상품, 판매, 고객, 국가, 날짜다. 업무 데이터 변경과 환율 변환은 제외한다.
 
-평가 기준은 두 가지다. **같은 질문을 반복하면 같은 SQL이 생성되는가?** **같은 뜻을 다르게 표현해도 같은 결과가 나오는가?** 표준화 함수와 SQL Tool의 [평가 방법과 측정 결과](./docs/EVALUATION.md)는 전체 Agent 시험과 구분해 기록했다.
+조직별 차이는 질문의 표현에 반영한다. 조직 ID나 조직별 사전은 사용하지 않는다. 평가 기준은 두 가지다. **같은 질문을 반복하면 같은 SQL이 생성되는가?** **같은 뜻을 다르게 표현해도 같은 결과가 나오는가?** 표준화 함수와 SQL Tool의 [평가 방법과 측정 결과](./docs/EVALUATION.md)는 전체 Agent 시험과 구분해 기록했다.
 
 ### 전체 Agent 시험
 
@@ -35,7 +35,7 @@ LAB에서 `SELECT AI AGENT`로 질문하고, Team의 실행 이력과 생성 SQL
 
 이 질문에서 “프로 단풍나무 야구방망이”는 “프로 메이플 배트”의 동의어다. 표준화 Task가 `POC_PRODUCT_RESOLVE`로 상품 ID 129를 확인한다. 조회 Task는 이 ID와 국가, 성별, 연도를 사용하고 검토 Task는 집계 결과를 확인한다. 두 표현으로 각각 질문했을 때 생성된 SQL 원문이 같았고, 두 답변 모두 판매 이력 268행의 합계인 **53,347.67**과 일치했다.
 
-[상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md)은 이 POC의 표준화 단계다. 한글 표준명 72개와 동의어 72개는 기존 사전에서 재사용했다. 이전 검색 실습의 별도 Team을 설치할 필요가 없다. [질문별 검증 기록](./docs/VALIDATION.md)
+[상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md)은 이 POC의 표준화 단계다. SH 상품 72개에 맞춰 한글 표준명 72개와 동의어 72개를 만들어 [공통 사전에 등록했다](./reference_data/02_dictionary.sql). 이전 검색 실습의 별도 Team을 설치할 필요가 없다. [질문별 검증 기록](./docs/VALIDATION.md)
 
 ## 2. 질문에서 조회 결과까지
 
@@ -63,9 +63,9 @@ LAB에서 `SELECT AI AGENT`로 질문하고, Team의 실행 이력과 생성 SQL
 
 ## 4. 데이터와 메모리
 
-판매 이력 918,843행과 상품 72개 등 기존 SH 데이터, 표준화·메타정보 13개 테이블을 재사용했다. `POC_STD_ALIAS`와 `POC_STD_VALUE`에서 업무 표현을 실제 DB 값으로 연결한다. `POC_QUESTION_TERM`은 지표와 집계에 쓰고, `POC_AI_*`는 데이터셋과 필드, 조인 정보를 제공한다.
+LAB의 판매 이력 918,843행과 상품 72개를 재사용했다. [사전과 메타정보 준비](./reference_data/README.md)에서 테이블 13개와 예제 데이터 758행, 공통 함수와 Annotation 설정을 확인할 수 있다. `POC_STD_ALIAS`와 `POC_STD_VALUE`에서 업무 표현을 실제 DB 값으로 연결한다. `POC_QUESTION_TERM`은 지표와 집계에 쓰고, `POC_AI_*`는 데이터셋과 필드, 조인 정보를 제공한다.
 
-판매 지표 표현 4개를 `POC_QUESTION_TERM`에 추가했다. `metric_plan`에 지표 열과 집계 함수를 담고, 상품 순위 질문에는 상품 ID, 정렬 방향, 상위 개수와 동점 기준도 포함한다.
+Oracle 객체 메타데이터에는 열과 제약 조건 외에 [상품 테이블과 영문 상품명 열의 Annotation](./reference_data/05_product_annotations.sql)이 포함된다. `metric_plan`에 지표 열과 집계 함수를 담고, 상품 순위 질문에는 상품 ID, 정렬 방향, 상위 개수와 동점 기준도 포함한다.
 
 표준화·검토 Agent는 Tool에 `CURRENT`만 전달한다. PL/SQL 함수가 현재 대화와 실행 ID로 첫 Task의 `INPUT`에서 원문을 읽는다. `state_variables` (실행 상태 변수)에 표준화 문맥과 실제 SQL Tool 입출력을 저장한다. 이 값은 같은 실행에서 전달되고 Agent의 대화 메모리와 구분된다.
 
@@ -97,6 +97,7 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 | 문서 | 내용 |
 |---|---|
 | [고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md) | 업무 기준을 정하고 사전, 조회, 검토, 시험을 연결하는 방법 |
+| [조직별 질문과 표준화 사전](./reference_data/README.md) | 사전 생성과 등록 SQL, 업무 메타정보, Annotation, 조회 전용 점검 |
 | [상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md) | 표준명과 동의어를 상품 ID에 연결하고 판매 조건과 함께 조회하는 방법 |
 | [실행 가이드](./docs/RUNBOOK.md) | 최초 설치, 세션 설정, 질문과 실행 이력 확인 |
 | [프로그램 설명](./docs/PROGRAMS.md) · [SQL 원문](./docs/NATIVE_SQL.md) | 실행 순서와 파일별 역할, 주석을 포함한 소스 |

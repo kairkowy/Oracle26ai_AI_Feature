@@ -1,0 +1,1456 @@
+-- POC에서 만든 표현과 SH의 실제 기준값을 등록한다. 업무 테이블에는 쓰지 않는다.
+-- 한글 상품 표현은 표준명 72개와 동의어 72개다. VALUE_KEY가 실제 상품 ID이다.
+WHENEVER OSERROR EXIT FAILURE ROLLBACK
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+SET DEFINE OFF
+SET SQLBLANKLINES ON
+
+-- 이미 사용 중인 테이블에 예제 데이터를 덧붙이지 않는다.
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT (SELECT COUNT(*) FROM POC_STD_DOMAIN) +
+         (SELECT COUNT(*) FROM POC_STD_VALUE) +
+         (SELECT COUNT(*) FROM POC_STD_ALIAS) +
+         (SELECT COUNT(*) FROM POC_QUESTION_TERM)
+    INTO n FROM dual;
+  IF n <> 0 THEN
+    RAISE_APPLICATION_ERROR(-20603, 'Reference rows already exist.');
+  END IF;
+END;
+/
+
+-- POC_STD_DOMAIN · 표준화 도메인과 실행 계획 필드 연결 (5행)
+INSERT INTO POC_STD_DOMAIN (DOMAIN_KEY, FIELD_KEY, DESCRIPTION)
+VALUES ('category', 'category', 'PRODUCTS.PROD_CATEGORY의 원문 영문 분류');
+INSERT INTO POC_STD_DOMAIN (DOMAIN_KEY, FIELD_KEY, DESCRIPTION)
+VALUES ('country', 'country', 'COUNTRIES.COUNTRY_NAME의 원문 영문 국가명');
+INSERT INTO POC_STD_DOMAIN (DOMAIN_KEY, FIELD_KEY, DESCRIPTION)
+VALUES ('currency', 'currency', '원본에 없는 통화를 POC 설정으로 명시. 코드 표준화만 수행');
+INSERT INTO POC_STD_DOMAIN (DOMAIN_KEY, FIELD_KEY, DESCRIPTION)
+VALUES ('gender', 'gender', 'CUSTOMERS.CUST_GENDER의 실제 M/F 값');
+INSERT INTO POC_STD_DOMAIN (DOMAIN_KEY, FIELD_KEY, DESCRIPTION)
+VALUES ('product', 'product_id', '원본 상품 ID와 영문 상품명에 연결하는 한영 상품 사전');
+
+-- POC_STD_VALUE · 도메인별 원본 표준값과 한글·영문 표시명 (117행)
+
+-- category · PRODUCTS.PROD_CATEGORY의 원문 영문 분류
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('category', 'Baseball', 'Baseball', '야구', 'Baseball');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('category', 'Cricket', 'Cricket', '크리켓', 'Cricket');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('category', 'Golf', 'Golf', '골프', 'Golf');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('category', 'Soccer / Football', 'Soccer / Football', '축구', 'Soccer / Football');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('category', 'Tennis', 'Tennis', '테니스', 'Tennis');
+
+-- country · COUNTRIES.COUNTRY_NAME의 원문 영문 국가명
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Argentina', 'Argentina', '아르헨티나', 'Argentina');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Australia', 'Australia', '호주', 'Australia');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Brazil', 'Brazil', '브라질', 'Brazil');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Canada', 'Canada', '캐나다', 'Canada');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Chile', 'Chile', '칠레', 'Chile');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'China', 'China', '중국', 'China');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Denmark', 'Denmark', '덴마크', 'Denmark');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Egypt', 'Egypt', '이집트', 'Egypt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'France', 'France', '프랑스', 'France');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Germany', 'Germany', '독일', 'Germany');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Hungary', 'Hungary', '헝가리', 'Hungary');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'India', 'India', '인도', 'India');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Ireland', 'Ireland', '아일랜드', 'Ireland');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Israel', 'Israel', '이스라엘', 'Israel');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Italy', 'Italy', '이탈리아', 'Italy');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Japan', 'Japan', '일본', 'Japan');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Kuwait', 'Kuwait', '쿠웨이트', 'Kuwait');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Malaysia', 'Malaysia', '말레이시아', 'Malaysia');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Mexico', 'Mexico', '멕시코', 'Mexico');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Netherlands', 'Netherlands', '네덜란드', 'Netherlands');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'New Zealand', 'New Zealand', '뉴질랜드', 'New Zealand');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Nigeria', 'Nigeria', '나이지리아', 'Nigeria');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Poland', 'Poland', '폴란드', 'Poland');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Romania', 'Romania', '루마니아', 'Romania');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Saudi Arabia', 'Saudi Arabia', '사우디', 'Saudi Arabia');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Singapore', 'Singapore', '싱가포르', 'Singapore');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'South Africa', 'South Africa', '남아공', 'South Africa');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Spain', 'Spain', '스페인', 'Spain');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Sweden', 'Sweden', '스웨덴', 'Sweden');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Switzerland', 'Switzerland', '스위스', 'Switzerland');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Thailand', 'Thailand', '태국', 'Thailand');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Turkey', 'Turkey', '튀르키예', 'Turkey');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'United Kingdom', 'United Kingdom', '영국', 'United Kingdom');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'United States of America', 'United States of America', '미국', 'United States of America');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('country', 'Zimbabwe', 'Zimbabwe', '짐바브웨', 'Zimbabwe');
+
+-- currency · 원본에 없는 통화를 POC 설정으로 명시. 코드 표준화만 수행
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('currency', 'EUR', 'EUR', '유로', 'Euro');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('currency', 'KRW', 'KRW', '대한민국 원', 'Korean won');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('currency', 'USD', 'USD', '미국 달러', 'US dollar');
+
+-- gender · CUSTOMERS.CUST_GENDER의 실제 M/F 값
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('gender', 'F', 'F', '여성', 'Female');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('gender', 'M', 'M', '남성', 'Male');
+
+-- product · 원본 상품 ID와 영문 상품명에 연결하는 한영 상품 사전
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '113', 'Cricket Ball', '가죽 크리켓 공', 'Cricket Ball');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '114', 'Cricket Ball - Training Ball', '훈련용 크리켓 공', 'Cricket Ball - Training Ball');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '115', 'Plastic - Beach Cricket Ball', '플라스틱 비치 크리켓 공', 'Plastic - Beach Cricket Ball');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '116', 'Catchers Helmet', '포수용 헬멧', 'Catchers Helmet');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '117', 'Plastic - Beach Cricket Wickets', '플라스틱 비치 크리켓 위켓', 'Plastic - Beach Cricket Wickets');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '118', 'Cricket Bails', '크리켓 베일', 'Cricket Bails');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '119', 'Cricket Bails - Junior', '주니어 크리켓 베일', 'Cricket Bails - Junior');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '120', 'Cricket Peak Cap', '크리켓 챙모자', 'Cricket Peak Cap');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '121', 'Cricket - Athletic Guard Cup', '크리켓 보호 컵', 'Cricket - Athletic Guard Cup');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '122', 'Wide Brim Hat', '크리켓 넓은 챙 모자', 'Wide Brim Hat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '123', 'Helmet', '크리켓 헬멧', 'Helmet');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '124', 'Wicket Keeper Gloves', '위켓키퍼 장갑', 'Wicket Keeper Gloves');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '125', 'Bucket Hat', '크리켓 버킷햇', 'Bucket Hat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '126', 'Spiked Shoes', '크리켓 스파이크화', 'Spiked Shoes');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '127', 'Genuine Series MIX Wood Bat', '제뉴인 시리즈 믹스 목재 배트', 'Genuine Series MIX Wood Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '128', 'Slugger Youth Series Maple Bat', '슬러거 유소년 시리즈 메이플 배트', 'Slugger Youth Series Maple Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '129', 'Pro Maple Bat', '프로 메이플 배트', 'Pro Maple Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '13', 'Soccer Goal - Portable', '이동식 축구 골대', 'Soccer Goal - Portable');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '130', 'Pro Maple Youth Bat', '프로 메이플 유소년 배트', 'Pro Maple Youth Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '131', 'Soccer Ball - Size 4', '4호 축구공', 'Soccer Ball - Size 4');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '132', 'Soccer Ball - Size 5', '5호 축구공', 'Soccer Ball - Size 5');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '133', 'Goal Keeper Gloves', '골키퍼 장갑', 'Goal Keeper Gloves');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '134', 'Shin Guards', '축구 정강이 보호대', 'Shin Guards');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '135', 'Gear Bag', '축구 장비 가방', 'Gear Bag');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '136', 'Soccer Jersey', '축구 유니폼 상의', 'Soccer Jersey');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '137', 'Soccer Cleats - Junior', '주니어 축구화', 'Soccer Cleats - Junior');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '138', 'Soccer Cleats - Adult', '성인 축구화', 'Soccer Cleats - Adult');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '139', 'Tennis Balls Heavy Duty Felt 3', '고내구성 펠트 테니스공 3개', 'Tennis Balls Heavy Duty Felt 3');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '14', 'Pitching Machine and Batting Cage Combo', '피칭 머신과 타격 케이지 세트', 'Pitching Machine and Batting Cage Combo');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '140', 'Tennis Strings Natural Gut', '천연 거트 테니스 스트링', 'Tennis Strings Natural Gut');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '141', 'Tennis Strings Synthetic Gut', '합성 거트 테니스 스트링', 'Tennis Strings Synthetic Gut');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '142', 'Tennis Strings Hybrids', '하이브리드 테니스 스트링', 'Tennis Strings Hybrids');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '143', 'Tennis Strings Polyester', '폴리에스터 테니스 스트링', 'Tennis Strings Polyester');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '144', 'Tennis Grip Overgrip Tacky', '점착형 테니스 오버그립', 'Tennis Grip Overgrip Tacky');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '145', 'Practice Tennis Balls', '연습용 테니스공', 'Practice Tennis Balls');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '146', 'Regular Duty Tennis Balls', '레귤러 듀티 테니스공', 'Regular Duty Tennis Balls');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '147', 'Cushioned Grip', '쿠션 그립', 'Cushioned Grip');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '148', 'Tennis Balls 12 Pack', '테니스공 12개 묶음', 'Tennis Balls 12 Pack');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '15', 'Right-Handed Graphite Shaft Iron Set', '오른손잡이용 그라파이트 샤프트 아이언 세트', 'Right-Handed Graphite Shaft Iron Set');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '16', 'Sonic Core Graphite Racquet', '소닉 코어 그라파이트 라켓', 'Sonic Core Graphite Racquet');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '17', 'Soccer Goal - Official', '공식 규격 축구 골대', 'Soccer Goal - Official');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '18', 'Lithium Electric Golf Caddy', '리튬 배터리 전동 골프 캐디', 'Lithium Electric Golf Caddy');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '19', 'Cricket Bat Bag', '크리켓 배트 가방', 'Cricket Bat Bag');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '20', 'Match Used Autograph Racquet', '경기 사용 사인 라켓', 'Match Used Autograph Racquet');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '21', 'Speed Trainer Bats and Training Program', '스피드 트레이너 배트와 훈련 프로그램', 'Speed Trainer Bats and Training Program');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '22', 'MLB Official Game Baseball w/ Display Case', '전시 케이스 포함 MLB 공식 경기구', 'MLB Official Game Baseball w/ Display Case');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '23', 'Plastic Cricket Bat', '플라스틱 크리켓 배트', 'Plastic Cricket Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '24', 'Endurance Coolcore 1/2 Zip Pullover', '엔듀런스 쿨코어 반집업 풀오버', 'Endurance Coolcore 1/2 Zip Pullover');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '25', '5 Point Batting Tee', '5포인트 배팅 티', '5 Point Batting Tee');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '26', 'Pro Style Batting Tee', '프로 스타일 배팅 티', 'Pro Style Batting Tee');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '27', 'Bucket of 24 Synthetic Baseballs', '합성 야구공 24개 버킷', 'Bucket of 24 Synthetic Baseballs');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '28', 'English Willow Cricket Bat', '잉글리시 윌로 크리켓 배트', 'English Willow Cricket Bat');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '29', 'Limited Edition Racquet', '한정판 테니스 라켓', 'Limited Edition Racquet');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '30', 'Linseed Oil', '아마인유', 'Linseed Oil');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '31', 'Fiber Tape', '섬유 테이프', 'Fiber Tape');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '32', 'Bucket of 24 Leather Baseballs', '가죽 야구공 24개 버킷', 'Bucket of 24 Leather Baseballs');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '33', 'Baseball Is Life Cap', '베이스볼 이즈 라이프 모자', 'Baseball Is Life Cap');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '34', '11.5" Youth Triple Stripe Series Glove', '11.5인치 유소년 트리플 스트라이프 글러브', '11.5" Youth Triple Stripe Series Glove');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '35', 'Catchers Mitt', '포수 미트', 'Catchers Mitt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '36', '12" Premium Series Glove', '12인치 프리미엄 시리즈 글러브', '12" Premium Series Glove');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '37', '12.75" Premium Series Glove', '12.75인치 프리미엄 시리즈 글러브', '12.75" Premium Series Glove');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '38', '11" Youth Field Master Glove', '11인치 유소년 필드 마스터 글러브', '11" Youth Field Master Glove');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '39', '13" Field Master Series Glove', '13인치 필드 마스터 시리즈 글러브', '13" Field Master Series Glove');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '40', 'Team shirt', '서인도제도 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '41', 'Team shirt', '남아프리카공화국 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '42', 'Team shirt', '뉴질랜드 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '43', 'Team shirt', '호주 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '44', 'Team shirt', '인도 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '45', 'Team shirt', '잉글랜드 크리켓 대표팀 셔츠', 'Team shirt');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '46', '2 Competition Grade NFHS Baseballs', 'NFHS 경기용 야구공 2개', '2 Competition Grade NFHS Baseballs');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '47', '6 Gallon Empty Ball Bucket', '6갤런 빈 야구공 버킷', '6 Gallon Empty Ball Bucket');
+INSERT INTO POC_STD_VALUE (DOMAIN_KEY, VALUE_KEY, DB_VALUE, KO_NAME, EN_NAME)
+VALUES ('product', '48', 'Indoor Cricket Ball', '실내 크리켓 공', 'Indoor Cricket Ball');
+
+-- POC_STD_ALIAS · 일반 한영 동의어와 비교용 정규화 문자열 (469행)
+
+-- category · PRODUCTS.PROD_CATEGORY의 원문 영문 분류
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', 'Baseball', 'BASEBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', 'Baseball equipment', 'BASEBALLEQUIPMENT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', 'Baseball gear', 'BASEBALLGEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', '베이스볼', '베이스볼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', '야구', '야구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Baseball', '야구용품', '야구용품', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', 'Cricket', 'CRICKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', 'Cricket equipment', 'CRICKETEQUIPMENT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', 'Cricket gear', 'CRICKETGEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', '크리켓', '크리켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', '크리켓용품', '크리켓용품', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Cricket', '크리켓장비', '크리켓장비', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', 'Golf', 'GOLF', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', 'Golf equipment', 'GOLFEQUIPMENT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', 'Golf gear', 'GOLFGEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', '골프', '골프', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', '골프용품', '골프용품', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Golf', '골프장비', '골프장비', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', 'Football', 'FOOTBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', 'Football equipment', 'FOOTBALLEQUIPMENT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', 'Football gear', 'FOOTBALLGEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', 'Soccer', 'SOCCER', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', 'Soccer / Football', 'SOCCERFOOTBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', '축구', '축구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', '축구용품', '축구용품', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Soccer / Football', '풋볼', '풋볼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', 'Tennis', 'TENNIS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', 'Tennis equipment', 'TENNISEQUIPMENT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', 'Tennis gear', 'TENNISGEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', '정구', '정구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', '테니스', '테니스', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('category', 'Tennis', '테니스용품', '테니스용품', 'KO', 'PHRASE');
+
+-- country · COUNTRIES.COUNTRY_NAME의 원문 영문 국가명
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Argentina', 'Argentina', 'ARGENTINA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Argentina', '아르헨티나', '아르헨티나', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Argentina', '아르헨티나공화국', '아르헨티나공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Australia', 'Australia', 'AUSTRALIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Australia', '오스트레일리아', '오스트레일리아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Australia', '호주', '호주', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Brazil', 'Brazil', 'BRAZIL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Brazil', '브라질', '브라질', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Brazil', '브라질연방공화국', '브라질연방공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Canada', 'Canada', 'CANADA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Canada', '카나다', '카나다', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Canada', '캐나다', '캐나다', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Chile', 'Chile', 'CHILE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Chile', '칠레', '칠레', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Chile', '칠레공화국', '칠레공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'China', 'China', 'CHINA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'China', '중국', '중국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'China', '중화인민공화국', '중화인민공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Denmark', 'Denmark', 'DENMARK', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Denmark', '덴마크', '덴마크', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Denmark', '덴마크왕국', '덴마크왕국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Egypt', 'Egypt', 'EGYPT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Egypt', '이집트', '이집트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Egypt', '이집트아랍공화국', '이집트아랍공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'France', 'France', 'FRANCE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'France', '불란서', '불란서', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'France', '프랑스', '프랑스', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Germany', 'Deutschland', 'DEUTSCHLAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Germany', 'Germany', 'GERMANY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Germany', '독일', '독일', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Germany', '독일연방공화국', '독일연방공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Hungary', 'Hungary', 'HUNGARY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Hungary', '헝가리', '헝가리', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Hungary', '헝가리국', '헝가리국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'India', 'India', 'INDIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'India', '인도', '인도', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'India', '인도공화국', '인도공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Ireland', 'Ireland', 'IRELAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Ireland', '아일랜드', '아일랜드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Ireland', '에이레', '에이레', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Israel', 'Israel', 'ISRAEL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Israel', '이스라엘', '이스라엘', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Israel', '이스라엘국', '이스라엘국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Italy', 'Italy', 'ITALY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Italy', '이탈리아', '이탈리아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Italy', '이태리', '이태리', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Japan', 'JP', 'JP', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Japan', 'Japan', 'JAPAN', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Japan', '일본', '일본', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Japan', '일본국', '일본국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Kuwait', 'Kuwait', 'KUWAIT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Kuwait', '쿠웨이트', '쿠웨이트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Kuwait', '쿠웨이트국', '쿠웨이트국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Malaysia', 'Malaysia', 'MALAYSIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Malaysia', '말레이시아', '말레이시아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Malaysia', '말레이지아', '말레이지아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Mexico', 'Mexico', 'MEXICO', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Mexico', '멕시코', '멕시코', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Mexico', '멕시코합중국', '멕시코합중국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Netherlands', 'Holland', 'HOLLAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Netherlands', 'Netherlands', 'NETHERLANDS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Netherlands', '네덜란드', '네덜란드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Netherlands', '네덜란드왕국', '네덜란드왕국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'New Zealand', 'New Zealand', 'NEWZEALAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'New Zealand', '뉴지랜드', '뉴지랜드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'New Zealand', '뉴질랜드', '뉴질랜드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Nigeria', 'Nigeria', 'NIGERIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Nigeria', '나이지리아', '나이지리아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Nigeria', '나이지리아연방공화국', '나이지리아연방공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Poland', 'Poland', 'POLAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Poland', '폴란드', '폴란드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Poland', '폴란드공화국', '폴란드공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Romania', 'Romania', 'ROMANIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Romania', '로마니아', '로마니아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Romania', '루마니아', '루마니아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Saudi Arabia', 'Saudi Arabia', 'SAUDIARABIA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Saudi Arabia', '사우디', '사우디', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Saudi Arabia', '사우디아라비아', '사우디아라비아', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Singapore', 'Singapore', 'SINGAPORE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Singapore', '싱가포르', '싱가포르', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Singapore', '싱가폴', '싱가폴', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'South Africa', 'South Africa', 'SOUTHAFRICA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'South Africa', '남아공', '남아공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'South Africa', '남아프리카공화국', '남아프리카공화국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Spain', 'Spain', 'SPAIN', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Spain', '스페인', '스페인', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Spain', '에스파냐', '에스파냐', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Sweden', 'Sweden', 'SWEDEN', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Sweden', '스웨덴', '스웨덴', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Sweden', '스웨덴왕국', '스웨덴왕국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Switzerland', 'Switzerland', 'SWITZERLAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Switzerland', '스위스', '스위스', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Switzerland', '스위스연방', '스위스연방', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Thailand', 'Thailand', 'THAILAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Thailand', '타이', '타이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Thailand', '태국', '태국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Turkey', 'Turkey', 'TURKEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Turkey', '터키', '터키', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Turkey', '튀르키예', '튀르키예', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United Kingdom', 'UK', 'UK', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United Kingdom', 'United Kingdom', 'UNITEDKINGDOM', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United Kingdom', 'United Kingdom of Great Britain and Northern Ireland', 'UNITEDKINGDOMOFGREATBRITAINANDNORTHERNIRELAND', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United Kingdom', '영국', '영국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United Kingdom', '영국연합왕국', '영국연합왕국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', 'US', 'US', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', 'USA', 'USA', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', 'United States', 'UNITEDSTATES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', 'United States of America', 'UNITEDSTATESOFAMERICA', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', '미국', '미국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', '미합중국', '미합중국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'United States of America', '아메리카 합중국', '아메리카합중국', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Zimbabwe', 'Zimbabwe', 'ZIMBABWE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Zimbabwe', '짐바브웨', '짐바브웨', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('country', 'Zimbabwe', '짐바브웨공화국', '짐바브웨공화국', 'KO', 'PHRASE');
+
+-- currency · 원본에 없는 통화를 POC 설정으로 명시. 코드 표준화만 수행
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', 'EUR', 'EUR', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', 'Euro', 'EURO', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', 'European single currency', 'EUROPEANSINGLECURRENCY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', '유럽 유로', '유럽유로', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', '유로', '유로', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'EUR', '유로화', '유로화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', 'KRW', 'KRW', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', 'Korean won', 'KOREANWON', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', 'South Korean won', 'SOUTHKOREANWON', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', 'Won', 'WON', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', '대한민국 원', '대한민국원', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', '대한민국원', '대한민국원', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', '원화', '원화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', '한국 원', '한국원', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'KRW', '한국원', '한국원', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', 'U.S. dollar', 'USDOLLAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', 'US dollar', 'USDOLLAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', 'USD', 'USD', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', '달러', '달러', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', '미국 달러', '미국달러', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', '미국달러', '미국달러', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', '미달러', '미달러', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('currency', 'USD', '미화', '미화', 'KO', 'PHRASE');
+
+-- gender · CUSTOMERS.CUST_GENDER의 실제 M/F 값
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', 'F', 'F', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', 'Female', 'FEMALE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', 'woman', 'WOMAN', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', 'women', 'WOMEN', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', '여성', '여성', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'F', '여자', '여자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', 'M', 'M', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', 'Male', 'MALE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', 'man', 'MAN', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', 'men', 'MEN', 'EN', 'CODE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', '남성', '남성', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('gender', 'M', '남자', '남자', 'KO', 'PHRASE');
+
+-- product · 원본 상품 ID와 영문 상품명에 연결하는 한영 상품 사전
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '113', 'Cricket Ball', 'CRICKETBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '113', 'Cricket Playing Ball', 'CRICKETPLAYINGBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '113', '가죽 크리켓 공', '가죽크리켓공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '113', '크리켓 가죽 경기구', '크리켓가죽경기구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '114', 'Cricket Ball - Training Ball', 'CRICKETBALLTRAININGBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '114', 'Cricket Practice Ball', 'CRICKETPRACTICEBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '114', '크리켓 연습구', '크리켓연습구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '114', '훈련용 크리켓 공', '훈련용크리켓공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '115', 'Plastic - Beach Cricket Ball', 'PLASTICBEACHCRICKETBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '115', 'Plastic Beach Cricket Playing Ball', 'PLASTICBEACHCRICKETPLAYINGBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '115', '플라스틱 비치 크리켓 공', '플라스틱비치크리켓공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '115', '해변용 합성수지 크리켓 볼', '해변용합성수지크리켓볼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '116', 'Baseball Catcher Helmet', 'BASEBALLCATCHERHELMET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '116', 'Catchers Helmet', 'CATCHERSHELMET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '116', '포수 보호 투구', '포수보호투구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '116', '포수용 헬멧', '포수용헬멧', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '117', 'Plastic - Beach Cricket Wickets', 'PLASTICBEACHCRICKETWICKETS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '117', 'Plastic Beach Cricket Stumps', 'PLASTICBEACHCRICKETSTUMPS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '117', '플라스틱 비치 크리켓 위켓', '플라스틱비치크리켓위켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '117', '해변 크리켓용 합성수지 위켓', '해변크리켓용합성수지위켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '118', 'Cricket Bails', 'CRICKETBAILS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '118', 'Cricket Stump Bails', 'CRICKETSTUMPBAILS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '118', '크리켓 베일', '크리켓베일', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '118', '크리켓 위켓 상단 가로막대', '크리켓위켓상단가로막대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '119', 'Cricket Bails - Junior', 'CRICKETBAILSJUNIOR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '119', 'Junior Cricket Stump Bails', 'JUNIORCRICKETSTUMPBAILS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '119', '유소년 크리켓 위켓 가로막대', '유소년크리켓위켓가로막대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '119', '주니어 크리켓 베일', '주니어크리켓베일', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '120', 'Cricket Peak Cap', 'CRICKETPEAKCAP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '120', 'Peaked Cricket Cap', 'PEAKEDCRICKETCAP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '120', '크리켓 챙모자', '크리켓챙모자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '120', '크리켓 피크 캡', '크리켓피크캡', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '121', 'Cricket - Athletic Guard Cup', 'CRICKETATHLETICGUARDCUP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '121', 'Cricket Protective Athletic Cup', 'CRICKETPROTECTIVEATHLETICCUP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '121', '크리켓 보호 컵', '크리켓보호컵', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '121', '크리켓 선수용 낭심 보호대', '크리켓선수용낭심보호대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '122', 'Broad Brim Cricket Hat', 'BROADBRIMCRICKETHAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '122', 'Wide Brim Hat', 'WIDEBRIMHAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '122', '크리켓 넓은 챙 모자', '크리켓넓은챙모자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '122', '크리켓 와이드 브림 햇', '크리켓와이드브림햇', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '123', 'Cricket Batting Helmet', 'CRICKETBATTINGHELMET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '123', 'Helmet', 'HELMET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '123', '크리켓 타자용 보호 투구', '크리켓타자용보호투구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '123', '크리켓 헬멧', '크리켓헬멧', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '124', 'Wicket Keeper Gloves', 'WICKETKEEPERGLOVES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '124', 'Wicketkeeping Gloves', 'WICKETKEEPINGGLOVES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '124', '위켓키퍼 장갑', '위켓키퍼장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '124', '크리켓 포수용 글러브', '크리켓포수용글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '125', 'Bucket Hat', 'BUCKETHAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '125', 'Cricket Bucket Hat', 'CRICKETBUCKETHAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '125', '크리켓 버킷햇', '크리켓버킷햇', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '125', '크리켓 벙거지 모자', '크리켓벙거지모자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '126', 'Cricket Spiked Footwear', 'CRICKETSPIKEDFOOTWEAR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '126', 'Spiked Shoes', 'SPIKEDSHOES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '126', '크리켓 스파이크화', '크리켓스파이크화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '126', '크리켓 징 운동화', '크리켓징운동화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '127', 'Genuine Series MIX Baseball Bat', 'GENUINESERIESMIXBASEBALLBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '127', 'Genuine Series MIX Wood Bat', 'GENUINESERIESMIXWOODBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '127', '제뉴인 MIX 나무 야구방망이', '제뉴인MIX나무야구방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '127', '제뉴인 시리즈 믹스 목재 배트', '제뉴인시리즈믹스목재배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '128', 'Slugger Junior Maple Baseball Bat', 'SLUGGERJUNIORMAPLEBASEBALLBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '128', 'Slugger Youth Series Maple Bat', 'SLUGGERYOUTHSERIESMAPLEBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '128', '슬러거 유소년 시리즈 메이플 배트', '슬러거유소년시리즈메이플배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '128', '슬러거 주니어 단풍나무 야구방망이', '슬러거주니어단풍나무야구방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '129', 'Pro Maple Bat', 'PROMAPLEBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '129', 'Professional Maple Baseball Bat', 'PROFESSIONALMAPLEBASEBALLBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '129', '프로 단풍나무 야구방망이', '프로단풍나무야구방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '129', '프로 메이플 배트', '프로메이플배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '13', 'Portable Football Goal', 'PORTABLEFOOTBALLGOAL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '13', 'Soccer Goal - Portable', 'SOCCERGOALPORTABLE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '13', '이동식 축구 골대', '이동식축구골대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '13', '휴대용 축구 골문', '휴대용축구골문', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '130', 'Pro Maple Youth Bat', 'PROMAPLEYOUTHBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '130', 'Professional Maple Youth Baseball Bat', 'PROFESSIONALMAPLEYOUTHBASEBALLBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '130', '프로 메이플 유소년 배트', '프로메이플유소년배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '130', '프로 주니어 단풍나무 야구방망이', '프로주니어단풍나무야구방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '131', '4호 축구공', '4호축구공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '131', 'Size Four Football', 'SIZEFOURFOOTBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '131', 'Soccer Ball - Size 4', 'SOCCERBALLSIZE4', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '131', '유소년용 사이즈 4 축구공', '유소년용사이즈4축구공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '132', '5호 축구공', '5호축구공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '132', 'Size Five Football', 'SIZEFIVEFOOTBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '132', 'Soccer Ball - Size 5', 'SOCCERBALLSIZE5', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '132', '성인용 사이즈 5 축구공', '성인용사이즈5축구공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '133', 'Goal Keeper Gloves', 'GOALKEEPERGLOVES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '133', 'Goalkeeping Gloves', 'GOALKEEPINGGLOVES', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '133', '골키퍼 장갑', '골키퍼장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '133', '축구 골키퍼 글러브', '축구골키퍼글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '134', 'Football Shin Pads', 'FOOTBALLSHINPADS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '134', 'Shin Guards', 'SHINGUARDS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '134', '축구 신가드', '축구신가드', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '134', '축구 정강이 보호대', '축구정강이보호대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '135', 'Football Equipment Bag', 'FOOTBALLEQUIPMENTBAG', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '135', 'Gear Bag', 'GEARBAG', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '135', '축구 장비 가방', '축구장비가방', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '135', '축구용품 수납백', '축구용품수납백', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '136', 'Football Jersey', 'FOOTBALLJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '136', 'Soccer Jersey', 'SOCCERJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '136', '축구 유니폼 상의', '축구유니폼상의', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '136', '축구 저지', '축구저지', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '137', 'Junior Football Boots', 'JUNIORFOOTBALLBOOTS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '137', 'Soccer Cleats - Junior', 'SOCCERCLEATSJUNIOR', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '137', '유소년용 축구 스파이크화', '유소년용축구스파이크화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '137', '주니어 축구화', '주니어축구화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '138', 'Adult Football Boots', 'ADULTFOOTBALLBOOTS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '138', 'Soccer Cleats - Adult', 'SOCCERCLEATSADULT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '138', '성인 축구화', '성인축구화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '138', '성인용 축구 스파이크화', '성인용축구스파이크화', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '139', 'Tennis Balls Heavy Duty Felt 3', 'TENNISBALLSHEAVYDUTYFELT3', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '139', 'Three Heavy Duty Felt Tennis Balls', 'THREEHEAVYDUTYFELTTENNISBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '139', '고내구성 펠트 테니스공 3개', '고내구성펠트테니스공3개', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '139', '헤비 듀티 펠트 테니스 볼 세 개 세트', '헤비듀티펠트테니스볼세개세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '14', 'Pitching Machine and Batting Cage Combination', 'PITCHINGMACHINEANDBATTINGCAGECOMBINATION', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '14', 'Pitching Machine and Batting Cage Combo', 'PITCHINGMACHINEANDBATTINGCAGECOMBO', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '14', '투구 기계 타격 연습장 패키지', '투구기계타격연습장패키지', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '14', '피칭 머신과 타격 케이지 세트', '피칭머신과타격케이지세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '140', 'Natural Gut Tennis Racket Strings', 'NATURALGUTTENNISRACKETSTRINGS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '140', 'Tennis Strings Natural Gut', 'TENNISSTRINGSNATURALGUT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '140', '천연 거트 테니스 스트링', '천연거트테니스스트링', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '140', '천연 소재 테니스 라켓 줄', '천연소재테니스라켓줄', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '141', 'Synthetic Gut Tennis Racket Strings', 'SYNTHETICGUTTENNISRACKETSTRINGS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '141', 'Tennis Strings Synthetic Gut', 'TENNISSTRINGSSYNTHETICGUT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '141', '인조 거트 테니스 라켓 줄', '인조거트테니스라켓줄', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '141', '합성 거트 테니스 스트링', '합성거트테니스스트링', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '142', 'Hybrid Tennis Racket Strings', 'HYBRIDTENNISRACKETSTRINGS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '142', 'Tennis Strings Hybrids', 'TENNISSTRINGSHYBRIDS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '142', '하이브리드 테니스 스트링', '하이브리드테니스스트링', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '142', '혼합 소재 테니스 라켓 줄', '혼합소재테니스라켓줄', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '143', 'Polyester Tennis Racket Strings', 'POLYESTERTENNISRACKETSTRINGS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '143', 'Tennis Strings Polyester', 'TENNISSTRINGSPOLYESTER', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '143', '폴리 소재 테니스 라켓 줄', '폴리소재테니스라켓줄', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '143', '폴리에스터 테니스 스트링', '폴리에스터테니스스트링', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '144', 'Tacky Tennis Racket Overgrip', 'TACKYTENNISRACKETOVERGRIP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '144', 'Tennis Grip Overgrip Tacky', 'TENNISGRIPOVERGRIPTACKY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '144', '미끄럼 방지 점착 라켓 덧그립', '미끄럼방지점착라켓덧그립', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '144', '점착형 테니스 오버그립', '점착형테니스오버그립', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '145', 'Practice Tennis Balls', 'PRACTICETENNISBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '145', 'Tennis Practice Balls', 'TENNISPRACTICEBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '145', '연습용 테니스공', '연습용테니스공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '145', '테니스 훈련구', '테니스훈련구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '146', 'Regular Duty Tennis Balls', 'REGULARDUTYTENNISBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '146', 'Standard Duty Tennis Balls', 'STANDARDDUTYTENNISBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '146', '레귤러 듀티 테니스공', '레귤러듀티테니스공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '146', '일반 코트용 테니스 볼', '일반코트용테니스볼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '147', 'Cushioned Grip', 'CUSHIONEDGRIP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '147', 'Padded Tennis Grip', 'PADDEDTENNISGRIP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '147', '충격 흡수 라켓 손잡이 그립', '충격흡수라켓손잡이그립', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '147', '쿠션 그립', '쿠션그립', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '148', 'Tennis Balls 12 Pack', 'TENNISBALLS12PACK', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '148', 'Twelve Pack Tennis Balls', 'TWELVEPACKTENNISBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '148', '테니스 볼 열두 개 세트', '테니스볼열두개세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '148', '테니스공 12개 묶음', '테니스공12개묶음', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '15', 'Right Hand Graphite Iron Kit', 'RIGHTHANDGRAPHITEIRONKIT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '15', 'Right-Handed Graphite Shaft Iron Set', 'RIGHTHANDEDGRAPHITESHAFTIRONSET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '15', '오른손잡이용 그라파이트 샤프트 아이언 세트', '오른손잡이용그라파이트샤프트아이언세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '15', '우타용 흑연 샤프트 골프 아이언 세트', '우타용흑연샤프트골프아이언세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '16', 'Sonic Core Graphite Racket', 'SONICCOREGRAPHITERACKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '16', 'Sonic Core Graphite Racquet', 'SONICCOREGRAPHITERACQUET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '16', '소닉 코어 그라파이트 라켓', '소닉코어그라파이트라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '16', '소닉코어 흑연 테니스 라켓', '소닉코어흑연테니스라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '17', 'Regulation Football Goal', 'REGULATIONFOOTBALLGOAL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '17', 'Soccer Goal - Official', 'SOCCERGOALOFFICIAL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '17', '공식 규격 축구 골대', '공식규격축구골대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '17', '정규 경기용 축구 골문', '정규경기용축구골문', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '18', 'Lithium Electric Golf Caddy', 'LITHIUMELECTRICGOLFCADDY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '18', 'Lithium Powered Electric Golf Trolley', 'LITHIUMPOWEREDELECTRICGOLFTROLLEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '18', '리튬 배터리 전동 골프 캐디', '리튬배터리전동골프캐디', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '18', '리튬 전지 전동 골프 카트', '리튬전지전동골프카트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '19', 'Cricket Bat Bag', 'CRICKETBATBAG', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '19', 'Cricket Bat Carry Bag', 'CRICKETBATCARRYBAG', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '19', '크리켓 방망이 보관백', '크리켓방망이보관백', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '19', '크리켓 배트 가방', '크리켓배트가방', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '20', 'Autographed Match Used Racket', 'AUTOGRAPHEDMATCHUSEDRACKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '20', 'Match Used Autograph Racquet', 'MATCHUSEDAUTOGRAPHRACQUET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '20', '경기 사용 사인 라켓', '경기사용사인라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '20', '선수 친필 사인 실사용 테니스 라켓', '선수친필사인실사용테니스라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '21', 'Speed Trainer Bats and Training Program', 'SPEEDTRAINERBATSANDTRAININGPROGRAM', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '21', 'Speed Training Bats and Training Course', 'SPEEDTRAININGBATSANDTRAININGCOURSE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '21', '스윙 속도 훈련 배트 프로그램 세트', '스윙속도훈련배트프로그램세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '21', '스피드 트레이너 배트와 훈련 프로그램', '스피드트레이너배트와훈련프로그램', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '22', 'MLB Official Game Baseball w/ Display Case', 'MLBOFFICIALGAMEBASEBALLWDISPLAYCASE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '22', 'MLB Regulation Game Ball with Display Case', 'MLBREGULATIONGAMEBALLWITHDISPLAYCASE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '22', '전시 케이스 포함 MLB 공식 경기구', '전시케이스포함MLB공식경기구', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '22', '진열함 포함 메이저리그 공인 야구공', '진열함포함메이저리그공인야구공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '23', 'Plastic Cricket Bat', 'PLASTICCRICKETBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '23', 'Plastic Cricket Practice Bat', 'PLASTICCRICKETPRACTICEBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '23', '플라스틱 크리켓 배트', '플라스틱크리켓배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '23', '합성수지 크리켓 방망이', '합성수지크리켓방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '24', 'Endurance Coolcore 1/2 Zip Pullover', 'ENDURANCECOOLCORE12ZIPPULLOVER', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '24', 'Endurance Coolcore Half Zip Pullover', 'ENDURANCECOOLCOREHALFZIPPULLOVER', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '24', '엔듀런스 쿨코어 반집업 풀오버', '엔듀런스쿨코어반집업풀오버', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '24', '엔듀런스 쿨코어 하프집업 상의', '엔듀런스쿨코어하프집업상의', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '25', '5 Point Batting Tee', '5POINTBATTINGTEE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '25', '5포인트 배팅 티', '5포인트배팅티', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '25', 'Five Point Batting Practice Tee', 'FIVEPOINTBATTINGPRACTICETEE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '25', '다섯 지점 타격 연습대', '다섯지점타격연습대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '26', 'Pro Style Batting Tee', 'PROSTYLEBATTINGTEE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '26', 'Professional Style Batting Tee', 'PROFESSIONALSTYLEBATTINGTEE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '26', '프로 스타일 배팅 티', '프로스타일배팅티', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '26', '프로형 타격 연습대', '프로형타격연습대', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '27', '24 Synthetic Baseball Bucket', '24SYNTHETICBASEBALLBUCKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '27', 'Bucket of 24 Synthetic Baseballs', 'BUCKETOF24SYNTHETICBASEBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '27', '인조 소재 야구공 스물네 개 통 세트', '인조소재야구공스물네개통세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '27', '합성 야구공 24개 버킷', '합성야구공24개버킷', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '28', 'English Willow Cricket Bat', 'ENGLISHWILLOWCRICKETBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '28', 'English Willow Cricket Playing Bat', 'ENGLISHWILLOWCRICKETPLAYINGBAT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '28', '영국산 버드나무 크리켓 방망이', '영국산버드나무크리켓방망이', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '28', '잉글리시 윌로 크리켓 배트', '잉글리시윌로크리켓배트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '29', 'Limited Edition Racquet', 'LIMITEDEDITIONRACQUET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '29', 'Limited Edition Tennis Racket', 'LIMITEDEDITIONTENNISRACKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '29', '리미티드 에디션 라켓', '리미티드에디션라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '29', '한정판 테니스 라켓', '한정판테니스라켓', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '30', 'Cricket Bat Linseed Oil', 'CRICKETBATLINSEEDOIL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '30', 'Linseed Oil', 'LINSEEDOIL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '30', '아마인유', '아마인유', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '30', '크리켓 배트 관리용 아마씨 오일', '크리켓배트관리용아마씨오일', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '31', 'Cricket Bat Fibre Tape', 'CRICKETBATFIBRETAPE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '31', 'Fiber Tape', 'FIBERTAPE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '31', '섬유 테이프', '섬유테이프', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '31', '크리켓 배트 보강용 파이버 테이프', '크리켓배트보강용파이버테이프', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '32', '24 Leather Baseball Bucket', '24LEATHERBASEBALLBUCKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '32', 'Bucket of 24 Leather Baseballs', 'BUCKETOF24LEATHERBASEBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '32', '가죽 야구공 24개 버킷', '가죽야구공24개버킷', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '32', '천연가죽 야구공 스물네 개 통 세트', '천연가죽야구공스물네개통세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '33', 'Baseball Is Life Baseball Cap', 'BASEBALLISLIFEBASEBALLCAP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '33', 'Baseball Is Life Cap', 'BASEBALLISLIFECAP', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '33', '베이스볼 이즈 라이프 모자', '베이스볼이즈라이프모자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '33', '야구가 인생이다 문구 야구모자', '야구가인생이다문구야구모자', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '34', '11.5 Inch Junior Triple Stripe Glove', '115INCHJUNIORTRIPLESTRIPEGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '34', '11.5" Youth Triple Stripe Series Glove', '115YOUTHTRIPLESTRIPESERIESGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '34', '11.5인치 유소년 트리플 스트라이프 글러브', '115인치유소년트리플스트라이프글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '34', '주니어 삼선 시리즈 11.5인치 야구 장갑', '주니어삼선시리즈115인치야구장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '35', 'Baseball Catcher Mitt', 'BASEBALLCATCHERMITT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '35', 'Catchers Mitt', 'CATCHERSMITT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '35', '야구 포수용 장갑', '야구포수용장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '35', '포수 미트', '포수미트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '36', '12 Inch Premium Baseball Glove', '12INCHPREMIUMBASEBALLGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '36', '12" Premium Series Glove', '12PREMIUMSERIESGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '36', '12인치 프리미엄 시리즈 글러브', '12인치프리미엄시리즈글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '36', '프리미엄 12인치 야구 장갑', '프리미엄12인치야구장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '37', '12.75 Inch Premium Baseball Glove', '1275INCHPREMIUMBASEBALLGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '37', '12.75" Premium Series Glove', '1275PREMIUMSERIESGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '37', '12.75인치 프리미엄 시리즈 글러브', '1275인치프리미엄시리즈글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '37', '프리미엄 12.75인치 야구 장갑', '프리미엄1275인치야구장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '38', '11 Inch Junior Field Master Glove', '11INCHJUNIORFIELDMASTERGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '38', '11" Youth Field Master Glove', '11YOUTHFIELDMASTERGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '38', '11인치 유소년 필드 마스터 글러브', '11인치유소년필드마스터글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '38', '주니어 필드마스터 11인치 야구 장갑', '주니어필드마스터11인치야구장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '39', '13 Inch Field Master Baseball Glove', '13INCHFIELDMASTERBASEBALLGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '39', '13" Field Master Series Glove', '13FIELDMASTERSERIESGLOVE', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '39', '13인치 필드 마스터 시리즈 글러브', '13인치필드마스터시리즈글러브', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '39', '필드마스터 13인치 야구 장갑', '필드마스터13인치야구장갑', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '40', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '40', 'West Indies Cricket Team Jersey', 'WESTINDIESCRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '40', '서인도제도 크리켓 대표팀 셔츠', '서인도제도크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '40', '웨스트인디스 크리켓 팀 유니폼', '웨스트인디스크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '41', 'South Africa Cricket Team Jersey', 'SOUTHAFRICACRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '41', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '41', '남아공 크리켓 팀 유니폼', '남아공크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '41', '남아프리카공화국 크리켓 대표팀 셔츠', '남아프리카공화국크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '42', 'New Zealand Cricket Team Jersey', 'NEWZEALANDCRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '42', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '42', '뉴질랜드 크리켓 대표팀 셔츠', '뉴질랜드크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '42', '뉴질랜드 크리켓 팀 유니폼', '뉴질랜드크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '43', 'Australia Cricket Team Jersey', 'AUSTRALIACRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '43', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '43', '오스트레일리아 크리켓 팀 유니폼', '오스트레일리아크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '43', '호주 크리켓 대표팀 셔츠', '호주크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '44', 'India Cricket Team Jersey', 'INDIACRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '44', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '44', '인도 크리켓 대표팀 셔츠', '인도크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '44', '인디아 크리켓 팀 유니폼', '인디아크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '45', 'England Cricket Team Jersey', 'ENGLANDCRICKETTEAMJERSEY', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '45', 'Team shirt', 'TEAMSHIRT', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '45', '잉글랜드 크리켓 대표팀 셔츠', '잉글랜드크리켓대표팀셔츠', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '45', '잉글랜드 크리켓 팀 유니폼', '잉글랜드크리켓팀유니폼', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '46', '2 Competition Grade NFHS Baseballs', '2COMPETITIONGRADENFHSBASEBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '46', 'NFHS 경기용 야구공 2개', 'NFHS경기용야구공2개', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '46', 'Two NFHS Competition Baseballs', 'TWONFHSCOMPETITIONBASEBALLS', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '46', '미국 고교연맹 규격 시합구 두 개 세트', '미국고교연맹규격시합구두개세트', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '47', '6 Gallon Empty Ball Bucket', '6GALLONEMPTYBALLBUCKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '47', '6갤런 빈 야구공 버킷', '6갤런빈야구공버킷', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '47', '6갤런 야구공 보관용 빈 통', '6갤런야구공보관용빈통', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '47', 'Empty Six Gallon Baseball Bucket', 'EMPTYSIXGALLONBASEBALLBUCKET', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '48', 'Indoor Cricket Ball', 'INDOORCRICKETBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '48', 'Indoor Cricket Practice Ball', 'INDOORCRICKETPRACTICEBALL', 'EN', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '48', '실내 크리켓 공', '실내크리켓공', 'KO', 'PHRASE');
+INSERT INTO POC_STD_ALIAS (DOMAIN_KEY, VALUE_KEY, ALIAS_TEXT, ALIAS_NORM, LANGUAGE, MATCH_MODE)
+VALUES ('product', '48', '인도어 크리켓 볼', '인도어크리켓볼', 'KO', 'PHRASE');
+
+-- POC_QUESTION_TERM · 질문 표현과 지표·차원·집계·연산자·정렬·지원 범위 연결 (100행)
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (1, '매출액', 'FIELD', 'revenue', 'KO', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (2, '매출', 'FIELD', 'revenue', 'KO', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (3, '매상', 'FIELD', 'revenue', 'KO', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (4, '판매금액', 'FIELD', 'revenue', 'KO', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (5, '판매액', 'FIELD', 'revenue', 'KO', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (6, 'revenue', 'FIELD', 'revenue', 'EN', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (7, 'sales amount', 'FIELD', 'revenue', 'EN', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (8, 'amount_sold', 'FIELD', 'revenue', 'EN', 'PHRASE', '매출액 지표. 기본 집계는 SUM');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (9, '판매수량', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매수량 지표');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (10, '판매량', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매수량 지표');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (11, '판매 수량', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매수량 지표');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (12, 'quantity', 'FIELD', 'quantity', 'EN', 'PHRASE', '판매수량 지표');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (13, 'quantity_sold', 'FIELD', 'quantity', 'EN', 'PHRASE', '판매수량 지표');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (14, '성별', 'FIELD', 'gender', 'KO', 'PHRASE', '고객 성별 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (15, '고객 성별', 'FIELD', 'gender', 'KO', 'PHRASE', '고객 성별 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (16, '고객성별', 'FIELD', 'gender', 'KO', 'PHRASE', '고객 성별 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (17, 'gender', 'FIELD', 'gender', 'EN', 'PHRASE', '고객 성별 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (18, 'cust_gender', 'FIELD', 'gender', 'EN', 'PHRASE', '고객 성별 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (19, '국가', 'FIELD', 'country', 'KO', 'PHRASE', '구매 고객 국가 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (20, '나라', 'FIELD', 'country', 'KO', 'PHRASE', '구매 고객 국가 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (21, '국가명', 'FIELD', 'country', 'KO', 'PHRASE', '구매 고객 국가 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (22, 'country', 'FIELD', 'country', 'EN', 'PHRASE', '구매 고객 국가 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (23, 'country_name', 'FIELD', 'country', 'EN', 'PHRASE', '구매 고객 국가 차원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (24, '상품명', 'FIELD', 'product_name', 'KO', 'PHRASE', '상품 영문명, 결과는 질문 용어로 표시');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (25, '제품명', 'FIELD', 'product_name', 'KO', 'PHRASE', '상품 영문명, 결과는 질문 용어로 표시');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (26, '품명', 'FIELD', 'product_name', 'KO', 'PHRASE', '상품 영문명, 결과는 질문 용어로 표시');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (27, 'product_name', 'FIELD', 'product_name', 'EN', 'PHRASE', '상품 영문명, 결과는 질문 용어로 표시');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (28, 'prod_name', 'FIELD', 'product_name', 'EN', 'PHRASE', '상품 영문명, 결과는 질문 용어로 표시');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (29, '상품 ID', 'FIELD', 'product_id', 'KO', 'PHRASE', '원본 상품 식별자');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (30, '상품ID', 'FIELD', 'product_id', 'KO', 'PHRASE', '원본 상품 식별자');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (31, '제품 ID', 'FIELD', 'product_id', 'KO', 'PHRASE', '원본 상품 식별자');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (32, 'product_id', 'FIELD', 'product_id', 'EN', 'PHRASE', '원본 상품 식별자');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (33, 'prod_id', 'FIELD', 'product_id', 'EN', 'PHRASE', '원본 상품 식별자');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (34, '상품분류', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (35, '상품 분류', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (36, '상품군', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (37, '카테고리', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (38, '제품군', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (39, '품목분류', 'FIELD', 'category', 'KO', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (40, 'category', 'FIELD', 'category', 'EN', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (41, 'product_category', 'FIELD', 'category', 'EN', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (42, 'product_catagory', 'FIELD', 'category', 'EN', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (43, 'prod_category', 'FIELD', 'category', 'EN', 'PHRASE', '상품 카테고리 차원. catagory 철자도 별칭으로 지원');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (44, '통화', 'FIELD', 'currency', 'KO', 'PHRASE', 'POC 기준 통화 코드, 환산 없음');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (45, '화폐', 'FIELD', 'currency', 'KO', 'PHRASE', 'POC 기준 통화 코드, 환산 없음');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (46, '통화코드', 'FIELD', 'currency', 'KO', 'PHRASE', 'POC 기준 통화 코드, 환산 없음');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (47, 'currency', 'FIELD', 'currency', 'EN', 'PHRASE', 'POC 기준 통화 코드, 환산 없음');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (48, 'currency_code', 'FIELD', 'currency', 'EN', 'PHRASE', 'POC 기준 통화 코드, 환산 없음');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (49, '정가', 'FIELD', 'list_price', 'KO', 'PHRASE', '상품 정가');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (50, '표시가격', 'FIELD', 'list_price', 'KO', 'PHRASE', '상품 정가');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (51, '표준가격', 'FIELD', 'list_price', 'KO', 'PHRASE', '상품 정가');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (52, 'list_price', 'FIELD', 'list_price', 'EN', 'PHRASE', '상품 정가');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (53, 'prod_list_price', 'FIELD', 'list_price', 'EN', 'PHRASE', '상품 정가');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (54, '연도', 'FIELD', 'year', 'KO', 'PHRASE', '달력 연도');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (55, '년도', 'FIELD', 'year', 'KO', 'PHRASE', '달력 연도');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (56, 'year', 'FIELD', 'year', 'EN', 'PHRASE', '달력 연도');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (57, '월별', 'FIELD', 'month', 'KO', 'PHRASE', '연도를 포함한 월');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (58, '연월', 'FIELD', 'month', 'KO', 'PHRASE', '연도를 포함한 월');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (59, 'month', 'FIELD', 'month', 'EN', 'PHRASE', '연도를 포함한 월');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (60, '합계', 'AGGREGATE', 'SUM', 'KO', 'PHRASE', '합계 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (61, '총액', 'AGGREGATE', 'SUM', 'KO', 'PHRASE', '합계 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (62, '총매출', 'AGGREGATE', 'SUM', 'KO', 'PHRASE', '합계 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (63, 'total', 'AGGREGATE', 'SUM', 'EN', 'PHRASE', '합계 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (64, 'sum', 'AGGREGATE', 'SUM', 'EN', 'PHRASE', '합계 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (65, '평균', 'AGGREGATE', 'AVG', 'KO', 'PHRASE', '평균 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (66, 'average', 'AGGREGATE', 'AVG', 'EN', 'PHRASE', '평균 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (67, 'avg', 'AGGREGATE', 'AVG', 'EN', 'PHRASE', '평균 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (68, '최소', 'AGGREGATE', 'MIN', 'KO', 'PHRASE', '최소 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (69, 'minimum', 'AGGREGATE', 'MIN', 'EN', 'PHRASE', '최소 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (70, '최대', 'AGGREGATE', 'MAX', 'KO', 'PHRASE', '최대 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (71, 'maximum', 'AGGREGATE', 'MAX', 'EN', 'PHRASE', '최대 집계');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (72, '이상', 'OPERATOR', '>=', 'KO', 'PHRASE', '하한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (73, '최소한', 'OPERATOR', '>=', 'KO', 'PHRASE', '하한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (74, 'at least', 'OPERATOR', '>=', 'EN', 'PHRASE', '하한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (75, '이하', 'OPERATOR', '<=', 'KO', 'PHRASE', '상한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (76, '최대한', 'OPERATOR', '<=', 'KO', 'PHRASE', '상한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (77, 'at most', 'OPERATOR', '<=', 'EN', 'PHRASE', '상한 포함');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (78, '초과', 'OPERATOR', '>', 'KO', 'PHRASE', '하한 제외');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (79, 'greater than', 'OPERATOR', '>', 'EN', 'PHRASE', '하한 제외');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (80, '미만', 'OPERATOR', '<', 'KO', 'PHRASE', '상한 제외');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (81, 'less than', 'OPERATOR', '<', 'EN', 'PHRASE', '상한 제외');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (82, '높은 순', 'SORT', 'DESC', 'KO', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (83, '많은 순', 'SORT', 'DESC', 'KO', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (84, '내림차순', 'SORT', 'DESC', 'KO', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (85, '상위', 'SORT', 'DESC', 'KO', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (86, 'descending', 'SORT', 'DESC', 'EN', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (87, 'top', 'SORT', 'DESC', 'EN', 'PHRASE', '내림차순 및 상위 N');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (88, '낮은 순', 'SORT', 'ASC', 'KO', 'PHRASE', '오름차순');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (89, '오름차순', 'SORT', 'ASC', 'KO', 'PHRASE', '오름차순');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (90, 'ascending', 'SORT', 'ASC', 'EN', 'PHRASE', '오름차순');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (91, '환산', 'UNSUPPORTED', 'FX', 'KO', 'PHRASE', '환산 기능은 제공하지 않습니다. 통화명과 동의어의 표준화 및 조건 조회만 지원합니다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (92, '환전', 'UNSUPPORTED', 'FX', 'KO', 'PHRASE', '환산 기능은 제공하지 않습니다. 통화명과 동의어의 표준화 및 조건 조회만 지원합니다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (93, '환율', 'UNSUPPORTED', 'FX', 'KO', 'PHRASE', '환산 기능은 제공하지 않습니다. 통화명과 동의어의 표준화 및 조건 조회만 지원합니다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (94, 'exchange rate', 'UNSUPPORTED', 'FX', 'EN', 'PHRASE', '환산 기능은 제공하지 않습니다. 통화명과 동의어의 표준화 및 조건 조회만 지원합니다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (95, 'convert currency', 'UNSUPPORTED', 'FX', 'EN', 'PHRASE', '환산 기능은 제공하지 않습니다. 통화명과 동의어의 표준화 및 조건 조회만 지원합니다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (96, '년', 'FIELD', 'year', 'KO', 'PHRASE', '달력 연도. 숫자와 년으로 명시한 연도는 year 필터로 보존하며 월별 그룹화만으로 대신하지 않는다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (97, '많이 판매된', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매 수량의 합계로 순위를 구한다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (98, '많이 팔린', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매 수량의 합계로 순위를 구한다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (99, '판매 개수', 'FIELD', 'quantity', 'KO', 'PHRASE', '판매 수량을 뜻한다.');
+INSERT INTO POC_QUESTION_TERM (TERM_KEY, TERM_TEXT, TERM_KIND, TARGET_KEY, LANGUAGE, MATCH_MODE, DESCRIPTION)
+VALUES (100, '판매 대금', 'FIELD', 'revenue', 'KO', 'PHRASE', '판매 금액을 뜻한다.');
+
+-- 상품명만 일치해도 ID가 다르면 중단한다. 이 파일의 등록 내용은 검증을 마친 뒤 커밋한다.
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n
+    FROM poc_std_value v
+    JOIN products p ON TO_CHAR(p.prod_id) = v.value_key AND p.prod_name = v.db_value
+   WHERE v.domain_key = 'product';
+  IF n <> 72 THEN
+    RAISE_APPLICATION_ERROR(-20604, 'Check SH product IDs and names. Expected 72 matches.');
+  END IF;
+  SELECT COUNT(*) INTO n FROM (
+    SELECT v.value_key FROM poc_std_value v
+      JOIN poc_std_alias a ON a.domain_key = v.domain_key AND a.value_key = v.value_key
+     WHERE v.domain_key = 'product' AND a.language = 'KO'
+     GROUP BY v.value_key
+    HAVING COUNT(*) = 2 AND COUNT(CASE WHEN a.alias_text = v.ko_name THEN 1 END) = 1
+  );
+  IF n <> 72 THEN
+    RAISE_APPLICATION_ERROR(-20605, 'Check the Korean names and synonyms for all 72 products.');
+  END IF;
+END;
+/
+COMMIT;

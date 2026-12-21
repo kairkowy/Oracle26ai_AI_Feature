@@ -45,6 +45,9 @@ const questions = [
   'USA 여성 고객의 Baseball 매출 합계는?',
   cases.purchase[0], '미국 여성 야구용품 총매출'
 ];
+// 조직별 표현 차이를 질문에만 반영한다. SHOWSQL 시험과 같은 다섯 문장을 사용한다.
+const expressions = ['A01', 'B', 'C', 'D', 'E'];
+for (const [i, id] of expressions.entries()) cases[id] = [questions[i], sales];
 async function session(fn) {
   const { POC_USER: user, POC_PASSWORD: password, POC_CONNECT_STRING: connectString } = process.env;
   assert.ok(user && password && connectString, 'Set POC_USER, POC_PASSWORD and POC_CONNECT_STRING');
@@ -82,7 +85,8 @@ async function teamRun(id) {
     const toolHistory = await rows('SELECT * FROM user_ai_agent_tool_history WHERE team_exec_id=:n ORDER BY invocation_id', key);
     const referenceAfter = await rows(ref);
     const record = { question, reference, referenceAfter, elapsedMs, teamHistory, history, toolHistory, responseRows };
-    if (ranking || resolvedProductId) {
+    if (expressions.includes(id)) record.expressionId = id;
+    if (ranking || resolvedProductId || record.expressionId) {
       record.ranking = ranking;
       record.resolvedProductId = resolvedProductId;
       const profile = id === 'shirt' ? 'POC_N3_PRODUCT_PROFILE' : 'POC_N3_SALES_PROFILE';
@@ -129,6 +133,15 @@ async function main(args) {
     const results = await session(c => contracts(c));
     print(results);
     assert.ok(results.length && results.every(x => x.pass));
+  } else if (args.length === 1 && args[0] === 'expressions') {
+    // 질문마다 세션과 대화를 새로 연다. 개별 결과를 먼저 출력해 중간 실패 위치를 남긴다.
+    const answers = new Set();
+    for (const id of expressions) {
+      const result = await teamRun(id);
+      print(result);
+      answers.add(result.answer);
+    }
+    assert.equal(answers.size, 1, 'Different totals across equivalent questions');
   } else if (args.length === 1 && args[0] === 'show') {
     const hashes = new Set();
     for (let i = 0; i < 10; i++) {
@@ -140,7 +153,7 @@ async function main(args) {
     assert.equal(hashes.size, 1, 'Same question produced different SQL text');
   } else {
     assert.ok(args.length && args.every(id => Object.hasOwn(cases, id)),
-      'Usage: node run.cjs dictionary | contracts | show | sales [variant purchase product repeat quantity revenue empty synonym standard shirt]');
+      'Usage: node run.cjs dictionary | contracts | show | expressions | sales [variant purchase product repeat quantity revenue empty synonym standard shirt A01 B C D E]');
     for (const id of args) print(await teamRun(id));
   }
 }

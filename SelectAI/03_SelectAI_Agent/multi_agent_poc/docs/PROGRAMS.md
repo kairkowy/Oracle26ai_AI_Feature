@@ -2,7 +2,7 @@
 
 [고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [전체 SQL](./NATIVE_SQL.md)
 
-`multi_agent_poc` 폴더의 [설치 스크립트](../install.sql)와 [질문 예시](../05_examples.sql)는 `hybrid/` 아래의 파일을 호출한다. 표의 번호는 [SQL 원문](./NATIVE_SQL.md)의 절 번호다. 처음 설치할 때는 [공유 Profile 준비 여부](./RUNBOOK.md#4-다른-실습-환경에서-처음-설치하기)부터 확인한다.
+`multi_agent_poc` 폴더의 [설치 스크립트](../install.sql)와 [질문 예시](../05_examples.sql)는 `hybrid/` 아래의 파일을 호출한다. 선행 사전과 함수, 업무 메타정보, 상품 Annotation은 [별도 준비 SQL 6개](../reference_data/README.md)로 관리한다. 아래 표의 번호는 [SQL 원문](./NATIVE_SQL.md)의 절 번호다. 처음 설치할 때는 [공유 Profile 준비 여부](./RUNBOOK.md#4-다른-실습-환경에서-처음-설치하기)부터 확인한다.
 
 | 문서 절 | 소스 | SQL 보기 | 역할 |
 |---:|---|---|---|
