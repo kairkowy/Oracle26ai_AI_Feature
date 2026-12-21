@@ -1,6 +1,6 @@
 # Oracle Select AI Agent 구조와 역할
 
-[POC 소개](../README.md) · [질문 처리 흐름](./QUESTION_TO_ANSWER.md) · [실행 SQL](./NATIVE_SQL.md)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [질문 처리 흐름](./QUESTION_TO_ANSWER.md) · [실행 SQL](./NATIVE_SQL.md)
 
 [![Hybrid Team 객체와 호출 관계](../diagrams/architecture.svg)](../diagrams/architecture.svg)
 
@@ -53,3 +53,7 @@ Agent의 공유 Profile은 `POC_N3_AGENT_PROFILE`이다. 세 Profile은 기존 L
 `POC_H3_CTX`는 `SET_VARIABLE`과 `GET_VARIABLE`로 같은 실행의 문맥을 공유한다. 조회 함수가 문맥 ID, 버전, 길이와 해시를 대조한다. 검토 함수는 같은 문맥에서 재구성한 `QUERY`, Tool 이름, `ACTION`, 원시 결과와 해시를 확인하고 표시 문자열 `answer_text`를 만든다. Agent는 이 값을 그대로 답하도록 지시받는다.
 
 해시는 실행 중 입력과 결과가 달라졌는지 확인한다. 업무 의미는 [생성 SQL과 독립 기준 SQL 비교](./EVALUATION.md)로, 최종 응답은 [실제 사용자 질문 시험](./VALIDATION.md)으로 확인한다. 검사 프로그램은 시험 도구이며 사용자 응답을 가로채거나 수정하지 않는다.
+
+## 판매 지표를 확인하는 위치
+
+별도 Agent나 Task를 추가하지 않았다. `POC_H3_STANDARD_TOOL`로 지표를 확정하고 `POC_H3_EXECUTE_TOOL`이 SQL Tool로 전달한다. `POC_H3_REVIEW_TOOL`에서 해당 대화의 `RUNSQL`로 생성된 SQL을 찾아 지원하는 단일 지표와 상품 순위 조건을 대조한다. [전체 구현 과정과 적용 범위](./IMPLEMENTATION_GUIDE.md)

@@ -38,6 +38,12 @@ BEGIN
   END LOOP;
 
   -- H3 전용 객체만 신규 생성한다. 기존 N3 또는 같은 이름의 객체를 덮어쓰지 않는다.
+  -- 실행 이력 열에 대한 접근이 가능한지 사전 변경 전에 확인한다.
+  SELECT COUNT(*) INTO n FROM user_cloud_ai_conversation_prompts
+   WHERE conversation_id IS NULL AND prompt_action = 'RUNSQL'
+     AND profile_name IS NOT NULL AND created IS NOT NULL
+     AND prompt IS NOT NULL AND prompt_response IS NOT NULL AND 1 = 0;
+
   SELECT COUNT(*) INTO n FROM (
     SELECT object_name FROM user_objects WHERE SUBSTR(object_name,1,7) = 'POC_H3_'
     UNION ALL SELECT agent_name FROM user_ai_agents WHERE SUBSTR(agent_name,1,7) = 'POC_H3_'

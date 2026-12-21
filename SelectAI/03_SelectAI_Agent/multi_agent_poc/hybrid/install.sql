@@ -1,11 +1,12 @@
 -- ==========================================================
--- 1. Hybrid Team 최초 설치. 기존 SH, 사전, Profile을 재사용한다.
+-- 1. Hybrid Team 최초 설치. 기존 SH와 Profile을 재사용하고 사전에 누락 표현만 추가한다.
 -- 이미 설치한 환경에서는 04_set_session.sql만 실행한다.
 -- ==========================================================
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 SET SQLBLANKLINES ON
 @@00_precheck.sql
+@@01a_metric_terms.sql
 @@02_context_tools.sql
 
 DECLARE

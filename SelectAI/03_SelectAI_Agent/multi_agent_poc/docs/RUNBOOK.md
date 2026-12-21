@@ -1,8 +1,17 @@
 # 직접 실행하기
 
-[POC 소개](../README.md) · [전체 소스](./NATIVE_SQL.md) · [평가 지표](./EVALUATION.md) · [실제 실행 기록](./VALIDATION.md)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [전체 소스](./NATIVE_SQL.md) · [평가 지표](./EVALUATION.md) · [실제 실행 기록](./VALIDATION.md)
 
 ## 1. 기존 LAB에서 질문하기
+
+이전 H3 설치에는 다음 변경을 **한 번만** 적용한다. 12월 21일 지표 검토 기능을 반영한 LAB은 이 단계를 건너뛴다. 기존 소스와 사전을 백업하고, 실행 중인 요청이 없는 별도 설치 세션을 사용한다. 사전에 없는 표현을 추가해 커밋하고 패키지와 함수 4개를 교체한다. Team, Task, Tool과 Profile은 재등록하지 않는다.
+
+```sql
+-- 이전 H3에서만 실행
+@hybrid/upgrade_metrics.sql
+```
+
+컴파일 오류가 발생하면 `USER_ERRORS`를 확인한다. 이전 코드를 복구해야 할 때는 백업한 패키지와 함수를 재적용한다. 이미 커밋한 사전 변경은 별도로 확인한다.
 
 기존 LAB에는 Hybrid 구성의 `POC_H3_CHAIN_TEAM`이 등록되어 있다. SQLcl 또는 SQL*Plus에서 같은 세션으로 아래 블록과 질문을 실행한다. PL/SQL 패키지를 다시 만들거나 데이터를 적재할 필요가 없다.
 
@@ -95,9 +104,11 @@ SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 
 
 `MATCH`일 때도 생성 SQL의 의미와 사용자가 실제 받은 답변은 따로 대조한다. Team의 `SUCCEEDED`와 외부 응답의 `success`만으로는 통과를 판정할 수 없다. `NATIVE_SQL_TOOL_ERROR`가 있으면 오류로 기록하고 `RUNSQL` 응답과 별도로 `SHOWSQL`을 점검한다. 실행 이력에는 실제 원문과 결과가 남으므로 조회 권한을 제한한다.
 
+지표 검토가 적용된 조회에서는 `METRIC_CHECK`와 `SQL_SHA256`을 확인한다. `REVIEW_CHECK`는 표시 문자열을 비교하므로 줄바꿈이나 공백 차이에도 `CHECK_REVIEW`가 나올 수 있다. 지표 검사 결과가 비어 있으면 대상 범위와 오류를 확인한다. 대화에 질문을 여러 번 보낼 때는 요청 전후의 실행 ID를 비교한다. 새 이력이 없는 응답을 검증에 사용하지 않는다.
+
 ## 4. 다른 실습 환경에서 처음 설치하기
 
-1. [원천과 사전 목록](./DATA_AND_MEMORY.md)을 확인한다. SH 테이블 5개와 기존 사전·메타정보, `POC_STANDARD`, `POC_PRODUCT_RESOLVE`가 필요하다. 이 폴더는 기존 객체를 재사용한다.
+1. [원천과 사전 목록](./DATA_AND_MEMORY.md)을 확인한다. SH 테이블 5개와 기존 사전·메타정보, `POC_STANDARD`, `POC_PRODUCT_RESOLVE`가 필요하다. 이 폴더는 기존 객체를 재사용한다. 설치 계정에 `POC_QUESTION_TERM` 등록 권한과 실행 이력 조회 권한이 필요하다. 설치문은 사전 잠금을 즉시 얻지 못하거나 기존 표현의 뜻과 충돌하면 중단한다.
 2. LAB과 호환되는 `DBMS_CLOUD_AI` 및 `DBMS_CLOUD_AI_AGENT`와 모델 연결, 객체 생성 및 조회 권한을 점검한다. LAB은 `service-ollama`의 `granite4.1:8b`를 사용했다. 기존 세 Profile의 모델, 조회 대상, 권한을 확인한다. 세 Profile이 모두 없다면 [선택적 생성 스크립트](./NATIVE_SQL.md#01_profilessql)의 원본 `POC_AI_PROFILE`과 엔드포인트를 환경에 맞게 확인한 뒤 먼저 실행한다.
 3. `multi_agent_poc` 디렉터리에서 `@install.sql`을 한 번 실행한다. [사전 점검](./NATIVE_SQL.md#00_prechecksql)이 H3 객체 중복을 거부한다. 일부만 생성된 경우 `USER_ERRORS`와 Agent 객체 상태를 확인하고 누락된 단계부터 복구한다. Oracle DDL의 앞 단계가 자동으로 취소되지는 않는다.
 4. 1절의 조회와 3절의 이력을 대조한다. [이전 Gate](./LEGACY_GATE_V2.md)와 N3 이력은 독립적으로 보존했다.
@@ -115,6 +126,11 @@ node hybrid/tests/run.cjs purchase
 node hybrid/tests/run.cjs product
 node hybrid/tests/run.cjs variant
 node hybrid/tests/run.cjs repeat
+node hybrid/tests/run.cjs quantity
+node hybrid/tests/run.cjs revenue
+node hybrid/tests/run.cjs empty
 ```
 
-`contracts`는 표준화·후보·상태·검토 함수 검사를 수행한다. `show`는 같은 문장 10회와 다른 표현 4건의 SQL을 출력한다. 생성한 SQL을 검토한 후 별도 읽기 전용 트랜잭션에서 [기준 SQL](./EVALUATION.md)과 대조한다. 나머지 명령은 새 대화에서 실제 `SELECT AI AGENT`를 실행한다. 실행 이력이 없거나 답변이 다르면 해당 시험이 실패한다. 정상 실행을 확인하면 `negativeChecks`가 메모리의 복사본에 오류 아홉 가지를 넣고 검사한다. DB에 저장된 이력은 수정하지 않는다. CPU 환경에서 수 분 걸릴 수 있어 한 건씩 실행한다.
+`contracts`는 표준화·후보·상태·검토 함수 검사를 수행한다. `show`는 같은 문장 10회와 다른 표현 4건의 SQL을 출력한다. 생성한 SQL을 검토한 후 별도 읽기 전용 트랜잭션에서 [기준 SQL](./EVALUATION.md)과 대조한다. 나머지 명령은 새 대화에서 실제 `SELECT AI AGENT`를 실행한다. 실행 이력이 없거나 답변이 다르면 해당 시험이 실패한다. 정상 실행을 확인하면 `negativeChecks`가 메모리의 복사본에 기본 오류 9가지와 순위 시험의 추가 오류 3가지를 넣고 검사한다. DB에 저장된 이력은 수정하지 않는다. CPU 환경에서 수 분 걸릴 수 있어 한 건씩 실행한다.
+
+`quantity`와 `revenue`는 2021년 판매 수량과 매출액 상위 5개 상품을, `empty`는 2001년 판매 수량 조회를 확인한다. 모두 해당 대화의 생성 SQL, 검토 해시, 기준값과 실제 답변을 비교한다. 예전 답변이 반환돼 새 실행이 확인되지 않으면 이 시험은 실패한다.

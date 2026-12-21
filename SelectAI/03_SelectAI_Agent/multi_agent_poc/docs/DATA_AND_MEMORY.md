@@ -1,6 +1,6 @@
 # 데이터·표준화·메타정보·메모리
 
-[POC 소개](../README.md) · [질문 하나 따라가기](./QUESTION_TO_ANSWER.md) · [표현별 평가 결과](./EVALUATION.md)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [질문 하나 따라가기](./QUESTION_TO_ANSWER.md) · [표현별 평가 결과](./EVALUATION.md)
 
 ## 1. 원천 데이터는 무엇인가
 
@@ -18,7 +18,7 @@
 
 상품과 판매는 PROD_ID, 판매와 고객은 CUST_ID, 고객과 국가는 COUNTRY_ID, 판매와 날짜는 TIME_ID로 연결한다. SALES 한 행을 상품 한 개나 주문 한 건과 동일시하지 않는다. 월별 집계는 연도를 포함한 YYYY-MM로 구분한다.
 
-이 설치는 기존 LAB 객체를 읽어 사용한다. 데이터 재적재, 기존 사전 갱신은 수행하지 않는다. SH에 통화 컬럼이 없어 금액만 반환한다. 환율 변환은 지원하지 않는다.
+기존 LAB의 SH를 재사용한다. 2026년 12월 21일에 판매 지표 표현 4개를 `POC_QUESTION_TERM`에 추가했다. 설치가 끝난 뒤 업무 질문을 처리할 때 사전은 읽기만 한다. SH에 통화 컬럼이 없어 금액만 반환한다. 환율 변환은 지원하지 않는다.
 
 ## 2. 표준화는 표현을 실제 값에 연결한다
 
@@ -82,14 +82,14 @@ Agent용 Profile은 conversation=false로 설정하고 Agent 프레임워크가 
 
 ### 표준화·메타정보 테이블
 
-아래 건수는 2026-12-18 LAB 기준이다. 이 13개 테이블은 시험 전후 내용 해시와 건수가 같았다. 별도 환경에서 필요한 기존 객체를 만드는 seed 스크립트는 이 폴더에 포함하지 않는다.
+아래 건수는 지표 검토 기능을 반영한 LAB 기준이다. 13개 테이블 중 `POC_QUESTION_TERM`만 96행에서 100행으로 늘었다. 기존 96행과 나머지 12개 테이블의 내용은 유지했다. 별도 환경에서 필요한 기존 객체를 만드는 seed 스크립트는 이 폴더에 포함하지 않는다.
 
 | 테이블 | 주요 키·정보 | 건수 |
 |---|---|---:|
 | POC_STD_DOMAIN | domain_key, field_key. product/gender/country/category/currency 영역 | 5 |
 | POC_STD_VALUE | (domain_key,value_key), db_value, ko_name, en_name | 117 |
 | POC_STD_ALIAS | (domain_key,value_key,alias_text), alias_norm, language, match_mode | 469 |
-| POC_QUESTION_TERM | term_key, term_text, term_kind, target_key. 지표·집계·동작 표현 | 96 |
+| POC_QUESTION_TERM | term_key, term_text, term_kind, target_key. 지표·집계·동작 표현 | 100 |
 | POC_AI_DATASET | dataset_key, base_from, description, unique_key_field | 2 |
 | POC_AI_FIELD | field_key, sql_expression, data_type, field_kind, allowed_aggs, default_agg, required_join, description, dictionary_managed, standard_domain, label_ko | 13 |
 | POC_AI_DATASET_FIELD | (dataset_key,field_key). 데이터셋별 허용 필드 | 19 |
@@ -116,3 +116,7 @@ Agent용 Profile은 conversation=false로 설정하고 Agent 프레임워크가 
 REVIEW_TOOL은 해당 실행의 문맥으로 자연어 입력을 재구성해 저장된 QUERY와 비교한다. Tool 이름과 action을 확인하고 원시 결과의 SHA-256을 다시 계산한다. 관찰값이 없으면 `SQL_OBSERVATION_MISSING`으로 중단한다. 재호출 시에도 같은 검사를 거친다. 해시는 전달 중 누락과 변경을 찾는 용도이며 상태 변수 전체를 덮어쓸 수 있는 주체를 인증하지는 않는다.
 
 `POC_H3_REVIEW_TOOL`은 `context_receipt`, `native_sql_input`, `native_output_json`, `native_result_sha256`, `answer_text`를 반환한다. 전체 문맥을 LLM이 다시 작성할 필요가 없다. 내부 `RUN_TOOL`의 SQL Tool 호출이 별도 이력 행으로 보이지 않으면 같은 실행의 검토 결과와 조회 Tool의 확인값을 연결한다.
+
+## 지표를 전달하고 확인하는 방법
+
+`poc_h3_standard_context`에 저장하는 버전 2 문맥에는 단일 지표의 `metric_plan`이 들어간다. 상품 순위의 경우 열, 집계, 상품 ID, 정렬, 동점 기준과 개수가 포함된다. 이 값은 SQL Tool의 자연어 입력에도 포함된다. 검토 Tool은 호출 구간, 대화, 판매 Profile, 전체 입력을 이용해 `USER_CLOUD_AI_CONVERSATION_PROMPTS`에서 해당 SQL을 하나로 좁힌다. 이력 접근 권한과 보관 정책을 함께 검토한다. [실제 문맥 예시](./IMPLEMENTATION_GUIDE.md)

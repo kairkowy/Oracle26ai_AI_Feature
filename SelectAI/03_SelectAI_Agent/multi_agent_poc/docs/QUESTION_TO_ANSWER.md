@@ -1,6 +1,6 @@
 # 질문에서 조회 결과까지
 
-[POC 소개](../README.md) · [객체 구조도](./ARCHITECTURE.md) · [실행 이력](./VALIDATION.md)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [객체 구조도](./ARCHITECTURE.md) · [실행 이력](./VALIDATION.md)
 
 ```sql
 -- ==========================================================
@@ -25,6 +25,8 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 ## 3. Task (결과 검토)
 
 `POC_H3_REVIEW_TOOL`이 실제 요청과 원시 결과를 대조한다. 한 행의 값으로 만든 `answer_text`와 사용자에게 반환된 답변은 모두 **6063776.96**이었다. [독립 기준 SQL](./EVALUATION.md)과도 일치했다.
+
+이 예의 기존 시험 이후 단일 지표 검사도 추가했다. 표준화 Tool은 `metric_plan`에 `revenue`, `AMOUNT_SOLD`, `SUM`을 담는다. 검토 Tool은 해당 대화에 기록된 `RUNSQL`의 집계와 비교한다. [상품 순위의 실제 전달 예시](./IMPLEMENTATION_GUIDE.md)
 
 ## 4. 조건이나 응답이 달라질 때
 

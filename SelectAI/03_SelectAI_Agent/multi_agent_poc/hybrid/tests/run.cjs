@@ -13,7 +13,15 @@ const sales = `SELECT SUM(s.amount_sold) revenue_sum FROM sales s
  WHERE c.cust_gender = 'F' AND n.country_name = 'United States of America'
    AND p.prod_category = 'Baseball'`;
 const product = 'SELECT prod_id, prod_name, prod_list_price FROM products WHERE prod_id = 129';
+// 기준 SQL의 열과 기간은 이 파일의 고정 시험만 사용한다.
+const rankSQL = (column, year) => `SELECT p.prod_id, p.prod_name, SUM(s.${column}) AS metric_value
+  FROM sales s JOIN products p ON p.prod_id=s.prod_id
+ WHERE s.time_id>=DATE '${year}-01-01' AND s.time_id<DATE '${year+1}-01-01'
+ GROUP BY p.prod_id,p.prod_name ORDER BY metric_value DESC,p.prod_id FETCH FIRST 5 ROWS ONLY`;
 const cases = {
+  quantity: ['2021년에 가장 많이 판매된 상품 5개는?',rankSQL('quantity_sold',2021),{column:'QUANTITY_SOLD',year:2021}],
+  revenue: ['2021년 매출액 상위 상품 5개는?',rankSQL('amount_sold',2021),{column:'AMOUNT_SOLD',year:2021}],
+  empty: ['2001년에 가장 많이 판매된 상품 5개는?',rankSQL('quantity_sold',2001),{column:'QUANTITY_SOLD',year:2001}],
   sales: ['전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?', sales],
   variant: ['전체 기간 미국 여자 고객이 구매한 야구용품의 매상 총액은?', sales],
   purchase: ['야구용품을 구매한 미국 여성 고객의 총 구매금액은?', sales],
@@ -41,7 +49,7 @@ async function session(fn) {
 }
 // 새 대화 하나를 한 시험에 연결한다. 기준 SQL을 실행 전후에 별도로 확인한다.
 async function teamRun(id) {
-  const [question, ref] = cases[id];
+  const [question, ref, ranking] = cases[id];
   return session(async (c, rows, scalar) => {
     const reference = await rows(ref);
     const cid = await scalar(`SELECT DBMS_CLOUD_AI.CREATE_CONVERSATION(
@@ -63,6 +71,11 @@ async function teamRun(id) {
     const toolHistory = await rows('SELECT * FROM user_ai_agent_tool_history WHERE team_exec_id=:n ORDER BY invocation_id', key);
     const referenceAfter = await rows(ref);
     const record = { question, reference, referenceAfter, elapsedMs, teamHistory, history, toolHistory, responseRows };
+    if (ranking) {
+      record.ranking = ranking;
+      record.prompts = await rows(`SELECT prompt,prompt_response FROM user_cloud_ai_conversation_prompts
+        WHERE conversation_id=:cid AND prompt_action='RUNSQL' AND profile_name='POC_N3_SALES_PROFILE'`,{cid});
+    }
     return { ...check(record), offlineResponseChecks: negativeChecks(record) };
   });
 }
@@ -112,7 +125,7 @@ async function main(args) {
     assert.equal(hashes.size, 1, 'Same question produced different SQL text');
   } else {
     assert.ok(args.length && args.every(id => Object.hasOwn(cases, id)),
-      'Usage: node run.cjs contracts | show | sales [variant purchase product repeat]');
+      'Usage: node run.cjs contracts | show | sales [variant purchase product repeat quantity revenue empty]');
     for (const id of args) print(await teamRun(id));
   }
 }

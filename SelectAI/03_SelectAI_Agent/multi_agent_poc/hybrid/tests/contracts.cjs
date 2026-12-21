@@ -143,6 +143,50 @@ async function contracts(c) {
     await set(contextKey,{...ctx,currency_note:'altered'});
     await fails('execute_sql','RUNSQL','CONTEXT_WRITE_STAMP_MISMATCH');
   });
+  // 사전, 메타정보, 검토 함수의 경계를 확인한다. 아래 SQL 문자열은 실행하지 않는다.
+  const qty = {metric:'quantity',column:'QUANTITY_SOLD',aggregate:'SUM',
+    group_by:'PROD_ID',direction:'DESC',top_n:5,tie_breaker:'PROD_ID ASC'};
+  const rev = {...qty,metric:'revenue',column:'AMOUNT_SOLD'};
+  for (const [q,plan] of [
+    ['2001년에 가장 많이 판매된 상품 5개는?',qty],
+    ['2021년 가장 많이 팔린 제품 5개',qty],
+    ['판매 개수 상위 상품 3개',{...qty,top_n:3}],
+    ['판매량 상위 7개 상품',{...qty,top_n:7}],
+    ['2021년 매출액 상위 상품 5개',rev],
+    ['판매 대금 상위 5개 상품',rev],
+    ['국가별 평균 구매금액을 알려줘.',{metric:'revenue',column:'AMOUNT_SOLD',aggregate:'AVG'}]
+  ]) await test(q,async()=>{
+    const x=await call('standardize',q);
+    assert.equal(x.status,'READY');
+    assert.deepEqual(x.metric_plan,plan);
+  });
+  await test('growth is not a simple sum',async()=>{
+    const x=await call('standardize','2020년과 2021년의 상품 분류별 매출 증가율은?');
+    assert.equal(x.metric_plan,undefined);
+  });
+  for(const q of ['인기 상품 5개','매출과 판매량 상위 상품 5개']) {
+    await test(q,async()=>{
+      await fails('standardize',q,'RANK_METRIC_CLARIFICATION_REQUIRED');
+      await fails('execute_sql','RUNSQL','STANDARD_CONTEXT_MISSING');
+    });
+  }
+  await test('missing limit',()=>fails('standardize','판매량 상위 상품을 보여줘.','RANK_LIMIT_CLARIFICATION_REQUIRED'));
+  const rank = 'SELECT p.prod_id, p.prod_name, SUM(s.quantity_sold) AS metric_value '+
+    'FROM sales s JOIN products p ON p.prod_id = s.prod_id GROUP BY p.prod_id, p.prod_name '+
+    'ORDER BY metric_value DESC, p.prod_id ASC FETCH FIRST 5 ROWS ONLY';
+  const audit = (s,p)=>scalar('select POC_H3_CTX.metric_error(:s,:p) from dual',{s,p:JSON.stringify(p)});
+  for(const [name,sql,p,error] of [
+    ['quantity rank',rank,qty,null],
+    ['revenue rank',rank.replace('quantity_sold','amount_sold'),rev,null],
+    ['opposite measure',rank,rev,'METRIC_AGGREGATE_MISMATCH'],
+    ['wrong aggregate',rank.replace('SUM','AVG'),qty,'METRIC_AGGREGATE_MISMATCH'],
+    ['wrong N',rank.replace('5 ROWS','7 ROWS'),qty,'RANK_SQL_MISMATCH'],
+    ['wrong direction',rank.replace('DESC','ASC'),qty,'RANK_SQL_MISMATCH'],
+    ['name only',rank.replace('GROUP BY p.prod_id, ','GROUP BY '),qty,'RANK_SQL_MISMATCH'],
+    ['fake expression in comment',rank+' -- SUM(s.amount_sold)',rev,'METRIC_SQL_UNSUPPORTED'],
+    ['cannot verify missing SQL',null,qty,'METRIC_PLAN_UNSUPPORTED'],
+    ['wrong quantity on empty data',rank.replace('quantity_sold','amount_sold').replace('GROUP BY','WHERE 1=0 GROUP BY'),qty,'METRIC_AGGREGATE_MISMATCH']
+  ]) await test(name,async()=>assert.equal(await audit(sql,p),error));
   return out;
 }
 module.exports={contracts,inputs};

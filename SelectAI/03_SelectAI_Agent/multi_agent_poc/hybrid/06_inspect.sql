@@ -93,6 +93,28 @@ SELECT n.std_calls, n.sql_calls, n.rev_calls,
        END AS review_check
   FROM counts n;
 
+-- 선택한 실행에서 검토한 지표와 SQL 해시, 실패 시 오류 코드를 확인한다.
+-- METRIC_CHECK는 단일 지표 검토가 적용된 RUNSQL에서만 MATCH로 표시된다.
+WITH reviewed AS (
+  SELECT JSON_VALUE(COALESCE(tool_output,output), '$.result' RETURNING CLOB) AS payload
+    FROM user_ai_agent_tool_history
+   WHERE team_exec_id = :team_exec_id AND tool_name = 'POC_H3_REVIEW_TOOL'
+)
+SELECT JSON_VALUE(payload,'$.status') AS review_status,
+       JSON_VALUE(payload,'$.metric_check') AS metric_check,
+       JSON_VALUE(payload,'$.sql_sha256') AS sql_sha256,
+       JSON_VALUE(payload,'$.error_code') AS error_code,
+       JSON_VALUE(payload,'$.native_sql_input.QUERY' RETURNING CLOB) AS query_text
+  FROM reviewed;
+
+-- 현재 대화의 실행 구간에 기록된 SQL과 입력을 함께 살펴본다.
+SELECT p.created, p.prompt, p.prompt_response
+  FROM user_cloud_ai_conversation_prompts p
+  JOIN user_ai_agent_team_history h ON h.conversation_id = p.conversation_id
+ WHERE h.team_exec_id = :team_exec_id AND p.prompt_action = 'RUNSQL'
+   AND p.created BETWEEN h.start_date AND h.end_date
+ ORDER BY p.created;
+
 -- 모델 응답과 독립적인 상품·판매 기준 SQL.
 SELECT prod_id, prod_name, prod_list_price
   FROM products
@@ -106,3 +128,11 @@ SELECT SUM(s.amount_sold) revenue_sum
  WHERE c.cust_gender = 'F'
    AND n.country_name = 'United States of America'
    AND p.prod_category = 'Baseball';
+
+-- 상품 이름이 같아도 ID가 다르면 별도 상품이다. 동률은 ID로 정렬한다.
+SELECT p.prod_id, p.prod_name, SUM(s.quantity_sold) AS metric_value
+  FROM sales s JOIN products p ON p.prod_id = s.prod_id
+ WHERE s.time_id >= DATE '2021-01-01' AND s.time_id < DATE '2022-01-01'
+ GROUP BY p.prod_id, p.prod_name
+ ORDER BY metric_value DESC, p.prod_id
+ FETCH FIRST 5 ROWS ONLY;

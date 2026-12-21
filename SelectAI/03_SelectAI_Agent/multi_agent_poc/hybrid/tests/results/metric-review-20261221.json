@@ -1,0 +1,810 @@
+{
+  "date": "2026-12-21",
+  "database": "23.26.4.0.0",
+  "model": "granite4.1:8b",
+  "team": "POC_H3_CHAIN_TEAM",
+  "tests": {
+    "original": "5/5",
+    "years": "2/2",
+    "revenueComparison": "1/1",
+    "contracts": 73,
+    "offlineNegativeChecksPerRanking": 12
+  },
+  "rejectedWithoutFreshExecution": {
+    "test": "G2Y",
+    "seconds": 0.208,
+    "newTeamRows": 0,
+    "scored": false
+  },
+  "previousSQL": [
+    {
+      "id": "G2",
+      "sql": "SELECT p.PROD_NAME\nFROM (\n    SELECT prod_id, SUM(AMOUNT_SOLD) AS total_amount\n    FROM SALES\n    WHERE EXTRACT(YEAR FROM TIME_ID) = 2001\n    GROUP BY prod_id\n    ORDER BY total_amount DESC\n    FETCH FIRST 5 ROWS ONLY\n) s\nJOIN PRODUCTS p ON p.PROD_ID = s.prod_id",
+      "currentReview": "METRIC_AGGREGATE_MISMATCH"
+    },
+    {
+      "id": "G2Y",
+      "sql": "SELECT p.PROD_NAME\nFROM (\n    SELECT s.PROD_ID, SUM(s.AMOUNT_SOLD) AS total_amount\n    FROM SALES s\n    JOIN TIMES t ON s.TIME_ID = t.TIME_ID\n    WHERE t.CALENDAR_YEAR = 2021\n    GROUP BY s.PROD_ID\n    ORDER BY total_amount DESC\n    FETCH FIRST 5 ROWS ONLY\n) top_sales\nJOIN PRODUCTS p ON top_sales.PROD_ID = p.PROD_ID",
+      "currentReview": "METRIC_AGGREGATE_MISMATCH"
+    }
+  ],
+  "cases": [
+    {
+      "id": "G1",
+      "question": "일본 남성 고객의 전체 매출액은?",
+      "seconds": 169.1,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "revenue",
+        "column": "AMOUNT_SOLD",
+        "aggregate": "SUM"
+      },
+      "canonicalValues": [
+        {
+          "field": "country",
+          "value": "Japan"
+        },
+        {
+          "field": "gender",
+          "value": "M"
+        }
+      ],
+      "hintTargets": [
+        "revenue"
+      ],
+      "querySha256": "7CFF6AEE407390967D4E595CD720420197C48FE02C0975BBB26D7B0E01C0AE03",
+      "sqlSha256": "1708099B5B853F2A04AAF46411837492C466E71153413C39503071346F62B4FE",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE co.COUNTRY_NAME = 'Japan'\n  AND c.CUST_GENDER = 'M'",
+      "reference": [
+        {
+          "REVENUE": 4743774.64
+        }
+      ],
+      "rawRows": [
+        {
+          "TOTAL_REVENUE": 4743774.64
+        }
+      ],
+      "answerText": "4743774.64",
+      "clientResponse": "4743774.64",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G2",
+      "question": "2001년에 가장 많이 판매된 상품 5개는?",
+      "seconds": 203,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "quantity",
+        "column": "QUANTITY_SOLD",
+        "aggregate": "SUM",
+        "group_by": "PROD_ID",
+        "direction": "DESC",
+        "top_n": 5,
+        "tie_breaker": "PROD_ID ASC"
+      },
+      "canonicalValues": [],
+      "hintTargets": [
+        "quantity",
+        "year"
+      ],
+      "querySha256": "E6D2919B36204C4A7D4B470813EDDEDB2FE35C8F9EED21373726A844EBE22966",
+      "sqlSha256": "4A901285E60F18F7CB126BD6B85F8223A0961A060E63A06768D16A00E1D99268",
+      "sql": "SELECT \n    s.PROD_ID,\n    p.PROD_NAME,\n    SUM(s.QUANTITY_SOLD) AS METRIC_VALUE\nFROM \n    SALES s\nJOIN \n    PRODUCTS p ON s.PROD_ID = p.PROD_ID\nWHERE \n    EXTRACT(YEAR FROM s.TIME_ID) = 2001\nGROUP BY \n    s.PROD_ID, p.PROD_NAME\nORDER BY \n    METRIC_VALUE DESC, \n    s.PROD_ID ASC\nFETCH FIRST 5 ROWS ONLY",
+      "reference": [],
+      "rawRows": [],
+      "answerText": "조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.",
+      "clientResponse": "조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G3",
+      "question": "국가별 평균 구매금액을 알려줘.",
+      "seconds": 328.7,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "revenue",
+        "column": "AMOUNT_SOLD",
+        "aggregate": "AVG"
+      },
+      "canonicalValues": [],
+      "hintTargets": [
+        "country",
+        "AVG",
+        "revenue"
+      ],
+      "querySha256": "209900BC2599D9F8F29B18176E37CBA059C3166FE5611EE833DABCA99F7BAAC5",
+      "sqlSha256": "8A3C5256A30CEC74AD91AF6F2E160B65A61CAA7B9163C907A6B23B20BC7C5079",
+      "sql": "SELECT \n    co.COUNTRY_NAME,\n    AVG(s.AMOUNT_SOLD) AS avg_purchase_amount\nFROM SALES s\nJOIN CUSTOMERS cu ON s.CUST_ID = cu.CUST_ID\nJOIN COUNTRIES co ON cu.COUNTRY_ID = co.COUNTRY_ID\nGROUP BY co.COUNTRY_NAME",
+      "reference": [
+        {
+          "COUNTRY_NAME": "Argentina",
+          "AVG_AMOUNT": 72.50811881188119
+        },
+        {
+          "COUNTRY_NAME": "Australia",
+          "AVG_AMOUNT": 117.62782098857058
+        },
+        {
+          "COUNTRY_NAME": "Brazil",
+          "AVG_AMOUNT": 200.28822222222223
+        },
+        {
+          "COUNTRY_NAME": "Canada",
+          "AVG_AMOUNT": 117.53040904716073
+        },
+        {
+          "COUNTRY_NAME": "China",
+          "AVG_AMOUNT": 201.48368421052632
+        },
+        {
+          "COUNTRY_NAME": "Denmark",
+          "AVG_AMOUNT": 118.77753828598883
+        },
+        {
+          "COUNTRY_NAME": "France",
+          "AVG_AMOUNT": 114.16258933430075
+        },
+        {
+          "COUNTRY_NAME": "Germany",
+          "AVG_AMOUNT": 112.34879138305399
+        },
+        {
+          "COUNTRY_NAME": "Italy",
+          "AVG_AMOUNT": 114.03582992717877
+        },
+        {
+          "COUNTRY_NAME": "Japan",
+          "AVG_AMOUNT": 119.76604838575678
+        },
+        {
+          "COUNTRY_NAME": "New Zealand",
+          "AVG_AMOUNT": 38.70428571428572
+        },
+        {
+          "COUNTRY_NAME": "Poland",
+          "AVG_AMOUNT": 469.28555555555556
+        },
+        {
+          "COUNTRY_NAME": "Saudi Arabia",
+          "AVG_AMOUNT": 129.11857142857144
+        },
+        {
+          "COUNTRY_NAME": "Singapore",
+          "AVG_AMOUNT": 121.29623015087316
+        },
+        {
+          "COUNTRY_NAME": "Spain",
+          "AVG_AMOUNT": 122.01584033613446
+        },
+        {
+          "COUNTRY_NAME": "Turkey",
+          "AVG_AMOUNT": 46.64654761904762
+        },
+        {
+          "COUNTRY_NAME": "United Kingdom",
+          "AVG_AMOUNT": 109.03787543913504
+        },
+        {
+          "COUNTRY_NAME": "United States of America",
+          "AVG_AMOUNT": 100.55029750366772
+        }
+      ],
+      "rawRows": [
+        {
+          "COUNTRY_NAME": "United States of America",
+          "AVG_PURCHASE_AMOUNT": 100.55029750366772
+        },
+        {
+          "COUNTRY_NAME": "United Kingdom",
+          "AVG_PURCHASE_AMOUNT": 109.03787543913504
+        },
+        {
+          "COUNTRY_NAME": "Singapore",
+          "AVG_PURCHASE_AMOUNT": 121.29623015087316
+        },
+        {
+          "COUNTRY_NAME": "Australia",
+          "AVG_PURCHASE_AMOUNT": 117.62782098857058
+        },
+        {
+          "COUNTRY_NAME": "Germany",
+          "AVG_PURCHASE_AMOUNT": 112.34879138305399
+        },
+        {
+          "COUNTRY_NAME": "Japan",
+          "AVG_PURCHASE_AMOUNT": 119.76604838575678
+        },
+        {
+          "COUNTRY_NAME": "Canada",
+          "AVG_PURCHASE_AMOUNT": 117.53040904716073
+        },
+        {
+          "COUNTRY_NAME": "Spain",
+          "AVG_PURCHASE_AMOUNT": 122.01584033613446
+        },
+        {
+          "COUNTRY_NAME": "France",
+          "AVG_PURCHASE_AMOUNT": 114.16258933430075
+        },
+        {
+          "COUNTRY_NAME": "Italy",
+          "AVG_PURCHASE_AMOUNT": 114.03582992717877
+        },
+        {
+          "COUNTRY_NAME": "Denmark",
+          "AVG_PURCHASE_AMOUNT": 118.77753828598883
+        },
+        {
+          "COUNTRY_NAME": "Argentina",
+          "AVG_PURCHASE_AMOUNT": 72.50811881188119
+        },
+        {
+          "COUNTRY_NAME": "Brazil",
+          "AVG_PURCHASE_AMOUNT": 200.28822222222223
+        },
+        {
+          "COUNTRY_NAME": "Turkey",
+          "AVG_PURCHASE_AMOUNT": 46.64654761904762
+        },
+        {
+          "COUNTRY_NAME": "China",
+          "AVG_PURCHASE_AMOUNT": 201.48368421052632
+        },
+        {
+          "COUNTRY_NAME": "New Zealand",
+          "AVG_PURCHASE_AMOUNT": 38.70428571428572
+        },
+        {
+          "COUNTRY_NAME": "Poland",
+          "AVG_PURCHASE_AMOUNT": 469.28555555555556
+        },
+        {
+          "COUNTRY_NAME": "Saudi Arabia",
+          "AVG_PURCHASE_AMOUNT": 129.11857142857144
+        }
+      ],
+      "answerText": "[\n  {\n    \"COUNTRY_NAME\" : \"United States of America\",\n    \"AVG_PURCHASE_AMOUNT\" : 100.550297503667723275029835883636253069\n  },\n  {\n    \"COUNTRY_NAME\" : \"United Kingdom\",\n    \"AVG_PURCHASE_AMOUNT\" : 109.037875439135031890582898461748354309\n  },\n  {\n    \"COUNTRY_NAME\" : \"Singapore\",\n    \"AVG_PURCHASE_AMOUNT\" : 121.29623015087316358452461093731437849\n  },\n  {\n    \"COUNTRY_NAME\" : \"Australia\",\n    \"AVG_PURCHASE_AMOUNT\" : 117.62782098857058037702241353718272228\n  },\n  {\n    \"COUNTRY_NAME\" : \"Germany\",\n    \"AVG_PURCHASE_AMOUNT\" : 112.348791383053990094903510697992144234\n  },\n  {\n    \"COUNTRY_NAME\" : \"Japan\",\n    \"AVG_PURCHASE_AMOUNT\" : 119.766048385756775169067676918731203164\n  },\n  {\n    \"COUNTRY_NAME\" : \"Canada\",\n    \"AVG_PURCHASE_AMOUNT\" : 117.530409047160731472569778633301251203\n  },\n  {\n    \"COUNTRY_NAME\" : \"Spain\",\n    \"AVG_PURCHASE_AMOUNT\" : 122.015840336134453781512605042016806723\n  },\n  {\n    \"COUNTRY_NAME\" : \"France\",\n    \"AVG_PURCHASE_AMOUNT\" : 114.16258933430074369671685107926718665\n  },\n  {\n    \"COUNTRY_NAME\" : \"Italy\",\n    \"AVG_PURCHASE_AMOUNT\" : 114.035829927178764388066713648108996946\n  },\n  {\n    \"COUNTRY_NAME\" : \"Denmark\",\n    \"AVG_PURCHASE_AMOUNT\" : 118.777538285988829499729745961203531319\n  },\n  {\n    \"COUNTRY_NAME\" : \"Argentina\",\n    \"AVG_PURCHASE_AMOUNT\" : 72.50811881188118811881188118811881188119\n  },\n  {\n    \"COUNTRY_NAME\" : \"Brazil\",\n    \"AVG_PURCHASE_AMOUNT\" : 200.288222222222222222222222222222222222\n  },\n  {\n    \"COUNTRY_NAME\" : \"Turkey\",\n    \"AVG_PURCHASE_AMOUNT\" : 46.64654761904761904761904761904761904762\n  },\n  {\n    \"COUNTRY_NAME\" : \"China\",\n    \"AVG_PURCHASE_AMOUNT\" : 201.483684210526315789473684210526315789\n  },\n  {\n    \"COUNTRY_NAME\" : \"New Zealand\",\n    \"AVG_PURCHASE_AMOUNT\" : 38.70428571428571428571428571428571428571\n  },\n  {\n    \"COUNTRY_NAME\" : \"Poland\",\n    \"AVG_PURCHASE_AMOUNT\" : 469.285555555555555555555555555555555556\n  },\n  {\n    \"COUNTRY_NAME\" : \"Saudi Arabia\",\n    \"AVG_PURCHASE_AMOUNT\" : 129.118571428571428571428571428571428571\n  }\n]",
+      "clientResponse": "[  \n  {  \n    \"COUNTRY_NAME\" : \"United States of America\",  \n    \"AVG_PURCHASE_AMOUNT\" : 100.550297503667723275029835883636253069  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"United Kingdom\",  \n    \"AVG_PURCHASE_AMOUNT\" : 109.037875439135031890582898461748354309  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Singapore\",  \n    \"AVG_PURCHASE_AMOUNT\" : 121.29623015087316358452461093731437849  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Australia\",  \n    \"AVG_PURCHASE_AMOUNT\" : 117.62782098857058037702241353718272228  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Germany\",  \n    \"AVG_PURCHASE_AMOUNT\" : 112.348791383053990094903510697992144234  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Japan\",  \n    \"AVG_PURCHASE_AMOUNT\" : 119.766048385756775169067676918731203164  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Canada\",  \n    \"AVG_PURCHASE_AMOUNT\" : 117.530409047160731472569778633301251203  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Spain\",  \n    \"AVG_PURCHASE_AMOUNT\" : 122.015840336134453781512605042016806723  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"France\",  \n    \"AVG_PURCHASE_AMOUNT\" : 114.16258933430074369671685107926718665  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Italy\",  \n    \"AVG_PURCHASE_AMOUNT\" : 114.035829927178764388066713648108996946  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Denmark\",  \n    \"AVG_PURCHASE_AMOUNT\" : 118.777538285988829499729745961203531319  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Argentina\",  \n    \"AVG_PURCHASE_AMOUNT\" : 72.50811881188118811881188118811881188119  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Brazil\",  \n    \"AVG_PURCHASE_AMOUNT\" : 200.288222222222222222222222222222222222  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Turkey\",  \n    \"AVG_PURCHASE_AMOUNT\" : 46.64654761904761904761904761904761904762  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"China\",  \n    \"AVG_PURCHASE_AMOUNT\" : 201.483684210526315789473684210526315789  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"New Zealand\",  \n    \"AVG_PURCHASE_AMOUNT\" : 38.70428571428571428571428571428571428571  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Poland\",  \n    \"AVG_PURCHASE_AMOUNT\" : 469.285555555555555555555555555555555556  \n  },  \n  {  \n    \"COUNTRY_NAME\" : \"Saudi Arabia\",  \n    \"AVG_PURCHASE_AMOUNT\" : 129.118571428571428571428571428571428571  \n  }  \n]",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G4",
+      "question": "미국을 제외하고 매출액이 가장 높은 국가는?",
+      "seconds": 186.6,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "revenue",
+        "column": "AMOUNT_SOLD",
+        "aggregate": "SUM"
+      },
+      "canonicalValues": [
+        {
+          "field": "country",
+          "value": "United States of America"
+        }
+      ],
+      "hintTargets": [
+        "revenue",
+        "country"
+      ],
+      "querySha256": "123835420905A5C119BCE0717F35119DF5D836F6C3FA375F744FF48AD0263B91",
+      "sqlSha256": "3BA0E2E60F301A3FE6749F3C16676B3991238FCD44B9C440B0E73A867F6D2154",
+      "sql": "SELECT c.COUNTRY_NAME\nFROM SALES s\nJOIN CUSTOMERS cu ON s.CUST_ID = cu.CUST_ID\nJOIN COUNTRIES c ON cu.COUNTRY_ID = c.COUNTRY_ID\nWHERE c.COUNTRY_NAME <> 'United States of America'\nGROUP BY c.COUNTRY_NAME\nORDER BY SUM(s.AMOUNT_SOLD) DESC\nFETCH FIRST 1 ROW ONLY",
+      "reference": [
+        {
+          "COUNTRY_NAME": "Germany",
+          "REVENUE": 9210129.22
+        }
+      ],
+      "rawRows": [
+        {
+          "COUNTRY_NAME": "Germany"
+        }
+      ],
+      "answerText": "Germany",
+      "clientResponse": "Germany",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G5",
+      "question": "2000년과 2001년의 상품 분류별 매출 증가율은?",
+      "seconds": 197.2,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": null,
+        "trace": true,
+        "metric": null
+      },
+      "metricPlan": null,
+      "canonicalValues": [],
+      "hintTargets": [
+        "category",
+        "revenue",
+        "year"
+      ],
+      "querySha256": "62BCD4A621F3A975AEEE9E9481C948B6904B5066B384D902680CD81D4283B02D",
+      "sqlSha256": "A216947BA687C4B47B32C45070F4F8DAC4682E4FC85DAC60C7412409E42CEB10",
+      "sql": "SELECT p.PROD_CATEGORY,\n       ((SUM(CASE WHEN t.CALENDAR_YEAR = 2001 THEN s.AMOUNT_SOLD END) -\n         SUM(CASE WHEN t.CALENDAR_YEAR = 2000 THEN s.AMOUNT_SOLD END))\n        / NULLIF(SUM(CASE WHEN t.CALENDAR_YEAR = 2000 THEN s.AMOUNT_SOLD END), 0)) * 100\n       AS REVENUE_GROWTH_RATE\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN TIMES t ON s.TIME_ID = t.TIME_ID\nWHERE t.CALENDAR_YEAR IN (2000, 2001)\nGROUP BY p.PROD_CATEGORY",
+      "reference": [],
+      "rawRows": [],
+      "answerText": "조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.",
+      "clientResponse": "조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G2Y",
+      "question": "2021년에 가장 많이 판매된 상품 5개는?",
+      "seconds": 208.9,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "quantity",
+        "column": "QUANTITY_SOLD",
+        "aggregate": "SUM",
+        "group_by": "PROD_ID",
+        "direction": "DESC",
+        "top_n": 5,
+        "tie_breaker": "PROD_ID ASC"
+      },
+      "canonicalValues": [],
+      "hintTargets": [
+        "quantity",
+        "year"
+      ],
+      "querySha256": "F56D17381B81CA268F635A11EBDED4110CEF57DB8C5F77E368D10F210B78D3CD",
+      "sqlSha256": "7F15DAABAFD1EF9D5ED3BF8AA31354430FD0652464F1B4B7C44D006127C1AA49",
+      "sql": "SELECT \n    s.PROD_ID,\n    p.PROD_NAME,\n    SUM(s.QUANTITY_SOLD) AS METRIC_VALUE\nFROM \n    SALES s\nJOIN \n    PRODUCTS p ON s.PROD_ID = p.PROD_ID\nWHERE \n    EXTRACT(YEAR FROM s.TIME_ID) = 2021\nGROUP BY \n    s.PROD_ID, p.PROD_NAME\nORDER BY \n    METRIC_VALUE DESC, \n    s.PROD_ID ASC\nFETCH FIRST 5 ROWS ONLY",
+      "reference": [
+        {
+          "PROD_ID": 31,
+          "PROD_NAME": "Fiber Tape",
+          "UNITS_SOLD": 7568
+        },
+        {
+          "PROD_ID": 30,
+          "PROD_NAME": "Linseed Oil",
+          "UNITS_SOLD": 7072
+        },
+        {
+          "PROD_ID": 48,
+          "PROD_NAME": "Indoor Cricket Ball",
+          "UNITS_SOLD": 6669
+        },
+        {
+          "PROD_ID": 120,
+          "PROD_NAME": "Cricket Peak Cap",
+          "UNITS_SOLD": 6417
+        },
+        {
+          "PROD_ID": 40,
+          "PROD_NAME": "Team shirt",
+          "UNITS_SOLD": 6210
+        }
+      ],
+      "rawRows": [
+        {
+          "PROD_ID": 31,
+          "PROD_NAME": "Fiber Tape",
+          "METRIC_VALUE": 7568
+        },
+        {
+          "PROD_ID": 30,
+          "PROD_NAME": "Linseed Oil",
+          "METRIC_VALUE": 7072
+        },
+        {
+          "PROD_ID": 48,
+          "PROD_NAME": "Indoor Cricket Ball",
+          "METRIC_VALUE": 6669
+        },
+        {
+          "PROD_ID": 120,
+          "PROD_NAME": "Cricket Peak Cap",
+          "METRIC_VALUE": 6417
+        },
+        {
+          "PROD_ID": 40,
+          "PROD_NAME": "Team shirt",
+          "METRIC_VALUE": 6210
+        }
+      ],
+      "answerText": "[{\"PROD_ID\":31,\"PROD_NAME\":\"Fiber Tape\",\"METRIC_VALUE\":7568},{\"PROD_ID\":30,\"PROD_NAME\":\"Linseed Oil\",\"METRIC_VALUE\":7072},{\"PROD_ID\":48,\"PROD_NAME\":\"Indoor Cricket Ball\",\"METRIC_VALUE\":6669},{\"PROD_ID\":120,\"PROD_NAME\":\"Cricket Peak Cap\",\"METRIC_VALUE\":6417},{\"PROD_ID\":40,\"PROD_NAME\":\"Team shirt\",\"METRIC_VALUE\":6210}]",
+      "clientResponse": "[{\"PROD_ID\":31,\"PROD_NAME\":\"Fiber Tape\",\"METRIC_VALUE\":7568},{\"PROD_ID\":30,\"PROD_NAME\":\"Linseed Oil\",\"METRIC_VALUE\":7072},{\"PROD_ID\":48,\"PROD_NAME\":\"Indoor Cricket Ball\",\"METRIC_VALUE\":6669},{\"PROD_ID\":120,\"PROD_NAME\":\"Cricket Peak Cap\",\"METRIC_VALUE\":6417},{\"PROD_ID\":40,\"PROD_NAME\":\"Team shirt\",\"METRIC_VALUE\":6210}]",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "G5Y",
+      "question": "2020년과 2021년의 상품 분류별 매출 증가율은?",
+      "seconds": 228.1,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": null,
+        "trace": true,
+        "metric": null
+      },
+      "metricPlan": null,
+      "canonicalValues": [],
+      "hintTargets": [
+        "category",
+        "revenue",
+        "year"
+      ],
+      "querySha256": "8F390D52CA21A2356E59CB5033A22AC808D1FD316C0CBE8B425F63E612775F92",
+      "sqlSha256": "C8217649CCA4413B10805CFF2AD18B3205D6330494C54977FAA43A0A107D676D",
+      "sql": "SELECT p.PROD_CATEGORY,\n       ((SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2021 THEN s.AMOUNT_SOLD END) -\n         SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2020 THEN s.AMOUNT_SOLD END))\n        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2020 THEN s.AMOUNT_SOLD END), 0)) * 100\n       AS REVENUE_GROWTH_RATE\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nWHERE EXTRACT(YEAR FROM s.TIME_ID) IN (2020, 2021)\nGROUP BY p.PROD_CATEGORY",
+      "reference": [
+        {
+          "PROD_CATEGORY": "Baseball",
+          "REVENUE_2020": 7766237.11,
+          "REVENUE_2021": 6464786.22,
+          "GROWTH_PCT": -16.757805248106827
+        },
+        {
+          "PROD_CATEGORY": "Cricket",
+          "REVENUE_2020": 3871433.14,
+          "REVENUE_2021": 3434409.23,
+          "GROWTH_PCT": -11.288427158527655
+        },
+        {
+          "PROD_CATEGORY": "Golf",
+          "REVENUE_2020": 3781243.27,
+          "REVENUE_2021": 4336456.4,
+          "GROWTH_PCT": 14.683348580214465
+        },
+        {
+          "PROD_CATEGORY": "Soccer / Football",
+          "REVENUE_2020": 3884664.22,
+          "REVENUE_2021": 4329248.89,
+          "GROWTH_PCT": 11.444610005443405
+        },
+        {
+          "PROD_CATEGORY": "Tennis",
+          "REVENUE_2020": 2916369.92,
+          "REVENUE_2021": 5200605.88,
+          "GROWTH_PCT": 78.32463036787871
+        }
+      ],
+      "rawRows": [
+        {
+          "PROD_CATEGORY": "Cricket",
+          "REVENUE_GROWTH_RATE": -11.288427158527655
+        },
+        {
+          "PROD_CATEGORY": "Baseball",
+          "REVENUE_GROWTH_RATE": -16.757805248106827
+        },
+        {
+          "PROD_CATEGORY": "Golf",
+          "REVENUE_GROWTH_RATE": 14.683348580214465
+        },
+        {
+          "PROD_CATEGORY": "Soccer / Football",
+          "REVENUE_GROWTH_RATE": 11.444610005443405
+        },
+        {
+          "PROD_CATEGORY": "Tennis",
+          "REVENUE_GROWTH_RATE": 78.32463036787871
+        }
+      ],
+      "answerText": "[\n  {\n    \"PROD_CATEGORY\" : \"Cricket\",\n    \"REVENUE_GROWTH_RATE\" : -11.28842715852765573009482478108869006582\n  },\n  {\n    \"PROD_CATEGORY\" : \"Baseball\",\n    \"REVENUE_GROWTH_RATE\" : -16.7578052481068273744735048399777739982\n  },\n  {\n    \"PROD_CATEGORY\" : \"Golf\",\n    \"REVENUE_GROWTH_RATE\" : 14.68334858021446475195974365330903451763\n  },\n  {\n    \"PROD_CATEGORY\" : \"Soccer / Football\",\n    \"REVENUE_GROWTH_RATE\" : 11.4446100054434048356436840247675254671\n  },\n  {\n    \"PROD_CATEGORY\" : \"Tennis\",\n    \"REVENUE_GROWTH_RATE\" : 78.32463036787870861046324329116657464359\n  }\n]",
+      "clientResponse": "\n[ \n  { \"PROD_CATEGORY\": \"Cricket\", \"REVENUE_GROWTH_RATE\": -11.28842715852765573009482478108869006582 }, \n  { \"PROD_CATEGORY\": \"Baseball\", \"REVENUE_GROWTH_RATE\": -16.7578052481068273744735048399777739982 }, \n  { \"PROD_CATEGORY\": \"Golf\", \"REVENUE_GROWTH_RATE\": 14.68334858021446475195974365330903451763 }, \n  { \"PROD_CATEGORY\": \"Soccer / Football\", \"REVENUE_GROWTH_RATE\": 11.4446100054434048356436840247675254671 }, \n  { \"PROD_CATEGORY\": \"Tennis\", \"REVENUE_GROWTH_RATE\": 78.32463036787870861046324329116657464359 } \n]",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    },
+    {
+      "id": "GRev",
+      "question": "2021년 매출액 상위 상품 5개는?",
+      "seconds": 215.1,
+      "team": "SUCCEEDED",
+      "tasks": [
+        {
+          "name": "POC_H3_STANDARD_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_QUERY_TASK",
+          "state": "SUCCEEDED"
+        },
+        {
+          "name": "POC_H3_REVIEW_TASK",
+          "state": "SUCCEEDED"
+        }
+      ],
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "checks": {
+        "original": true,
+        "oneCall": true,
+        "client": true,
+        "query": true,
+        "hash": true,
+        "trace": true,
+        "metric": "MATCH"
+      },
+      "metricPlan": {
+        "metric": "revenue",
+        "column": "AMOUNT_SOLD",
+        "aggregate": "SUM",
+        "group_by": "PROD_ID",
+        "direction": "DESC",
+        "top_n": 5,
+        "tie_breaker": "PROD_ID ASC"
+      },
+      "canonicalValues": [],
+      "hintTargets": [
+        "revenue",
+        "DESC",
+        "year"
+      ],
+      "querySha256": "9CD4F682E4CCE4C83BD79B9DDAF1403668F179795C30DEC2FFEA4BDDC600878D",
+      "sqlSha256": "105AF520C33A55AF1D4CE3B8F1889CE3878D827D7642FF8E08CA9DE82A9BD90D",
+      "sql": "SELECT \n    s.PROD_ID,\n    p.PROD_NAME,\n    SUM(s.AMOUNT_SOLD) AS METRIC_VALUE\nFROM \n    SALES s\nJOIN \n    PRODUCTS p ON s.PROD_ID = p.PROD_ID\nWHERE \n    EXTRACT(YEAR FROM s.TIME_ID) = 2021\nGROUP BY \n    s.PROD_ID, p.PROD_NAME\nORDER BY \n    METRIC_VALUE DESC, \n    s.PROD_ID ASC\nFETCH FIRST 5 ROWS ONLY",
+      "reference": [
+        {
+          "PROD_ID": 18,
+          "PROD_NAME": "Lithium Electric Golf Caddy",
+          "REVENUE": 3578027.71,
+          "UNITS_SOLD": 2314
+        },
+        {
+          "PROD_ID": 13,
+          "PROD_NAME": "Soccer Goal - Portable",
+          "REVENUE": 2128961.35,
+          "UNITS_SOLD": 2075
+        },
+        {
+          "PROD_ID": 20,
+          "PROD_NAME": "Match Used Autograph Racquet",
+          "REVENUE": 2091346.27,
+          "UNITS_SOLD": 3484
+        },
+        {
+          "PROD_ID": 29,
+          "PROD_NAME": "Limited Edition Racquet",
+          "REVENUE": 1936623.97,
+          "UNITS_SOLD": 3641
+        },
+        {
+          "PROD_ID": 21,
+          "PROD_NAME": "Speed Trainer Bats and Training Program",
+          "REVENUE": 1755049.85,
+          "UNITS_SOLD": 1669
+        }
+      ],
+      "rawRows": [
+        {
+          "PROD_ID": 18,
+          "PROD_NAME": "Lithium Electric Golf Caddy",
+          "METRIC_VALUE": 3578027.71
+        },
+        {
+          "PROD_ID": 13,
+          "PROD_NAME": "Soccer Goal - Portable",
+          "METRIC_VALUE": 2128961.35
+        },
+        {
+          "PROD_ID": 20,
+          "PROD_NAME": "Match Used Autograph Racquet",
+          "METRIC_VALUE": 2091346.27
+        },
+        {
+          "PROD_ID": 29,
+          "PROD_NAME": "Limited Edition Racquet",
+          "METRIC_VALUE": 1936623.97
+        },
+        {
+          "PROD_ID": 21,
+          "PROD_NAME": "Speed Trainer Bats and Training Program",
+          "METRIC_VALUE": 1755049.85
+        }
+      ],
+      "answerText": "[{\"PROD_ID\":18,\"PROD_NAME\":\"Lithium Electric Golf Caddy\",\"METRIC_VALUE\":3578027.71},{\"PROD_ID\":13,\"PROD_NAME\":\"Soccer Goal - Portable\",\"METRIC_VALUE\":2128961.35},{\"PROD_ID\":20,\"PROD_NAME\":\"Match Used Autograph Racquet\",\"METRIC_VALUE\":2091346.27},{\"PROD_ID\":29,\"PROD_NAME\":\"Limited Edition Racquet\",\"METRIC_VALUE\":1936623.97},{\"PROD_ID\":21,\"PROD_NAME\":\"Speed Trainer Bats and Training Program\",\"METRIC_VALUE\":1755049.85}]",
+      "clientResponse": "[{\"PROD_ID\":18,\"PROD_NAME\":\"Lithium Electric Golf Caddy\",\"METRIC_VALUE\":3578027.71},{\"PROD_ID\":13,\"PROD_NAME\":\"Soccer Goal - Portable\",\"METRIC_VALUE\":2128961.35},{\"PROD_ID\":20,\"PROD_NAME\":\"Match Used Autograph Racquet\",\"METRIC_VALUE\":2091346.27},{\"PROD_ID\":29,\"PROD_NAME\":\"Limited Edition Racquet\",\"METRIC_VALUE\":1936623.97},{\"PROD_ID\":21,\"PROD_NAME\":\"Speed Trainer Bats and Training Program\",\"METRIC_VALUE\":1755049.85}]",
+      "rankAndValuesMatch": true,
+      "answerMatch": true,
+      "pass": true
+    }
+  ]
+}

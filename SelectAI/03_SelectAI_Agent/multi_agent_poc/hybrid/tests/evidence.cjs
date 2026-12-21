@@ -1,6 +1,6 @@
 'use strict';
 // SELECT AI AGENT로 실행한 한 건의 Team·Task·Tool 이력과 독립 기준 행을 검사한다.
-// 이 두 기준 질의 외의 업무 질문은 별도의 기대 조건과 기준 SQL을 정의한다.
+// 상품, 전체 매출액, 판매 순위 질문에 각각 독립적인 기대 조건을 사용한다.
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const sha = s => createHash('sha256').update(s, 'utf8').digest('hex').toUpperCase();
@@ -50,13 +50,13 @@ function check(out) {
   assert.equal(exec.context_id, standard.context_id);
   assert.equal(exec.revision, standard.revision);
   assert.equal(review.status, 'OBSERVED_NATIVE_SQL_RESULT');
-  assert.equal(review.result_kind, 'ROWS');
+  assert.equal(review.result_kind, out.ranking && !out.reference.length ? 'NO_ROWS' : 'ROWS');
   assert.deepEqual(review.context_receipt, standard, 'Saved context receipt changed');
   assert.ok(exec.sql_observation_id && exec.sql_observation_id === review.sql_observation_id);
   assert.equal(exec.native_result_sha256, sha(review.native_output_json));
   assert.equal(review.native_result_sha256, exec.native_result_sha256);
   const q = review.native_sql_input;
-  const isProduct = out.reference[0].PROD_ID !== undefined;
+  const isProduct = !out.ranking && out.reference[0].PROD_ID !== undefined;
   const expectedTool = isProduct ? 'POC_H3_PRODUCT_SQL' : 'POC_H3_SALES_SQL';
   assert.ok([q.TOOL_NAME, exec.native_sql_tool, review.sql_tool].every(n => n === expectedTool));
   assert.ok([q.ACTION, exec.action, review.action].every(v => v === 'RUNSQL'));
@@ -65,6 +65,38 @@ function check(out) {
   assert.ok(q.QUERY.includes('Original request: ' + out.question + '\n'));
   const values = Object.fromEntries(guide.canonical_values.map(x => [x.field, x.value]));
   const targets = [...new Set(guide.question_hints.map(x => x.target))];
+  if (out.ranking) {
+    // 0행일 때도 잘못된 지표와 과거 이력을 허용하지 않는다.
+    const {column,year}=out.ranking;
+    const metric=column==='QUANTITY_SOLD'?'quantity':'revenue';
+    assert.deepEqual(guide.metric_plan,{metric,column,aggregate:'SUM',group_by:'PROD_ID',
+      direction:'DESC',top_n:5,tie_breaker:'PROD_ID ASC'});
+    assert.equal(review.metric_check,'MATCH');
+    assert.equal(out.prompts.length,1);
+    const {PROMPT,PROMPT_RESPONSE:sql}=out.prompts[0];
+    assert.equal(PROMPT,q.QUERY);
+    assert.equal(sha(sql),review.sql_sha256);
+    assert.match(sql,new RegExp('\\b'+year+'\\b'));
+    const native=parse(review.native_output_json);
+    assert.equal(native.status,'success');
+    assert.deepEqual(out.referenceAfter,out.reference);
+    assert.equal(out.responseRows.length,1);
+    const answer=out.responseRows[0].RESPONSE.trim();
+    if (!out.reference.length) {
+      assert.match(native.result,/^\s*(No data found for the prompt[.]?|\[\s*\])\s*$/i);
+      assert.equal(review.answer_text,'조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.');
+      assert.equal(answer,review.answer_text);
+    } else {
+      const rows=parse(native.result);
+      rows.sort((a,b)=>b.METRIC_VALUE-a.METRIC_VALUE||a.PROD_ID-b.PROD_ID);
+      assert.deepEqual(rows,out.reference);
+      for (const value of [review.answer_text,answer]) {
+        assert.doesNotThrow(()=>JSON.parse(value),'Ranked answer must be valid JSON');
+        assert.deepEqual(parse(value),out.reference);
+      }
+    }
+    return {question:out.question,metricPlan:guide.metric_plan,sql,reference:out.reference,answer,pass:true};
+  }
   if (isProduct) assert.ok(guide.original_question.includes(String(out.reference[0].PROD_ID)));
   else {
     assert.deepEqual(values, { country: 'United States of America', gender: 'F', category: 'Baseball' });
@@ -117,9 +149,13 @@ function negativeChecks(record) {
     o.native_sql_input.QUERY = o.native_sql_input.QUERY.replace('Original request: ', 'Original request: altered ');
   }));
   reject('원시 결과 변경', r => alterReview(r, o => {o.native_output_json += ' ';}));
-  reject('표시할 금액 반올림', r => alterReview(r, o => {
-    o.answer_text = o.answer_text.replace(/d+.d+$/, amount => String(Math.round(Number(amount))));
-    if (o.answer_text === r.responseRows[0].RESPONSE.trim()) o.answer_text += '.00';
+  if (record.ranking) {
+    reject('지표 확인값 누락',r=>alterReview(r,o=>{delete o.metric_check;}));
+    reject('다른 SQL 이력',r=>{r.prompts[0].PROMPT_RESPONSE+=' ';});
+    reject('조회 지표 변경',r=>{r.ranking.column=r.ranking.column==='QUANTITY_SOLD'?'AMOUNT_SOLD':'QUANTITY_SOLD';});
+  }
+  reject('표시할 금액 변경', r => alterReview(r, o => {
+    o.answer_text += '.00';
   }));
   return results;
 }

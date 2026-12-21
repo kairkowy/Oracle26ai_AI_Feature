@@ -1,6 +1,6 @@
 # 사용자 정의 표준화 테이블을 참조하는 Agent 구현 시 주의사항
 
-[POC 소개](../README.md) · [테이블과 메모리](./DATA_AND_MEMORY.md) · [SQL 소스](./NATIVE_SQL.md) · [평가 결과](./EVALUATION.md)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [테이블과 메모리](./DATA_AND_MEMORY.md) · [SQL 소스](./NATIVE_SQL.md) · [평가 결과](./EVALUATION.md)
 
 > 야구용품을 구매한 미국 여성 고객의 총 구매금액은?
 
@@ -16,6 +16,8 @@
 | 여성, 여자 | 같은 사전의 `gender` 영역 | `CUSTOMERS.CUST_GENDER`의 `F` |
 | 야구용품 | 같은 사전의 `category` 영역 | `PRODUCTS.PROD_CATEGORY`의 `Baseball` |
 | 매상, 매출액 | `POC_QUESTION_TERM`의 `revenue`와 `POC_AI_FIELD`의 필드 정의 | `SALES.AMOUNT_SOLD` |
+| 많이 판매된, 많이 팔린, 판매 개수 | `POC_QUESTION_TERM`의 `quantity`와 `POC_AI_FIELD`의 기본 집계 | `SUM(s.quantity_sold)` |
+| 판매 대금 | `revenue` | `SUM(s.amount_sold)` |
 | 합계, 총액 | `POC_QUESTION_TERM`의 `SUM`과 업무상 허용한 집계 | `SUM(s.amount_sold)` |
 
 `POC_H3_STANDARD_FN`이 호출하는 `POC_H3_CTX.standardize`는 `POC_STANDARD.scan_question`에서 `bindings` (조건값)를 얻고, `POC_STANDARD.question_hints`에서 지표와 집계 등의 힌트를 얻는다.
@@ -134,3 +136,7 @@ SELECT POC_H3_CTX.standardize(
 ```
 
 `bindings`에 `United States of America`, `F`, `Baseball`이 있고 `question_hints`에 `revenue`, `SUM`이 있어야 한다. [같은 뜻의 다섯 문장](./EVALUATION.md)은 모두 통과했다. 사전이나 모델 변경 후에는 “미국 제외”, “매출액 평균”, “월별 매출액”처럼 뜻이 달라지는 문장도 추가해 조건 방향과 집계 단위를 확인한다.
+
+## 판매 수량과 매출액을 나누는 기준
+
+[판매 순위 실습](./IMPLEMENTATION_GUIDE.md)에서 같은 질문의 연도를 2001년에서 2021년으로 바꿔 검증했다. 2001년에는 두 지표가 모두 0행이었다. 2021년에는 상품 5개가 전부 달랐다. [사전 등록문](../hybrid/01a_metric_terms.sql)은 이 차이를 반영한 표현을 추가한다. 현업에서 용어를 합의한 뒤 적용한다. 지표가 모호하거나 동시에 두 지표가 감지되는 순위 질문은 사용자에게 기준을 확인한다.

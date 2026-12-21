@@ -1,6 +1,8 @@
 # 같은 질문과 같은 의미의 질문을 어떻게 평가했나
 
-[POC 소개](../README.md) · [전체 Agent 시험](./VALIDATION.md) · [시험별 근거 JSON](../hybrid/tests/results/hybrid-20261221.json)
+이 페이지는 판매 지표 검토 기능을 추가하기 전 동일 질문과 표현별 시험 기록이다. 새 질문과 연도 변경 시험은 [일반화 능력 검증](./VALIDATION.md)에서 별도로 집계한다.
+
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [전체 Agent 시험](./VALIDATION.md) · [시험별 근거 JSON](../hybrid/tests/results/hybrid-20261221.json)
 
 **표현별 표준화는 5개 중 5개가 일치했다.** 미국, 여성, 야구용품이라는 조건 세 개와 매출액, 합계라는 분석 의도가 SQL Tool 입력까지 전달되는지 확인했다. 결과 금액이 맞아도 이 다섯 요소 중 하나가 누락되면 표준화 오류로 판정했다.
 

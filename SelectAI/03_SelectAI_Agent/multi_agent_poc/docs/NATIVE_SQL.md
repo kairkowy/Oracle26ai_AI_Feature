@@ -1,20 +1,22 @@
 # Oracle Select AI Agent 실행 스크립트
 
-[POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [설치 소스](../hybrid/)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [실행 가이드](./RUNBOOK.md) · [설치 소스](../hybrid/)
 
-기존 LAB에서는 [현재 세션에서 Team 선택](#04_set_sessionsql)부터 시작한다. 신규 설치 시 Profile이 없다면 3절을 먼저 확인한다. 아래 SQL은 저장소의 각 파일과 같다.
+이전 버전은 [기존 H3에 지표 검토 추가](#upgrade_metricssql)를 확인한다. 변경이 반영된 LAB에서는 [현재 세션에서 Team 선택](#04_set_sessionsql)부터 시작한다. 신규 설치 시 Profile이 없다면 3절을 먼저 확인한다. 아래 SQL은 저장소의 각 파일과 같다.
 
 | 순서 | 파일 | SQL 보기 | 역할 |
 |---:|---|---|---|
-| 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
+| 1 | [install.sql](../hybrid/install.sql) | [신규 환경에 설치하기](./NATIVE_SQL.md#installsql) | 선행 조건을 검사하고 사전에 표현을 추가한다. PL/SQL 컴파일 상태를 확인한 다음 Tool, Agent, Task, Team을 등록한다. 기존 LAB에는 재실행하지 않는다. |
 | 2 | [00_precheck.sql](../hybrid/00_precheck.sql) | [기존 데이터와 선행 객체 점검](./NATIVE_SQL.md#00_prechecksql) | SH와 사전, 메타정보, Profile 및 필수 API를 확인한다. 같은 이름의 H3 객체가 있으면 중단한다. |
 | 3 | [01_profiles.sql](../hybrid/01_profiles.sql) | [Profile (모델과 조회 범위) 준비](./NATIVE_SQL.md#01_profilessql) | 선택 단계다. 세 Profile이 모두 없는 별도 환경에서 기존 POC_AI_PROFILE과 모델 연결을 확인한 뒤 설치 전에 실행한다. |
+| 3a | [01a_metric_terms.sql](../hybrid/01a_metric_terms.sql) | [사전에 판매 지표 표현 등록](./NATIVE_SQL.md#01a_metric_termssql) | 기존 사전의 키와 뜻을 유지하고 누락된 표현만 추가한 뒤 커밋한다. 신규 설치와 기존 H3 업데이트가 함께 사용한다. |
 | 4 | [02_context_tools.sql](../hybrid/02_context_tools.sql) | [표준화, SQL Tool 호출 및 결과 검토 구현](./NATIVE_SQL.md#02_context_toolssql) | POC_H3_CTX의 패키지 명세와 본문, Function Tool에 연결할 PL/SQL 함수 네 개를 생성한다. |
 | 5 | [03_agents.sql](../hybrid/03_agents.sql) | [Tool, Agent, Task 등록](./NATIVE_SQL.md#03_agentssql) | Function Tool 네 개와 SQL Tool 두 개를 등록한다. Agent 세 개가 각각 한 Task를 맡는다. |
 | 6 | [07_sequential_diagnostic.sql](../hybrid/07_sequential_diagnostic.sql) | [Team (순차 실행 단위) 등록](./NATIVE_SQL.md#07_sequential_diagnosticsql) | 표준화 → 조회 → 검토 순서로 세 Task를 연결한다. |
 | 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
 | 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
 | 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
+| 별도 | [upgrade_metrics.sql](../hybrid/upgrade_metrics.sql) | [기존 H3에 지표 검토 추가](./NATIVE_SQL.md#upgrade_metricssql) | 기존 H3 설치에서 한 번 실행한다. 사전 표현을 등록하고 PL/SQL 패키지와 함수만 교체한다. |
 
 <a name="installsql"></a>
 
@@ -24,13 +26,14 @@
 
 ```sql
 -- ==========================================================
--- 1. Hybrid Team 최초 설치. 기존 SH, 사전, Profile을 재사용한다.
+-- 1. Hybrid Team 최초 설치. 기존 SH와 Profile을 재사용하고 사전에 누락 표현만 추가한다.
 -- 이미 설치한 환경에서는 04_set_session.sql만 실행한다.
 -- ==========================================================
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 SET SQLBLANKLINES ON
 @@00_precheck.sql
+@@01a_metric_terms.sql
 @@02_context_tools.sql
 
 DECLARE
@@ -100,6 +103,12 @@ BEGIN
   END LOOP;
 
   -- H3 전용 객체만 신규 생성한다. 기존 N3 또는 같은 이름의 객체를 덮어쓰지 않는다.
+  -- 실행 이력 열에 대한 접근이 가능한지 사전 변경 전에 확인한다.
+  SELECT COUNT(*) INTO n FROM user_cloud_ai_conversation_prompts
+   WHERE conversation_id IS NULL AND prompt_action = 'RUNSQL'
+     AND profile_name IS NOT NULL AND created IS NOT NULL
+     AND prompt IS NOT NULL AND prompt_response IS NOT NULL AND 1 = 0;
+
   SELECT COUNT(*) INTO n FROM (
     SELECT object_name FROM user_objects WHERE SUBSTR(object_name,1,7) = 'POC_H3_'
     UNION ALL SELECT agent_name FROM user_ai_agents WHERE SUBSTR(agent_name,1,7) = 'POC_H3_'
@@ -257,6 +266,53 @@ END;
 /
 ```
 
+<a name="01a_metric_termssql"></a>
+
+## 3a. 사전에 판매 지표 표현 등록
+
+기존 사전의 키와 뜻을 유지하고 누락된 표현만 추가한 뒤 커밋한다. 신규 설치와 기존 H3 업데이트가 함께 사용한다.
+
+```sql
+-- ==========================================================
+-- 판매 수량과 매출액을 구분하는 사전 표현 추가
+-- 기존 키와 고객의 뜻을 보존한다. 별도 설치 세션에서 실행한다.
+-- ==========================================================
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+SET DEFINE OFF
+SET SQLBLANKLINES ON
+DECLARE
+  PROCEDURE add_field(phrase VARCHAR2, metric VARCHAR2, meaning VARCHAR2) IS
+    n NUMBER;
+    correct NUMBER;
+  BEGIN
+    -- POC_STANDARD의 공백 및 문장 부호 처리와 같은 방식으로 비교한다.
+    SELECT COUNT(*), COUNT(CASE WHEN target_key = metric AND match_mode = 'PHRASE' THEN 1 END)
+      INTO n, correct
+      FROM poc_question_term
+     WHERE term_kind = 'FIELD' AND language = 'KO'
+       AND REGEXP_REPLACE(UPPER(term_text), '[[:space:][:punct:]]+', '') =
+           REGEXP_REPLACE(UPPER(phrase), '[[:space:][:punct:]]+', '');
+    IF n <> correct THEN
+      RAISE_APPLICATION_ERROR(-20511, 'Conflicting dictionary entry: ' || phrase);
+    ELSIF n = 0 THEN
+      INSERT INTO poc_question_term
+        (term_key, term_text, term_kind, target_key, language, match_mode, description)
+      SELECT NVL(MAX(term_key), 0) + 1, phrase, 'FIELD', metric, 'KO', 'PHRASE', meaning
+        FROM poc_question_term;
+    END IF;
+  END;
+BEGIN
+  -- 이 실습의 TERM_KEY는 숫자 기본 키다. 동시에 두 설치가 같은 번호를 잡지 않게 한다.
+  LOCK TABLE poc_question_term IN EXCLUSIVE MODE NOWAIT;
+  add_field('많이 판매된', 'quantity', '판매 수량의 합계로 순위를 구한다.');
+  add_field('많이 팔린',   'quantity', '판매 수량의 합계로 순위를 구한다.');
+  add_field('판매 개수',   'quantity', '판매 수량을 뜻한다.');
+  add_field('판매 대금',   'revenue',  '판매 금액을 뜻한다.');
+END;
+/
+COMMIT;
+```
+
 <a name="02_context_toolssql"></a>
 
 ## 4. 표준화, SQL Tool 호출 및 결과 검토 구현
@@ -280,6 +336,8 @@ CREATE OR REPLACE PACKAGE POC_H3_CTX AUTHID CURRENT_USER AS
   FUNCTION standardize(p_question VARCHAR2) RETURN CLOB;
   FUNCTION review_context(p_question VARCHAR2) RETURN CLOB;
   FUNCTION review_observation(p_question VARCHAR2) RETURN CLOB;
+  -- SQL 문자열을 실행하지 않고 단일 지표에 대해 지원하는 구조만 확인한다.
+  FUNCTION metric_error(p_sql CLOB, p_plan CLOB) RETURN VARCHAR2;
   FUNCTION execute_sql(p_action VARCHAR2) RETURN CLOB;
   FUNCTION confirm_product(p_product_id VARCHAR2) RETURN CLOB;
   FUNCTION control_receipt(p_context CLOB) RETURN CLOB;
@@ -466,6 +524,73 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     RETURN hints;
   END;
 
+  -- 사전 표현을 업무 지표 하나와 메타정보의 허용 집계로 해석한다.
+  -- 복합 계산식은 단일 집계로 바꾸지 않는다. 순위의 기준이 불분명하면 중단한다.
+  FUNCTION metric_plan(q VARCHAR2, hints JSON_ARRAY_T) RETURN JSON_OBJECT_T IS
+    plan JSON_OBJECT_T := JSON_OBJECT_T();
+    h JSON_OBJECT_T;
+    metric VARCHAR2(128);
+    agg VARCHAR2(128);
+    target VARCHAR2(128);
+    col POC_AI_FIELD.sql_expression%TYPE;
+    allowed POC_AI_FIELD.allowed_aggs%TYPE;
+    def POC_AI_FIELD.default_agg%TYPE;
+    n VARCHAR2(100);
+    compact VARCHAR2(3500 CHAR) := REGEXP_REPLACE(q,'[[:space:]]+', '');
+    ranked BOOLEAN := REGEXP_LIKE(compact, '상품|제품')
+      AND REGEXP_LIKE(compact,'많이판매된|많이팔린|상위|인기|높은순|많은순|TOP[0-9]', 'i');
+    ambiguous BOOLEAN := FALSE;
+  BEGIN
+    FOR i IN 0..hints.get_size()-1 LOOP
+      h := TREAT(hints.get(i) AS JSON_OBJECT_T);
+      target := h.get_string('target');
+      IF h.get_string('kind') = 'FIELD' AND target IN ('quantity','revenue') THEN
+        IF metric IS NOT NULL AND metric <> target THEN ambiguous := TRUE; END IF;
+        metric := target;
+      ELSIF h.get_string('kind') = 'AGGREGATE' THEN
+        IF agg IS NOT NULL AND agg <> target THEN ambiguous := TRUE; END IF;
+        agg := target;
+      END IF;
+    END LOOP;
+    IF ranked AND (metric IS NULL OR ambiguous OR REGEXP_LIKE(compact, '하위|오름차순')) THEN
+      plan.put('error_code','RANK_METRIC_CLARIFICATION_REQUIRED');
+      RETURN plan;
+    END IF;
+    IF metric IS NULL OR ambiguous OR REGEXP_LIKE(compact,'증가율|증감률|성장률|비중|비율|대비|전년') THEN
+      RETURN NULL;
+    END IF;
+    SELECT sql_expression, allowed_aggs, default_agg INTO col, allowed, def
+      FROM poc_ai_field WHERE field_key = metric AND field_kind = 'MEASURE';
+    agg := NVL(agg, def);
+    IF agg IS NULL OR agg NOT IN ('SUM','AVG','MIN','MAX')
+       OR INSTR(','||allowed||',', ','||agg||',') = 0
+       OR NVL(UPPER(col),'?') <> (CASE metric WHEN 'quantity' THEN 'S.QUANTITY_SOLD' ELSE 'S.AMOUNT_SOLD' END) THEN
+      plan.put('error_code','METRIC_METADATA_UNSUPPORTED');
+      RETURN plan;
+    END IF;
+    plan.put('metric',metric);
+    plan.put('column',SUBSTR(UPPER(col),3));
+    plan.put('aggregate',agg);
+    IF ranked THEN
+      n := REGEXP_SUBSTR(compact,'([0-9]+)(개|위)',1,1,'c',1);
+      IF n IS NULL THEN n := REGEXP_SUBSTR(compact,'(상위|TOP)([0-9]+)',1,1,'i',2); END IF;
+      IF n IS NULL OR LENGTH(n) > 3 OR TO_NUMBER(n) NOT BETWEEN 1 AND 100 THEN
+        plan.put('error_code','RANK_LIMIT_CLARIFICATION_REQUIRED');
+        RETURN plan;
+      END IF;
+      plan.put('group_by','PROD_ID');
+      plan.put('direction','DESC');
+      plan.put('top_n',TO_NUMBER(n));
+      plan.put('tie_breaker','PROD_ID ASC');
+    END IF;
+    RETURN plan;
+  EXCEPTION
+    WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN
+      plan.put('error_code','METRIC_METADATA_UNAVAILABLE');
+      RETURN plan;
+  END;
+
+
   -- 기존 사전과 상품 해소 함수를 읽는다. 모델 번역으로 실제 DB 값을 대체하지 않는다.
   FUNCTION standardize(p_question VARCHAR2) RETURN CLOB IS
     o JSON_OBJECT_T := JSON_OBJECT_T();
@@ -475,6 +600,8 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     chosen JSON_OBJECT_T;
     previous CLOB;
     old JSON_OBJECT_T;
+    hints JSON_ARRAY_T;
+    plan JSON_OBJECT_T;
   BEGIN
     IF p_question IS NULL OR LENGTH(p_question) > 3500 THEN
       RETURN problem('INVALID_QUESTION');
@@ -485,7 +612,7 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     );
     IF previous IS NOT NULL THEN
       old := JSON_OBJECT_T.parse(previous);
-      IF old.get_string('original_question') = p_question THEN
+      IF old.get_number('schema_version') = 2 AND old.get_string('original_question') = p_question THEN
         IF NOT same_receipt('poc_h3_context_written', control_receipt(previous)) THEN
           RETURN problem('CONTEXT_WRITE_STAMP_MISMATCH');
         END IF;
@@ -493,14 +620,21 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
       END IF;
     END IF;
     scan := JSON_OBJECT_T.parse(POC_STANDARD.scan_question(p_question));
-    o.put('schema_version', 1);
+    hints := business_hints(p_question);
+    plan := metric_plan(p_question,hints);
+    IF plan IS NOT NULL AND plan.has('error_code') THEN
+      DBMS_CLOUD_AI_AGENT.SET_VARIABLE(namespace=>'state_variables',name=>'poc_h3_standard_context',value=>NULL);
+      RETURN problem(plan.get_string('error_code'));
+    END IF;
+    o.put('schema_version', 2);
     o.put('context_id', RAWTOHEX(SYS_GUID()));
     o.put('revision', 1);
     o.put('original_question', p_question);
     o.put('status', 'READY');
     o.put('needs_human', FALSE);
     o.put('bindings', scan.get_array('bindings'));
-    o.put('question_hints', business_hints(p_question));
+    o.put('question_hints', hints);
+    IF plan IS NOT NULL THEN o.put('metric_plan',plan); END IF;
     o.put('metadata', JSON_ELEMENT_T.parse(metadata()));
     o.put('currency_note', 'SH has no currency column. Do not infer a currency or convert values.');
     IF scan.has('product_term') THEN
@@ -567,6 +701,7 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     g.put('original_question', o.get_string('original_question'));
     g.put('canonical_values', values_json);
     g.put('question_hints', o.get_array('question_hints'));
+    IF o.has('metric_plan') THEN g.put('metric_plan',o.get_object('metric_plan')); END IF;
     g.put('datasets', o.get_object('metadata').get_array('datasets'));
     g.put('currency_note', o.get_string('currency_note'));
     g.put('date_policy', 'An omitted date means all available dates; do not request optional filters.');
@@ -640,12 +775,26 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
 
   FUNCTION native_query(o JSON_OBJECT_T, proof JSON_OBJECT_T) RETURN CLOB IS
     g JSON_OBJECT_T := build_guide(o, proof);
+    plan JSON_OBJECT_T;
+    instruction VARCHAR2(1500);
   BEGIN
+    -- SQL Tool에는 집계의 대상과 순위 기준을 자연어 지시와 JSON으로 함께 전달한다.
+    IF o.has('metric_plan') THEN
+      plan := o.get_object('metric_plan');
+      instruction := 'Use ' || plan.get_string('aggregate') || ' of SALES.' ||
+                     plan.get_string('column') || ' as the requested metric. ';
+      IF plan.has('top_n') THEN
+        instruction := instruction ||
+          'Use one SELECT. Return PROD_ID, PROD_NAME and the aggregate AS METRIC_VALUE. ' ||
+          'Group by product ID and name. Sort by METRIC_VALUE descending, then product ID ascending. ' ||
+          'Fetch first ' || plan.get_number('top_n') || ' rows only. ';
+      END IF;
+    END IF;
     g.remove('context_id');
     g.remove('revision');
     g.remove('full_context_sha256');
     RETURN TO_CLOB(
-      period_hint(o.get_string('original_question')) ||
+      period_hint(o.get_string('original_question')) || instruction ||
       'Answer this natural-language request using the exact canonical database values ' ||
       'below. Do not translate canonical values, add product IDs, or invent optional ' ||
       'date filters. Original request: '
@@ -778,6 +927,7 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     m JSON_OBJECT_T := JSON_OBJECT_T();
     previous CLOB;
     err VARCHAR2(128);
+    started_at VARCHAR2(48);
   BEGIN
     IF act IS NULL OR act NOT IN ('RUNSQL', 'SHOWSQL', 'EXPLAINSQL') THEN
       RETURN problem('INVALID_SELECT_AI_ACTION');
@@ -832,10 +982,17 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     input_json.put('TOOL_NAME', toolname);
     input_json.put('QUERY', query_string);
     input_json.put('ACTION', act);
+    started_at := TO_CHAR(SYSTIMESTAMP,'YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM');
     native_output := DBMS_CLOUD_AI_AGENT.RUN_TOOL(
       tool_name => toolname,
       input     => input_json.to_clob()
     );
+    -- 현재 실행 구간만 검토한다. 이전 대화 또는 같은 질문의 과거 SQL은 사용하지 않는다.
+    IF act = 'RUNSQL' AND o.has('metric_plan') THEN
+      m.put('started_at',started_at);
+      m.put('ended_at',TO_CHAR(SYSTIMESTAMP,'YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM'));
+      m.put('conversation',DBMS_CLOUD_AI.GET_CONVERSATION_ID());
+    END IF;
     native_string := DBMS_LOB.SUBSTR(native_output, 32767, 1);
     IF native_string IS NULL THEN
       RETURN problem('NATIVE_SQL_TOOL_ERROR');
@@ -898,6 +1055,125 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     RETURN answer;
   END;
 
+  -- 이 실습의 단일 합계/평균과 상품 상위 N에 한정한 검사다.
+  -- 임의 SQL의 의미를 증명하는 파서가 아니다. 모르는 구조는 답변으로 내보내지 않는다.
+  FUNCTION metric_error(p_sql CLOB, p_plan CLOB) RETURN VARCHAR2 IS
+    p JSON_OBJECT_T := JSON_OBJECT_T.parse(p_plan);
+    s VARCHAR2(32767);
+    expr VARCHAR2(512);
+    agg VARCHAR2(20) := p.get_string('aggregate');
+    col VARCHAR2(60) := p.get_string('column');
+    field VARCHAR2(100) := '([A-Z][A-Z0-9_$#]*\.)?';
+    n NUMBER;
+    part VARCHAR2(32767);
+  BEGIN
+    IF p_sql IS NULL OR DBMS_LOB.GETLENGTH(p_sql) > 8000
+       OR NVL(agg,'?') NOT IN ('SUM','AVG','MIN','MAX')
+       OR NVL(col,'?') NOT IN ('QUANTITY_SOLD','AMOUNT_SOLD') THEN
+      RETURN 'METRIC_PLAN_UNSUPPORTED';
+    END IF;
+    s := UPPER(DBMS_LOB.SUBSTR(p_sql,8000,1));
+    IF REGEXP_LIKE(s,'--|/\*|;') THEN RETURN 'METRIC_SQL_UNSUPPORTED'; END IF;
+    -- 문자 리터럴 안의 열 이름이나 집계식은 근거가 될 수 없다.
+    s := REGEXP_REPLACE(s, q'~'(''|[^'])*'~', '?');
+    s := REGEXP_REPLACE(s, '"([A-Z][A-Z0-9_$#]*)"', '\1');
+    s := TRIM(REGEXP_REPLACE(s,'[[:space:]]+',' '));
+    IF REGEXP_LIKE(s, CASE col WHEN 'QUANTITY_SOLD' THEN 'AMOUNT_SOLD' ELSE 'QUANTITY_SOLD' END) THEN
+      RETURN 'METRIC_AGGREGATE_MISMATCH';
+    END IF;
+    IF s IS NULL OR NOT REGEXP_LIKE(s,'^SELECT ')
+       OR REGEXP_COUNT(s,'(^|[^A-Z0-9_])SELECT ') <> 1
+       OR REGEXP_LIKE(s,' (UNION|MINUS|INTERSECT|MODEL|HAVING|CONNECT|OVER)( |\()') THEN
+      RETURN 'METRIC_SQL_UNSUPPORTED';
+    END IF;
+    part := SUBSTR(s,8,INSTR(s,' FROM ')-8);
+    expr := agg || ' *\( *' || field || col || ' *\)';
+    -- 국가 이름만 묻는 1위 질문에서는 집계가 ORDER BY에만 나올 수 있다.
+    IF NOT p.has('top_n') AND REGEXP_LIKE(part, '^'||field||'COUNTRY_NAME$')
+       AND REGEXP_LIKE(s, ' GROUP BY '||field||'COUNTRY_NAME ORDER BY '||expr||
+                          ' DESC FETCH FIRST 1 ROWS? ONLY$') THEN
+      RETURN NULL;
+    END IF;
+    IF part IS NULL OR NOT REGEXP_LIKE(part,'(^|, *)' || expr ||
+         '( +(AS +)?("[^"]+"|[A-Z][A-Z0-9_$#]*))? *(,|$)')
+       OR REGEXP_COUNT(part, '(^|[^A-Z0-9_])(AVG|SUM|COUNT|MIN|MAX) *\(') <> 1 THEN
+      RETURN 'METRIC_AGGREGATE_MISMATCH';
+    END IF;
+    IF p.has('top_n') THEN
+      n := p.get_number('top_n');
+      IF n IS NULL OR n NOT BETWEEN 1 AND 100 OR n <> TRUNC(n)
+         OR NVL(p.get_string('direction'),'?') <> 'DESC'
+         OR NVL(p.get_string('group_by'),'?') <> 'PROD_ID'
+         OR NOT REGEXP_LIKE(part,expr || ' +(AS +)?METRIC_VALUE( *,|$)')
+         OR NOT REGEXP_LIKE(s,' GROUP BY ('||field||'PROD_ID *, *'||field||'PROD_NAME|'||
+                               field||'PROD_NAME *, *'||field||'PROD_ID) ORDER BY ')
+         OR NOT REGEXP_LIKE(s,' ORDER BY (METRIC_VALUE|'||expr||') DESC *, *'||field||
+                              'PROD_ID( ASC)? FETCH FIRST '||n||' ROWS? ONLY$') THEN
+        RETURN 'RANK_SQL_MISMATCH';
+      END IF;
+    END IF;
+    RETURN NULL;
+  EXCEPTION
+    WHEN OTHERS THEN RETURN 'METRIC_SQL_UNSUPPORTED';
+  END;
+
+  -- RUNSQL 실행과 동일한 대화, 시간 구간, Profile, 질문 전체가 일치하는 한 건만 사용한다.
+  -- 이력에서 읽은 문장을 다시 실행하지 않는다. 0행도 같은 검사를 거친다.
+  FUNCTION verify_metric(m JSON_OBJECT_T, plan JSON_OBJECT_T, result IN OUT JSON_OBJECT_T) RETURN VARCHAR2 IS
+    cid VARCHAR2(4000) := DBMS_CLOUD_AI.GET_CONVERSATION_ID();
+    q CLOB := m.get_object('native_input').get_clob('QUERY');
+    started TIMESTAMP WITH TIME ZONE;
+    finished TIMESTAMP WITH TIME ZONE;
+    stmt CLOB;
+    err VARCHAR2(100);
+  BEGIN
+    IF cid IS NULL OR NVL(m.get_string('conversation'),'?') <> cid THEN
+      RETURN 'METRIC_CONVERSATION_MISMATCH';
+    END IF;
+    started := TO_TIMESTAMP_TZ(m.get_string('started_at'),'YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM');
+    finished := TO_TIMESTAMP_TZ(m.get_string('ended_at'),'YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM');
+    SELECT prompt_response INTO stmt
+      FROM user_cloud_ai_conversation_prompts
+     WHERE conversation_id = cid AND prompt_action = 'RUNSQL'
+       AND profile_name = 'POC_N3_SALES_PROFILE'
+       AND created BETWEEN started AND finished
+       AND DBMS_LOB.COMPARE(prompt,q) = 0;
+    err := metric_error(stmt,plan.to_clob());
+    IF err IS NULL THEN
+      result.put('metric_check','MATCH');
+      result.put('sql_sha256',digest(DBMS_LOB.SUBSTR(stmt,8000,1)));
+    END IF;
+    RETURN err;
+  EXCEPTION
+    WHEN NO_DATA_FOUND THEN RETURN 'METRIC_SQL_HISTORY_MISSING';
+    WHEN TOO_MANY_ROWS THEN RETURN 'METRIC_SQL_HISTORY_AMBIGUOUS';
+    WHEN OTHERS THEN RETURN 'METRIC_SQL_HISTORY_ERROR';
+  END;
+
+  -- SQL Tool이 행 순서를 보장하지 않을 때에도 반환된 행만 이용해 표시 순서를 복원한다.
+  FUNCTION ranked_rows(payload CLOB, max_rows NUMBER) RETURN CLOB IS
+    arr JSON_ARRAY_T := JSON_ARRAY_T.parse(payload);
+    ordered JSON_ARRAY_T := JSON_ARRAY_T();
+    seen JSON_OBJECT_T := JSON_OBJECT_T();
+  BEGIN
+    IF arr.get_size() > max_rows THEN RETURN NULL; END IF;
+    FOR t IN (
+      SELECT seq, pid, pname, val
+        FROM JSON_TABLE(payload, '$[*]' COLUMNS (
+          seq FOR ORDINALITY, pid NUMBER PATH '$.PROD_ID',
+          pname VARCHAR2(400) PATH '$.PROD_NAME', val NUMBER PATH '$.METRIC_VALUE'))
+       ORDER BY val DESC, pid
+    ) LOOP
+      IF t.pid IS NULL OR t.pname IS NULL OR t.val IS NULL OR seen.has(TO_CHAR(t.pid)) THEN
+        RETURN NULL;
+      END IF;
+      seen.put(TO_CHAR(t.pid),TRUE);
+      ordered.append(arr.get(t.seq-1));
+    END LOOP;
+    RETURN ordered.to_clob();
+  END;
+
+
   -- 검토는 해당 실행의 관찰값만 사용한다. 다른 실행의 이력이나 모델의 문장으로 대체하지 않는다.
   FUNCTION review_observation(p_question VARCHAR2) RETURN CLOB IS
     v CLOB;
@@ -910,6 +1186,8 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     obs JSON_OBJECT_T;
     raw_result CLOB;
     kind VARCHAR2(32);
+    plan JSON_OBJECT_T;
+    display CLOB;
   BEGIN
     v := read_saved(p_question);
     o := JSON_OBJECT_T.parse(v);
@@ -935,6 +1213,11 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     raw_result := stored.get_clob('native_output_json');
     obs := JSON_OBJECT_T.parse(raw_result);
     kind := result_kind(raw_result, stored.get_string('action'));
+    IF o.has('metric_plan') AND stored.get_string('action') = 'RUNSQL' THEN
+      plan := o.get_object('metric_plan');
+      err := verify_metric(stored,plan,r);
+      IF err IS NOT NULL THEN RETURN problem(err); END IF;
+    END IF;
     r.put('review_version', 1);
     r.put('status', 'OBSERVED_NATIVE_SQL_RESULT');
     r.put('result_kind', kind);
@@ -946,7 +1229,13 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     r.put('native_output_json', stored.get_string('native_output_json'));
     r.put('native_result_sha256', stored.get_string('native_result_sha256'));
     IF kind = 'ROWS' THEN
-      r.put('answer_text', display_rows(obs.get_clob('result')));
+      IF plan IS NOT NULL AND plan.has('top_n') THEN
+        display := ranked_rows(obs.get_clob('result'),plan.get_number('top_n'));
+        IF display IS NULL THEN RETURN problem('RANK_ROWS_INVALID'); END IF;
+      ELSE
+        display := display_rows(obs.get_clob('result'));
+      END IF;
+      r.put('answer_text', display);
     ELSIF kind = 'NO_ROWS' THEN
       r.put('answer_text', '조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.');
     ELSE
@@ -1621,6 +1910,12 @@ SET LONGCHUNKSIZE 200000
 -- 같은 conversation_id의 대기 실행에 실제 답변을 입력한다.
 -- SELECT AI AGENT 41;
 -- 위 41은 고정 정답이 아니다. 실제 응답에 있고 사용자가 원하는 후보일 때만 사용한다.
+
+-- 일반화 시험. 질문마다 별도 대화를 열고 실행 이력에서 지표와 순위를 비교한다.
+-- SELECT AI AGENT 2021년에 가장 많이 판매된 상품 5개는?;
+-- SELECT AI AGENT 2021년 매출액 상위 상품 5개는?;
+-- SELECT AI AGENT 2001년에 가장 많이 판매된 상품 5개는?;
+-- @06_inspect.sql
 ```
 
 <a name="06_inspectsql"></a>
@@ -1725,6 +2020,28 @@ SELECT n.std_calls, n.sql_calls, n.rev_calls,
        END AS review_check
   FROM counts n;
 
+-- 선택한 실행에서 검토한 지표와 SQL 해시, 실패 시 오류 코드를 확인한다.
+-- METRIC_CHECK는 단일 지표 검토가 적용된 RUNSQL에서만 MATCH로 표시된다.
+WITH reviewed AS (
+  SELECT JSON_VALUE(COALESCE(tool_output,output), '$.result' RETURNING CLOB) AS payload
+    FROM user_ai_agent_tool_history
+   WHERE team_exec_id = :team_exec_id AND tool_name = 'POC_H3_REVIEW_TOOL'
+)
+SELECT JSON_VALUE(payload,'$.status') AS review_status,
+       JSON_VALUE(payload,'$.metric_check') AS metric_check,
+       JSON_VALUE(payload,'$.sql_sha256') AS sql_sha256,
+       JSON_VALUE(payload,'$.error_code') AS error_code,
+       JSON_VALUE(payload,'$.native_sql_input.QUERY' RETURNING CLOB) AS query_text
+  FROM reviewed;
+
+-- 현재 대화의 실행 구간에 기록된 SQL과 입력을 함께 살펴본다.
+SELECT p.created, p.prompt, p.prompt_response
+  FROM user_cloud_ai_conversation_prompts p
+  JOIN user_ai_agent_team_history h ON h.conversation_id = p.conversation_id
+ WHERE h.team_exec_id = :team_exec_id AND p.prompt_action = 'RUNSQL'
+   AND p.created BETWEEN h.start_date AND h.end_date
+ ORDER BY p.created;
+
 -- 모델 응답과 독립적인 상품·판매 기준 SQL.
 SELECT prod_id, prod_name, prod_list_price
   FROM products
@@ -1738,4 +2055,58 @@ SELECT SUM(s.amount_sold) revenue_sum
  WHERE c.cust_gender = 'F'
    AND n.country_name = 'United States of America'
    AND p.prod_category = 'Baseball';
+
+-- 상품 이름이 같아도 ID가 다르면 별도 상품이다. 동률은 ID로 정렬한다.
+SELECT p.prod_id, p.prod_name, SUM(s.quantity_sold) AS metric_value
+  FROM sales s JOIN products p ON p.prod_id = s.prod_id
+ WHERE s.time_id >= DATE '2021-01-01' AND s.time_id < DATE '2022-01-01'
+ GROUP BY p.prod_id, p.prod_name
+ ORDER BY metric_value DESC, p.prod_id
+ FETCH FIRST 5 ROWS ONLY;
+```
+
+<a name="upgrade_metricssql"></a>
+
+## 기존 H3에 지표 검토 추가
+
+기존 H3 설치에서 한 번 실행한다. 사전 표현을 등록하고 PL/SQL 패키지와 함수만 교체한다.
+
+```sql
+-- ==========================================================
+-- 기존 H3 설치에 판매 지표 표준화와 검토 기능 추가
+-- 같은 팀을 사용하는 작업이 없는 별도 설치 세션에서 실행한다.
+-- 기존 Profile, Tool, Agent, Task, Team은 재등록하지 않는다.
+-- ==========================================================
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+SET DEFINE OFF
+SET SQLBLANKLINES ON
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM user_ai_agent_teams
+   WHERE agent_team_name = 'POC_H3_CHAIN_TEAM';
+  IF n <> 1 THEN
+    RAISE_APPLICATION_ERROR(-20512,'Install the H3 team first.');
+  END IF;
+  -- RUNSQL 이력의 필수 컬럼이 없으면 사전 변경 전에 중단한다.
+  SELECT COUNT(*) INTO n FROM user_cloud_ai_conversation_prompts
+   WHERE conversation_id IS NULL AND prompt_action = 'RUNSQL'
+     AND profile_name IS NOT NULL AND created IS NOT NULL
+     AND prompt IS NOT NULL AND prompt_response IS NOT NULL AND 1 = 0;
+END;
+/
+@@01a_metric_terms.sql
+@@02_context_tools.sql
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM user_objects
+   WHERE object_name IN ('POC_H3_CTX','POC_H3_STANDARD_FN','POC_H3_CONFIRM_FN',
+                         'POC_H3_EXEC_FN','POC_H3_REVIEW_FN')
+     AND status = 'VALID' AND object_type IN ('PACKAGE','PACKAGE BODY','FUNCTION');
+  IF n <> 6 THEN
+    RAISE_APPLICATION_ERROR(-20502,'Verify USER_ERRORS for the H3 package and functions.');
+  END IF;
+END;
+/
 ```
