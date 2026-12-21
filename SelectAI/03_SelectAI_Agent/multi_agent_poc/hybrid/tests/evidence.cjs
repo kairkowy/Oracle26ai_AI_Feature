@@ -97,7 +97,28 @@ function check(out) {
     }
     return {question:out.question,metricPlan:guide.metric_plan,sql,reference:out.reference,answer,pass:true};
   }
-  if (isProduct) assert.ok(guide.original_question.includes(String(out.reference[0].PROD_ID)));
+  // 아래 조건 검사는 세 시험 질문에만 적용한다. SQL 문장을 다시 실행하지 않는다.
+  if (out.resolvedProductId) {
+    const id=out.resolvedProductId;
+    assert.equal(guide.confirmed_product_id,id);
+    assert.equal(guide.canonical_values.filter(x=>x.field==='product_id').length,1);
+    assert.equal(values.product_id,id);
+    assert.equal(out.prompts.length,1);
+    const {PROMPT,PROMPT_RESPONSE:sql}=out.prompts[0];
+    assert.equal(PROMPT,q.QUERY);
+    const normalized=sql.replaceAll('"','').replace(/\s+/g,' ');
+    assert.match(normalized,new RegExp('\\bPROD_ID\\s*=\\s*'+id+'\\b','i'));
+    assert.doesNotMatch(normalized,/\bPROD_NAME\s*(=|LIKE|IN\s*\()/i);
+    if (isProduct) assert.equal(out.reference[0].PROD_ID,id);
+    else {
+      assert.deepEqual(values,{product_id:id,country:'United States of America',gender:'F'});
+      assert.equal(review.metric_check,'MATCH');
+      assert.equal(review.sql_sha256,sha(sql));
+      assert.match(normalized,/\b2021\b/);
+      assert.match(normalized,/COUNTRY_NAME\s*=\s*'United States of America'/i);
+      assert.match(normalized,/CUST_GENDER\s*=\s*'F'/i);
+    }
+  } else if (isProduct) assert.ok(guide.original_question.includes(String(out.reference[0].PROD_ID)));
   else {
     assert.deepEqual(values, { country: 'United States of America', gender: 'F', category: 'Baseball' });
     assert.ok(targets.includes('revenue') && targets.includes('SUM'));
@@ -149,6 +170,18 @@ function negativeChecks(record) {
     o.native_sql_input.QUERY = o.native_sql_input.QUERY.replace('Original request: ', 'Original request: altered ');
   }));
   reject('원시 결과 변경', r => alterReview(r, o => {o.native_output_json += ' ';}));
+  if (record.resolvedProductId) {
+    reject('영문명으로 ID 대체',r=>alterReview(r,o=>{
+      const q=o.native_sql_input, [text,payload]=q.QUERY.split('\n');
+      const g=parse(payload);
+      g.canonical_values.find(t=>t.field==='product_id').value='Team shirt';
+      q.QUERY=text+'\n'+JSON.stringify(g);
+      r.prompts[0].PROMPT=q.QUERY;
+    }));
+    reject('상품 ID 조건 변경',r=>{
+      r.prompts[0].PROMPT_RESPONSE=r.prompts[0].PROMPT_RESPONSE.replace(/\bPROD_ID"?\s*=\s*\d+/i,'PROD_ID = 9999');
+    });
+  }
   if (record.ranking) {
     reject('지표 확인값 누락',r=>alterReview(r,o=>{delete o.metric_check;}));
     reject('다른 SQL 이력',r=>{r.prompts[0].PROMPT_RESPONSE+=' ';});

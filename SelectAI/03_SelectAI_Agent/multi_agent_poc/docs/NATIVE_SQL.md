@@ -16,6 +16,7 @@
 | 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
 | 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
 | 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
+| 10 | [08_product_lookup.sql](../hybrid/08_product_lookup.sql) | [한글 상품명과 판매 기준값 확인](./NATIVE_SQL.md#08_product_lookupsql) | 기존 상품 사전의 한글 표현, 상품 후보 수, ID와 정가, 독립 매출 기준값을 확인한다. 기존 데이터를 읽으며 Agent는 호출하지 않는다. |
 | 별도 | [upgrade_metrics.sql](../hybrid/upgrade_metrics.sql) | [기존 H3에 지표 검토 추가](./NATIVE_SQL.md#upgrade_metricssql) | 기존 H3 설치에서 한 번 실행한다. 사전 표현을 등록하고 PL/SQL 패키지와 함수만 교체한다. |
 
 <a name="installsql"></a>
@@ -600,6 +601,8 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     chosen JSON_OBJECT_T;
     previous CLOB;
     old JSON_OBJECT_T;
+    bindings JSON_ARRAY_T;
+    binding JSON_OBJECT_T;
     hints JSON_ARRAY_T;
     plan JSON_OBJECT_T;
   BEGIN
@@ -643,6 +646,17 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
       IF prod.get_string('status') = 'MATCH' THEN
         matches := prod.get_array('matches');
         chosen := TREAT(matches.get(0) AS JSON_OBJECT_T);
+        -- 한 상품으로 확정한 뒤 다른 상품 ID를 같은 질문에 섞지 않는다.
+        bindings := scan.get_array('bindings');
+        FOR i IN 0..bindings.get_size()-1 LOOP
+          binding := TREAT(bindings.get(i) AS JSON_OBJECT_T);
+          IF binding.get_string('domain') = 'product' AND
+             NVL(binding.get_string('value_key'),'?') <> TO_CHAR(chosen.get_number('prod_id')) THEN
+            DBMS_CLOUD_AI_AGENT.SET_VARIABLE(namespace=>'state_variables',
+              name=>'poc_h3_standard_context',value=>NULL);
+            RETURN problem('SINGLE_PRODUCT_REQUIRED');
+          END IF;
+        END LOOP;
         o.put('confirmed_product_id', chosen.get_number('prod_id'));
       ELSE
         o.put('status', 'NEEDS_CLARIFICATION');
@@ -693,7 +707,12 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
       b := TREAT(a.get(i) AS JSON_OBJECT_T);
       x := JSON_OBJECT_T();
       x.put('field', b.get_string('field'));
-      x.put('value', b.get_string('db_value'));
+      -- 상품 영역의 db_value는 상품명이다. 조회 조건에는 확정한 숫자 ID를 전달한다.
+      IF b.get_string('domain') = 'product' THEN
+        x.put('value', o.get_number('confirmed_product_id'));
+      ELSE
+        x.put('value', b.get_string('db_value'));
+      END IF;
       values_json.append(x);
     END LOOP;
     g.put('context_id', o.get_string('context_id'));
@@ -777,6 +796,7 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     g JSON_OBJECT_T := build_guide(o, proof);
     plan JSON_OBJECT_T;
     instruction VARCHAR2(1500);
+    restriction VARCHAR2(180) := 'below. Do not translate canonical values, add product IDs, or invent optional ';
   BEGIN
     -- SQL Tool에는 집계의 대상과 순위 기준을 자연어 지시와 JSON으로 함께 전달한다.
     IF o.has('metric_plan') THEN
@@ -790,13 +810,19 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
           'Fetch first ' || plan.get_number('top_n') || ' rows only. ';
       END IF;
     END IF;
+    IF o.has('confirmed_product_id') THEN
+      restriction := 'below. Do not change the confirmed product ID, translate canonical values or invent optional ';
+      instruction := instruction || 'Filter by PROD_ID = ' ||
+        TO_CHAR(o.get_number('confirmed_product_id')) ||
+        '. The product is already resolved. Do not filter by product name or translate the product term. ';
+    END IF;
     g.remove('context_id');
     g.remove('revision');
     g.remove('full_context_sha256');
     RETURN TO_CLOB(
       period_hint(o.get_string('original_question')) || instruction ||
       'Answer this natural-language request using the exact canonical database values ' ||
-      'below. Do not translate canonical values, add product IDs, or invent optional ' ||
+      restriction ||
       'date filters. Original request: '
     ) || o.get_string('original_question') || CHR(10) || g.to_clob();
   END;
@@ -1916,6 +1942,12 @@ SET LONGCHUNKSIZE 200000
 -- SELECT AI AGENT 2021년 매출액 상위 상품 5개는?;
 -- SELECT AI AGENT 2001년에 가장 많이 판매된 상품 5개는?;
 -- @06_inspect.sql
+
+-- 한글 동의어와 표준명의 상품 ID 및 판매 합계를 비교한다.
+-- @08_product_lookup.sql
+-- SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?;
+-- SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은?;
+-- SELECT AI AGENT 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.;
 ```
 
 <a name="06_inspectsql"></a>
@@ -2063,6 +2095,71 @@ SELECT p.prod_id, p.prod_name, SUM(s.quantity_sold) AS metric_value
  GROUP BY p.prod_id, p.prod_name
  ORDER BY metric_value DESC, p.prod_id
  FETCH FIRST 5 ROWS ONLY;
+```
+
+<a name="08_product_lookupsql"></a>
+
+## 10. 한글 상품명과 판매 기준값 확인
+
+기존 상품 사전의 한글 표현, 상품 후보 수, ID와 정가, 독립 매출 기준값을 확인한다. 기존 데이터를 읽으며 Agent는 호출하지 않는다.
+
+```sql
+-- ==========================================================
+-- 상품 표준명, 동의어와 판매 이력 연결 점검
+-- 기존 상품 사전을 읽기만 한다. Team을 실행하거나 데이터를 추가하지 않는다.
+-- ==========================================================
+SET SQLBLANKLINES ON
+SET LONG 100000
+SET PAGESIZE 100
+
+-- 1. 한글 별칭이 연결된 상품 수와 한글 표현 수를 확인한다.
+SELECT COUNT(DISTINCT a.value_key) AS products_with_korean_terms,
+       COUNT(*) AS korean_terms
+  FROM poc_std_alias a
+ WHERE a.domain_key = 'product' AND a.language = 'KO';
+
+-- 2. 같은 상품의 표준명과 동의어가 가리키는 실제 ID와 정가를 비교한다.
+SELECT p.prod_id, p.prod_name, p.prod_list_price, v.ko_name, a.alias_text,
+       CASE WHEN a.alias_text = v.ko_name THEN 'STANDARD' ELSE 'SYNONYM' END AS term_type
+  FROM poc_std_alias a
+  JOIN poc_std_value v ON v.domain_key = a.domain_key AND v.value_key = a.value_key
+  JOIN products p ON TO_CHAR(p.prod_id) = v.value_key
+ WHERE a.domain_key = 'product' AND a.language = 'KO'
+   AND p.prod_id IN (41,129)
+ ORDER BY p.prod_id, term_type;
+
+-- 3. 동명이거나 등록되지 않은 상품은 ID를 임의로 확정하지 않는다.
+-- 전체 후보 수와 이번에 표시한 후보 수가 다를 수 있다.
+WITH terms AS (
+  SELECT column_value AS term
+    FROM TABLE(SYS.ODCIVARCHAR2LIST('프로 메이플 배트','프로 단풍나무 야구방망이',
+                '남아공 크리켓 팀 유니폼','Team shirt','존재하지않는테스트상품XYZ'))
+)
+SELECT t.term, r.status, r.match_count, r.returned_count, r.truncated,
+       CASE WHEN r.status = 'MATCH' THEN r.first_id END AS confirmed_id
+  FROM terms t,
+       JSON_TABLE(POC_PRODUCT_RESOLVE(t.term), '$' COLUMNS (
+         status         VARCHAR2(30) PATH '$.status',
+         match_count    NUMBER PATH '$.match_count',
+         returned_count NUMBER PATH '$.returned_count',
+         truncated      VARCHAR2(5) PATH '$.truncated',
+         first_id       NUMBER PATH '$.matches[0].prod_id'
+       )) r
+ ORDER BY t.term;
+
+-- 4. 상위 Task의 검색 결과와 독립적으로 정답을 계산한다.
+-- 별칭을 판매 행에 조인하지 않는다. 상품 ID 한 개당 판매 행을 한 번씩 더한다.
+SELECT COUNT(*) AS sales_rows, SUM(s.amount_sold) AS revenue
+  FROM sales s
+  JOIN customers c ON c.cust_id = s.cust_id
+  JOIN countries n ON n.country_id = c.country_id
+ WHERE s.prod_id = 129
+   AND s.time_id >= DATE '2021-01-01' AND s.time_id < DATE '2022-01-01'
+   AND n.country_name = 'United States of America'
+   AND c.cust_gender = 'F';
+
+-- 5. 같은 영문명을 쓰는 여섯 상품 중 동의어가 가리킨 상품을 확인한다.
+SELECT prod_id, prod_name, prod_list_price FROM products WHERE prod_id = 41;
 ```
 
 <a name="upgrade_metricssql"></a>

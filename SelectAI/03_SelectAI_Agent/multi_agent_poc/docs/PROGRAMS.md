@@ -16,6 +16,7 @@
 | 7 | [04_set_session.sql](../hybrid/04_set_session.sql) | [현재 세션에서 Team 선택](./NATIVE_SQL.md#04_set_sessionsql) | Agent용 Profile과 POC_H3_CHAIN_TEAM을 사용한다. |
 | 8 | [05_examples.sql](../hybrid/05_examples.sql) | [사용자 질문 실행](./NATIVE_SQL.md#05_examplessql) | 한 번에 한 문장씩 선택해 주석을 해제한다. 상품 선택은 실제 후보 목록과 같은 대화가 필요하다. |
 | 9 | [06_inspect.sql](../hybrid/06_inspect.sql) | [실행 이력과 기준 SQL 대조](./NATIVE_SQL.md#06_inspectsql) | 대상 실행 ID로 세 Task와 Tool 행을 조회한다. 상품과 매출의 독립 기준 SQL도 포함한다. |
+| 10 | [08_product_lookup.sql](../hybrid/08_product_lookup.sql) | [한글 상품명과 판매 기준값 확인](./NATIVE_SQL.md#08_product_lookupsql) | 기존 상품 사전의 한글 표현, 상품 후보 수, ID와 정가, 독립 매출 기준값을 확인한다. 기존 데이터를 읽으며 Agent는 호출하지 않는다. |
 | 별도 | [upgrade_metrics.sql](../hybrid/upgrade_metrics.sql) | [기존 H3에 지표 검토 추가](./NATIVE_SQL.md#upgrade_metricssql) | 기존 H3 설치에서 한 번 실행한다. 사전 표현을 등록하고 PL/SQL 패키지와 함수만 교체한다. |
 
 ## PL/SQL 함수와 Oracle 기능의 연결
@@ -29,11 +30,14 @@
 
 `DBMS_CLOUD_AI_AGENT.CREATE_TOOL`로 등록한 두 SQL Tool은 Oracle Select AI에 SQL 생성과 실행을 맡긴다. `POC_H3_PRODUCT_SQL`은 상품, `POC_H3_SALES_SQL`은 판매·고객 조건이 있는 질문을 담당한다. [객체 연결과 호출 이유](./ARCHITECTURE.md)에서 Task별 경계를 설명한다.
 
+상품 별칭이 있으면 `POC_STANDARD.scan_question`과 `POC_PRODUCT_RESOLVE`를 차례로 사용한다. `build_guide`는 실제 상품 ID를 전달하고 `native_query`는 해당 ID를 조회 조건으로 지정한다. [상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)을 참고한다.
+
 ## 재검증 프로그램
 
 | 파일 | 검증 범위 |
 |---|---|
 | [run.cjs](../hybrid/tests/run.cjs) | 새 세션에서 함수 시험, SHOWSQL 비교 또는 SELECT AI AGENT 실행을 선택한다. |
+| [product-lookup.cjs](../hybrid/tests/product-lookup.cjs) | 보존된 한글 표현 144개와 현행 사전을 대조하고 검색 함수 및 복합 질문의 표준화 결과를 검사한다. |
 | [contracts.cjs](../hybrid/tests/contracts.cjs) | 실제 사전과 PL/SQL을 호출한다. 검토 단계의 예외와 경계값은 합성한 SQL Tool 출력으로 재현한다. |
 | [evidence.cjs](../hybrid/tests/evidence.cjs) | 실행별 Task와 Tool, 요청·응답, 기준 행, 표시 문자열과 최종 답변을 대조한다. |
 

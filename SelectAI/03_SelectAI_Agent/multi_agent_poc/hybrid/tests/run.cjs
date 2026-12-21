@@ -4,6 +4,7 @@ const db = require('oracledb');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { contracts } = require('./contracts.cjs');
+const { dictionary } = require('./product-lookup.cjs');
 const { check, negativeChecks } = require('./evidence.cjs');
 const sha = s => createHash('sha256').update(s, 'utf8').digest('hex').toUpperCase();
 const sales = `SELECT SUM(s.amount_sold) revenue_sum FROM sales s
@@ -13,12 +14,22 @@ const sales = `SELECT SUM(s.amount_sold) revenue_sum FROM sales s
  WHERE c.cust_gender = 'F' AND n.country_name = 'United States of America'
    AND p.prod_category = 'Baseball'`;
 const product = 'SELECT prod_id, prod_name, prod_list_price FROM products WHERE prod_id = 129';
+// 상품 사전과 조인하지 않고 원천의 상품 ID로 기준값을 구한다.
+const batSales = `SELECT SUM(s.amount_sold) AS revenue FROM sales s
+  JOIN customers c ON c.cust_id = s.cust_id
+  JOIN countries n ON n.country_id = c.country_id
+ WHERE s.prod_id = 129 AND s.time_id >= DATE '2021-01-01' AND s.time_id < DATE '2022-01-01'
+   AND n.country_name = 'United States of America' AND c.cust_gender = 'F'`;
 // 기준 SQL의 열과 기간은 이 파일의 고정 시험만 사용한다.
 const rankSQL = (column, year) => `SELECT p.prod_id, p.prod_name, SUM(s.${column}) AS metric_value
   FROM sales s JOIN products p ON p.prod_id=s.prod_id
  WHERE s.time_id>=DATE '${year}-01-01' AND s.time_id<DATE '${year+1}-01-01'
  GROUP BY p.prod_id,p.prod_name ORDER BY metric_value DESC,p.prod_id FETCH FIRST 5 ROWS ONLY`;
 const cases = {
+  synonym: ['2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?', batSales, null, 129],
+  standard: ['2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은?', batSales, null, 129],
+  shirt: ['남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.',
+    'SELECT prod_id, prod_name, prod_list_price FROM products WHERE prod_id = 41', null, 41],
   quantity: ['2021년에 가장 많이 판매된 상품 5개는?',rankSQL('quantity_sold',2021),{column:'QUANTITY_SOLD',year:2021}],
   revenue: ['2021년 매출액 상위 상품 5개는?',rankSQL('amount_sold',2021),{column:'AMOUNT_SOLD',year:2021}],
   empty: ['2001년에 가장 많이 판매된 상품 5개는?',rankSQL('quantity_sold',2001),{column:'QUANTITY_SOLD',year:2001}],
@@ -49,7 +60,7 @@ async function session(fn) {
 }
 // 새 대화 하나를 한 시험에 연결한다. 기준 SQL을 실행 전후에 별도로 확인한다.
 async function teamRun(id) {
-  const [question, ref, ranking] = cases[id];
+  const [question, ref, ranking, resolvedProductId] = cases[id];
   return session(async (c, rows, scalar) => {
     const reference = await rows(ref);
     const cid = await scalar(`SELECT DBMS_CLOUD_AI.CREATE_CONVERSATION(
@@ -71,10 +82,12 @@ async function teamRun(id) {
     const toolHistory = await rows('SELECT * FROM user_ai_agent_tool_history WHERE team_exec_id=:n ORDER BY invocation_id', key);
     const referenceAfter = await rows(ref);
     const record = { question, reference, referenceAfter, elapsedMs, teamHistory, history, toolHistory, responseRows };
-    if (ranking) {
+    if (ranking || resolvedProductId) {
       record.ranking = ranking;
+      record.resolvedProductId = resolvedProductId;
+      const profile = id === 'shirt' ? 'POC_N3_PRODUCT_PROFILE' : 'POC_N3_SALES_PROFILE';
       record.prompts = await rows(`SELECT prompt,prompt_response FROM user_cloud_ai_conversation_prompts
-        WHERE conversation_id=:cid AND prompt_action='RUNSQL' AND profile_name='POC_N3_SALES_PROFILE'`,{cid});
+        WHERE conversation_id=:cid AND prompt_action='RUNSQL' AND profile_name=:profile`,{cid,profile});
     }
     return { ...check(record), offlineResponseChecks: negativeChecks(record) };
   });
@@ -110,7 +123,9 @@ async function main(args) {
   db.outFormat = db.OUT_FORMAT_OBJECT;
   db.fetchAsString = [db.CLOB];
   const print = x => console.log(JSON.stringify(x));
-  if (args.length === 1 && args[0] === 'contracts') {
+  if (args.length === 1 && args[0] === 'dictionary') {
+    print(await session(c => dictionary(c)));
+  } else if (args.length === 1 && args[0] === 'contracts') {
     const results = await session(c => contracts(c));
     print(results);
     assert.ok(results.length && results.every(x => x.pass));
@@ -125,7 +140,7 @@ async function main(args) {
     assert.equal(hashes.size, 1, 'Same question produced different SQL text');
   } else {
     assert.ok(args.length && args.every(id => Object.hasOwn(cases, id)),
-      'Usage: node run.cjs contracts | show | sales [variant purchase product repeat quantity revenue empty]');
+      'Usage: node run.cjs dictionary | contracts | show | sales [variant purchase product repeat quantity revenue empty synonym standard shirt]');
     for (const id of args) print(await teamRun(id));
   }
 }

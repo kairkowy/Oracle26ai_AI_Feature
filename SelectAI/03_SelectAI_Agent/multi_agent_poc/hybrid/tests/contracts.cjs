@@ -143,6 +143,32 @@ async function contracts(c) {
     await set(contextKey,{...ctx,currency_note:'altered'});
     await fails('execute_sql','RUNSQL','CONTEXT_WRITE_STAMP_MISMATCH');
   });
+  // 상품 별칭으로 ID를 찾은 뒤 일반 조건과 혼동하지 않는지 확인한다.
+  for (const term of ['프로 메이플 배트','프로 단풍나무 야구방망이','프로메이플배트']) {
+    await test('product term '+term,async()=>{
+      const ctx=await call('standardize','2021년에 미국 여성 고객이 구매한 '+term+'의 총매출액은?');
+      assert.equal(ctx.status,'READY');
+      assert.equal(ctx.confirmed_product_id,129);
+      assert.deepEqual(Object.fromEntries(ctx.bindings.map(b=>[b.domain,b.value_key])),
+        {product:'129',country:'United States of America',gender:'F'});
+      assert.equal(ctx.metric_plan.column,'AMOUNT_SOLD');
+      assert.equal(ctx.metric_plan.aggregate,'SUM');
+    });
+  }
+  await test('one product by its specific Korean alias',async()=>{
+    const x=await call('standardize','남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.');
+    assert.equal(x.confirmed_product_id,41);
+    assert.equal(x.product_resolution.matches[0].prod_name,'Team shirt');
+    assert.equal(x.bindings.length,1);
+  });
+  await test('distinct product requests cannot silently use the first product',async()=>{
+    await fails('standardize','프로 메이플 배트와 남아공 크리켓 팀 유니폼의 매출 합계는?','SINGLE_PRODUCT_REQUIRED');
+    await fails('execute_sql','RUNSQL','STANDARD_CONTEXT_MISSING');
+  });
+  await test('unregistered standalone lookup',async()=>{
+    const r=JSON.parse(await scalar('SELECT POC_PRODUCT_RESOLVE(:v) FROM dual',{v:'존재하지않는테스트상품XYZ'}));
+    assert.equal(r.status,'NOT_FOUND');
+  });
   // 사전, 메타정보, 검토 함수의 경계를 확인한다. 아래 SQL 문자열은 실행하지 않는다.
   const qty = {metric:'quantity',column:'QUANTITY_SOLD',aggregate:'SUM',
     group_by:'PROD_ID',direction:'DESC',top_n:5,tie_breaker:'PROD_ID ASC'};

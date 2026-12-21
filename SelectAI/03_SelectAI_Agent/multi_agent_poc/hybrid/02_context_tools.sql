@@ -278,6 +278,8 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     chosen JSON_OBJECT_T;
     previous CLOB;
     old JSON_OBJECT_T;
+    bindings JSON_ARRAY_T;
+    binding JSON_OBJECT_T;
     hints JSON_ARRAY_T;
     plan JSON_OBJECT_T;
   BEGIN
@@ -321,6 +323,17 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
       IF prod.get_string('status') = 'MATCH' THEN
         matches := prod.get_array('matches');
         chosen := TREAT(matches.get(0) AS JSON_OBJECT_T);
+        -- 한 상품으로 확정한 뒤 다른 상품 ID를 같은 질문에 섞지 않는다.
+        bindings := scan.get_array('bindings');
+        FOR i IN 0..bindings.get_size()-1 LOOP
+          binding := TREAT(bindings.get(i) AS JSON_OBJECT_T);
+          IF binding.get_string('domain') = 'product' AND
+             NVL(binding.get_string('value_key'),'?') <> TO_CHAR(chosen.get_number('prod_id')) THEN
+            DBMS_CLOUD_AI_AGENT.SET_VARIABLE(namespace=>'state_variables',
+              name=>'poc_h3_standard_context',value=>NULL);
+            RETURN problem('SINGLE_PRODUCT_REQUIRED');
+          END IF;
+        END LOOP;
         o.put('confirmed_product_id', chosen.get_number('prod_id'));
       ELSE
         o.put('status', 'NEEDS_CLARIFICATION');
@@ -371,7 +384,12 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
       b := TREAT(a.get(i) AS JSON_OBJECT_T);
       x := JSON_OBJECT_T();
       x.put('field', b.get_string('field'));
-      x.put('value', b.get_string('db_value'));
+      -- 상품 영역의 db_value는 상품명이다. 조회 조건에는 확정한 숫자 ID를 전달한다.
+      IF b.get_string('domain') = 'product' THEN
+        x.put('value', o.get_number('confirmed_product_id'));
+      ELSE
+        x.put('value', b.get_string('db_value'));
+      END IF;
       values_json.append(x);
     END LOOP;
     g.put('context_id', o.get_string('context_id'));
@@ -455,6 +473,7 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
     g JSON_OBJECT_T := build_guide(o, proof);
     plan JSON_OBJECT_T;
     instruction VARCHAR2(1500);
+    restriction VARCHAR2(180) := 'below. Do not translate canonical values, add product IDs, or invent optional ';
   BEGIN
     -- SQL Tool에는 집계의 대상과 순위 기준을 자연어 지시와 JSON으로 함께 전달한다.
     IF o.has('metric_plan') THEN
@@ -468,13 +487,19 @@ CREATE OR REPLACE PACKAGE BODY POC_H3_CTX AS
           'Fetch first ' || plan.get_number('top_n') || ' rows only. ';
       END IF;
     END IF;
+    IF o.has('confirmed_product_id') THEN
+      restriction := 'below. Do not change the confirmed product ID, translate canonical values or invent optional ';
+      instruction := instruction || 'Filter by PROD_ID = ' ||
+        TO_CHAR(o.get_number('confirmed_product_id')) ||
+        '. The product is already resolved. Do not filter by product name or translate the product term. ';
+    END IF;
     g.remove('context_id');
     g.remove('revision');
     g.remove('full_context_sha256');
     RETURN TO_CLOB(
       period_hint(o.get_string('original_question')) || instruction ||
       'Answer this natural-language request using the exact canonical database values ' ||
-      'below. Do not translate canonical values, add product IDs, or invent optional ' ||
+      restriction ||
       'date filters. Original request: '
     ) || o.get_string('original_question') || CHR(10) || g.to_clob();
   END;

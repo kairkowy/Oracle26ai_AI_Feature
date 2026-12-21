@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-21",
+  "database": "23.26.4.0.0",
+  "model": "granite4.1:8b",
+  "team": "POC_H3_CHAIN_TEAM",
+  "dictionary": {
+    "products": 72,
+    "checkedTerms": 144,
+    "standardizedQuestions": 144
+  },
+  "lookups": [
+    {
+      "TERM": "Team shirt",
+      "STATUS": "AMBIGUOUS",
+      "MATCH_COUNT": 6,
+      "RETURNED_COUNT": 5,
+      "TRUNCATED": "true",
+      "CONFIRMED_ID": null
+    },
+    {
+      "TERM": "남아공 크리켓 팀 유니폼",
+      "STATUS": "MATCH",
+      "MATCH_COUNT": 1,
+      "RETURNED_COUNT": 1,
+      "TRUNCATED": "false",
+      "CONFIRMED_ID": 41
+    },
+    {
+      "TERM": "존재하지않는테스트상품XYZ",
+      "STATUS": "NOT_FOUND",
+      "MATCH_COUNT": 0,
+      "RETURNED_COUNT": 0,
+      "TRUNCATED": "false",
+      "CONFIRMED_ID": null
+    },
+    {
+      "TERM": "프로 단풍나무 야구방망이",
+      "STATUS": "MATCH",
+      "MATCH_COUNT": 1,
+      "RETURNED_COUNT": 1,
+      "TRUNCATED": "false",
+      "CONFIRMED_ID": 129
+    },
+    {
+      "TERM": "프로 메이플 배트",
+      "STATUS": "MATCH",
+      "MATCH_COUNT": 1,
+      "RETURNED_COUNT": 1,
+      "TRUNCATED": "false",
+      "CONFIRMED_ID": 129
+    }
+  ],
+  "reference": {
+    "SALES_ROWS": 268,
+    "REVENUE": 53347.67
+  },
+  "functionChecks": 79,
+  "equivalentSalesSQL": true,
+  "cases": [
+    {
+      "question": "2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?",
+      "elapsedMs": 211989,
+      "taskCount": 3,
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "product_id": 129,
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM",
+        "year"
+      ],
+      "querySha256": "D49618F7254E2057E248D986BC2E5062CD9C8E272E8EE0C8EBCC5706E7AA84BF",
+      "rawResultSha256": "882861478D82C81CB21580F44E77785BD4BDB59A5A56B1778FE7B909197E7351",
+      "reference": [
+        {
+          "REVENUE": 53347.67
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 53347.67
+        }
+      ],
+      "display": "53347.67",
+      "answer": "53347.67",
+      "pass": true,
+      "confirmedProductId": 129,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nJOIN TIMES t ON s.TIME_ID = t.TIME_ID\nWHERE p.PROD_ID = 129\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'\n  AND t.CALENDAR_YEAR = 2021",
+      "sqlSha256": "B7EB6782A294E7D71EF680E0CA8D0A3FE5246F5C6C759E6B52061677175B7DDF",
+      "negativeChecks": 11
+    },
+    {
+      "question": "2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은?",
+      "elapsedMs": 192665,
+      "taskCount": 3,
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "product_id": 129,
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM",
+        "year"
+      ],
+      "querySha256": "CE96DEE5AA4B95553FC9F3AA308602AA925C48B1C435E046D570AB45FBF64C64",
+      "rawResultSha256": "882861478D82C81CB21580F44E77785BD4BDB59A5A56B1778FE7B909197E7351",
+      "reference": [
+        {
+          "REVENUE": 53347.67
+        }
+      ],
+      "observedRows": [
+        {
+          "TOTAL_REVENUE": 53347.67
+        }
+      ],
+      "display": "53347.67",
+      "answer": "53347.67",
+      "pass": true,
+      "confirmedProductId": 129,
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nJOIN TIMES t ON s.TIME_ID = t.TIME_ID\nWHERE p.PROD_ID = 129\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'\n  AND t.CALENDAR_YEAR = 2021",
+      "sqlSha256": "B7EB6782A294E7D71EF680E0CA8D0A3FE5246F5C6C759E6B52061677175B7DDF",
+      "negativeChecks": 11
+    },
+    {
+      "question": "남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.",
+      "elapsedMs": 149107,
+      "taskCount": 3,
+      "tools": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "sqlTool": "POC_H3_PRODUCT_SQL",
+      "action": "RUNSQL",
+      "conditionValues": {
+        "product_id": 41
+      },
+      "hintTargets": [
+        "product_id",
+        "product_name",
+        "list_price"
+      ],
+      "querySha256": "289AFE38ABC84BB10282F50E00B4740C7CB7F73DA47796A40B7C8754AFEC4822",
+      "rawResultSha256": "639020D9A5A857C15A6BDD1CF83CEDB8287263E50C7DE78751812412103C7D31",
+      "reference": [
+        {
+          "PROD_ID": 41,
+          "PROD_NAME": "Team shirt",
+          "PROD_LIST_PRICE": 44.99
+        }
+      ],
+      "observedRows": [
+        {
+          "PROD_ID": 41,
+          "PROD_NAME": "Team shirt",
+          "PROD_LIST_PRICE": 44.99
+        }
+      ],
+      "display": "41 Team shirt 44.99",
+      "answer": "41 Team shirt 44.99",
+      "pass": true,
+      "confirmedProductId": 41,
+      "sql": "SELECT \"PROD_ID\", \"PROD_NAME\", \"PROD_LIST_PRICE\"\nFROM \"LAB\".\"PRODUCTS\"\nWHERE \"PROD_ID\" = 41",
+      "sqlSha256": "EFE530D79C745118C7EF1D7FB947B06F973F1957B504E7F49E314ADC45854F41",
+      "negativeChecks": 11
+    }
+  ]
+}

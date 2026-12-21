@@ -34,6 +34,8 @@
 
 ## 2. 같은 표현이 여러 기준값을 가리키는 경우를 처리한다
 
+[상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)에서 표준명, 동의어, 동명 상품, 미등록 표현을 한 번에 비교할 수 있다. `POC_PRODUCT_RESOLVE`에 표현을 직접 넣은 결과와 자연어 질문 전체에서 상품을 자동 인식한 결과를 구분한다.
+
 - **영역과 키를 함께 사용한다.** `POC_STD_DOMAIN`에서 영역과 필드를 확인하고, `POC_STD_ALIAS`와 `POC_STD_VALUE`를 연결할 때는 `domain_key`와 `value_key`를 함께 쓴다. 상품의 경우 `value_key`가 상품 ID를, `db_value`가 상품명을 담는다. 이름이 같은 상품은 ID로 구분한다.
 - **짧은 별칭과 긴 표현이 겹치는지 확인한다.** 예를 들어 “미국 달러”가 통화만 뜻하는 질문에서 “미국”이 고객 국가 필터로도 들어가면 조회 범위가 달라진다. `match_mode` (매칭 방식)와 단어 경계를 확인하고, 영역을 결정할 수 없으면 사용자에게 뜻을 묻는다.
 - **검색용 표현과 DB 값을 구분한다.** 공백과 대소문자를 정리한 `alias_norm`은 후보 검색에 사용한다. 필터에는 원천의 대소문자를 보존한 값을 쓴다. [LAB의 `SHOWSQL` 진단](./RETEST_20261126.md)에서는 `UPPER(country_name)`과 혼합 대소문자 값을 비교해 조건이 맞지 않는 사례가 있었다. [Profile 설정](./NATIVE_SQL.md#01_profilessql)과 [Oracle SQL 생성 지침](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/best-practices-for-select-ai-sql-generation.html)을 참고한다.

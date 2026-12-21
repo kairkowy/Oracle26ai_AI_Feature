@@ -12,10 +12,9 @@ Oracle Select AI Agent의 기본 개념과 구성 방법을 소개하고, SQL·R
 | [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md) | ReAct 기반 동작 방식, 핵심 객체의 구조도와 실행 흐름도, 온프레미스 도구 구성 |
 | [SQL·RAG 도구 기본 예제](./Oracle26ai%20SelectAI%20Agent.md) | SQL 도구를 이용한 테이블 조회, RAG 도구를 이용한 PDF 문서 검색, 실행 이력과 오류 확인 |
 | [HR 데이터 조회와 JOIN 예제](./Oracle26ai%20SelectAI%20Agent-HR.md) | HR 샘플 테이블의 Annotation을 활용한 자연어 조회와 여러 테이블 간 JOIN |
-| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) | 표준화 사전과 메타정보를 이용한 순차 Team 구성. [동일 질문의 SQL 일관성과 표현별 결과 비교](./multi_agent_poc/docs/EVALUATION.md) |
+| [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) | [상품 한글명·동의어 검색](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)으로 상품 ID를 확인하고, 고객·기간 조건과 함께 매출을 조회하고 검토합니다. [고객 구현 가이드](./multi_agent_poc/docs/IMPLEMENTATION_GUIDE.md) · [검증 기록](./multi_agent_poc/docs/VALIDATION.md) |
 | [PL/SQL 함수 기반 벡터 검색 예제](./SAIAgent-plsql4vectorsearch-example.md) | 기존 벡터 테이블을 검색하는 PL/SQL 함수를 도구로 등록하고, 검색 결과를 근거로 답변하는 에이전트 구성 |
 | [통계 분석 에이전트 예제](./SAIAgent-analytic-agent-example.md) | 관광객 카드 이용 이력에 대한 SQL 기반 집계·통계 분석과 실행 결과 확인 |
-| [상품 한글명·동의어 기준정보 검색](./annotation_info_table/README.md) | `DATA_STANDARD` 검색 후 SQL 생성을 구성하는 순차 Agent. 검색 성공 후 작업 종료 반복을 진단하는 최소 구성 포함 |
 
 ## 권장 학습 순서
 
@@ -28,7 +27,7 @@ Oracle Select AI Agent의 기본 개념과 구성 방법을 소개하고, SQL·R
 | 여러 업무 테이블을 연결해 자연어로 조회하기 | HR 데이터 조회와 JOIN 예제 |
 | 기존 벡터 테이블과 검색 함수를 재사용하기 | PL/SQL 함수 기반 벡터 검색 예제 |
 | 데이터의 합계·분포·순위 등을 분석하기 | 통계 분석 에이전트 예제 |
-| 상품별 한글명·동의어를 실제 기준정보에서 조회해 SQL 조건으로 연결하기 | 상품 한글명·동의어 기준정보 검색 |
+| 상품 한글명과 동의어를 실제 상품 ID로 바꾸고 판매 이력을 조회하기 | [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md) |
 
 Select AI를 처음 사용하는 경우 [Select AI 소개 및 실습](../01_SelectAI_Intro_Lab/README.md)에서 환경 구성과 데이터 준비를 먼저 진행합니다.
 
@@ -53,7 +52,7 @@ Select AI를 처음 사용하는 경우 [Select AI 소개 및 실습](../01_Sele
 | HR 데이터 조회와 JOIN 예제 | HR 샘플 테이블, 해당 테이블에 대한 접근 권한과 Annotation 설정 |
 | PL/SQL 함수 기반 벡터 검색 예제 | 문서 내용과 벡터가 저장된 `RAG_TBL_V` 테이블, 검색에 사용할 `MULTILINGUAL_E5_SMALL` 임베딩 모델 |
 | 통계 분석 에이전트 예제 | 관광객 카드 이용 이력이 저장된 `TOUR_HIST_TBL` 테이블 |
-| 상품 한글명·동의어 기준정보 검색 | SH의 `PRODUCTS`·`SALES`·`TIMES`, 상품별 한글명과 동의어를 저장한 `DATA_STANDARD` 테이블 |
+| 판매 이력 조회 멀티 에이전트 POC | SH의 `PRODUCTS`·`SALES`·`TIMES`·`CUSTOMERS`·`COUNTRIES`, `POC_STD_*` 사전과 [기존 함수 및 메타정보](./multi_agent_poc/docs/DATA_AND_MEMORY.md). 이전 실습의 `DATA_STANDARD`는 별도로 설치하지 않습니다. |
 
 ## 에이전트 구성과 실행 흐름
 

@@ -32,3 +32,9 @@
 -- SELECT AI AGENT 2021년 매출액 상위 상품 5개는?;
 -- SELECT AI AGENT 2001년에 가장 많이 판매된 상품 5개는?;
 -- @06_inspect.sql
+
+-- 한글 동의어와 표준명의 상품 ID 및 판매 합계를 비교한다.
+-- @08_product_lookup.sql
+-- SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?;
+-- SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은?;
+-- SELECT AI AGENT 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.;

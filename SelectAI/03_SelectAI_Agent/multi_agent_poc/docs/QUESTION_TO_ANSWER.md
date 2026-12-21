@@ -28,6 +28,8 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 이 예의 기존 시험 이후 단일 지표 검사도 추가했다. 표준화 Tool은 `metric_plan`에 `revenue`, `AMOUNT_SOLD`, `SUM`을 담는다. 검토 Tool은 해당 대화에 기록된 `RUNSQL`의 집계와 비교한다. [상품 순위의 실제 전달 예시](./IMPLEMENTATION_GUIDE.md)
 
+한글 상품명을 직접 지정하는 경우에는 [상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)에서 같은 Task 세 개가 상품 ID 129를 어떻게 전달하고 검토하는지 확인한다.
+
 ## 4. 조건이나 응답이 달라질 때
 
 - “총 구매금액”은 SH에서만 적용하는 [표준화 보완 규칙](./STANDARDIZATION_GUIDE.md)을 거친다.

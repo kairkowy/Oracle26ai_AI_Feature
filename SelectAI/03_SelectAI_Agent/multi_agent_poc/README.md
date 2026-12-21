@@ -1,6 +1,6 @@
 # Oracle 멀티에이전트로 판매이력 조회하기
 
-**[고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)** · [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [검증 기록](./docs/VALIDATION.md)
+**[고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)** · [상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md) · [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [검증 기록](./docs/VALIDATION.md)
 
 Oracle Select AI Agent가 한국어 질문에서 기존 표준화 사전과 메타정보를 참조해 판매 이력을 조회하는 실습이다. LAB에서 아래 질문에 **6063776.96**을 반환했다. 판매 이력에 통화 컬럼이 없어 단위를 붙이지 않았다.
 
@@ -36,6 +36,14 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 | 매출액 상위 상품 비교 질문 | 미실시 | **1/1** |
 
 “가장 많이 판매된”을 매출액으로 해석하던 오류를 확인해 판매 수량으로 연결했다. 2021년 판매 수량 상위 5개는 변경 전 0개, 변경 후 5개가 기준과 일치했다. 같은 질문으로 개선을 확인한 결과다. 새 Team 실행이 없어 제외한 응답과 검사 범위는 [검증 기록](./docs/VALIDATION.md)을 참고한다.
+
+### 상품 한글명과 동의어를 사용한 판매 이력 조회
+
+> 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
+
+이 질문에서 “프로 단풍나무 야구방망이”는 “프로 메이플 배트”의 동의어다. 표준화 Task가 `POC_PRODUCT_RESOLVE`로 상품 ID 129를 확인한다. 조회 Task는 이 ID와 국가, 성별, 연도를 사용하고 검토 Task는 집계 결과를 확인한다. LAB 기준값은 판매 이력 268행의 합계 **53,347.67**이다.
+
+[상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md)은 이 POC의 표준화 단계다. 한글 표준명 72개와 동의어 72개는 기존 사전에서 재사용했다. 이전 검색 실습의 별도 Team을 설치할 필요가 없다. [질문별 검증 기록](./docs/VALIDATION.md)
 
 ## 2. 질문에서 조회 결과까지
 
@@ -84,8 +92,8 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 ### 사용자 질문 예시 5개
 
-1. 상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.
-2. 전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?
+1. 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.
+2. 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
 3. 야구용품을 구매한 미국 여성 고객의 총 구매금액은?
 4. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘.
 5. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘.
@@ -97,6 +105,7 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 | 문서 | 내용 |
 |---|---|
 | [고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md) | 업무 기준을 정하고 사전, 조회, 검토, 시험을 연결하는 방법 |
+| [상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md) | 표준명과 동의어를 상품 ID에 연결하고 판매 조건과 함께 조회하는 방법 |
 | [실행 가이드](./docs/RUNBOOK.md) | 최초 설치, 세션 설정, 질문과 실행 이력 확인 |
 | [프로그램 설명](./docs/PROGRAMS.md) · [SQL 원문](./docs/NATIVE_SQL.md) | 실행 순서와 파일별 역할, 주석을 포함한 소스 |
 | [구성 요소와 객체명](./docs/ARCHITECTURE.md) | Team, Agent, Task, Tool과 PL/SQL 함수의 관계 |
@@ -104,4 +113,4 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 | [전체 Agent 검증](./docs/VALIDATION.md) · [일반화 시험 데이터](./hybrid/tests/results/metric-review-20261221.json) | 12월 18일과 21일의 실제 실행과 한계 |
 | [다음 검증 항목](./NEXT_STEPS.md) · [이전 Gate 구현](./docs/LEGACY_GATE_V2.md) | 추가 시험 범위와 기존 소스 |
 
-[상위 Select AI Agent 문서](../README.md)
+[기존 상품 검색 실습과 진단 기록](./legacy/annotation_info_table/README.md) · [상위 Select AI Agent 문서](../README.md)

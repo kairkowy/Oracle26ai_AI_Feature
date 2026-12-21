@@ -58,8 +58,8 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 ## 2. 사용자 질문 5개
 
-1. 상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘.
-2. 전체 기간에 미국 여성 고객이 구매한 야구용품의 매출액 합계는?
+1. 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.
+2. 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
 3. 야구용품을 구매한 미국 여성 고객의 총 구매금액은?
 4. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘.
 5. 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘.
@@ -71,7 +71,9 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 -- 2. 상품과 매출 조회 예시
 -- 아래 SELECT AI AGENT 문장을 하나씩 실행
 -- ==========================================================
-SELECT AI AGENT 상품번호 129에 해당하는 상품 ID, 상품명, 정가를 조회해줘;
+SELECT AI AGENT 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.;
+
+SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?;
 
 SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
 
@@ -81,6 +83,22 @@ SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 
 ```
 
 [추가 질문 예시](../hybrid/05_examples.sql)에 동명 상품 `Team shirt`가 있다. 후보가 여러 건이면 제시된 상품 ID에서 하나를 선택해야 한다. 후보 검증 함수와 실제 대화 재개는 시험 범위가 다르다.
+
+### 상품 표준명과 동의어 비교
+
+현재 H3에 `DATA_STANDARD` 테이블이나 이전 검색 전용 Team을 추가하지 않는다. 이전 H3에서 상품 ID 전달 변경을 적용하려면 1절의 `upgrade_metrics.sql`이 최신 `02_context_tools.sql`을 포함하는지 확인하고 업데이트한다. 이미 변경된 LAB에서는 아래 점검부터 시작한다.
+
+```sql
+-- 표준명과 동의어 검사, 상품과 매출 기준값 조회
+@hybrid/08_product_lookup.sql
+
+-- 다음 질문마다 새 대화에서 실행 이력을 확인한다.
+@hybrid/04_set_session.sql
+SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?;
+@hybrid/06_inspect.sql
+```
+
+표준명으로 바꾼 질문과 동명 상품은 [상품 한글명·동의어 검색](./PRODUCT_SYNONYM_GUIDE.md)의 세 질문을 참고한다. 기존 상품 사전으로 이어지는 코드와 별도 검색 전용 Team은 함께 설치할 필요가 없다.
 
 ## 3. 실행 이력 확인
 
@@ -119,7 +137,11 @@ SELECT AI AGENT 미국 여자 고객이 구매한 야구용품의 매상 합계 
 
 ```sh
 npm install --ignore-scripts --no-package-lock
+node hybrid/tests/run.cjs dictionary
 node hybrid/tests/run.cjs contracts
+node hybrid/tests/run.cjs synonym
+node hybrid/tests/run.cjs standard
+node hybrid/tests/run.cjs shirt
 node hybrid/tests/run.cjs show
 node hybrid/tests/run.cjs sales
 node hybrid/tests/run.cjs purchase
@@ -134,3 +156,5 @@ node hybrid/tests/run.cjs empty
 `contracts`는 표준화·후보·상태·검토 함수 검사를 수행한다. `show`는 같은 문장 10회와 다른 표현 4건의 SQL을 출력한다. 생성한 SQL을 검토한 후 별도 읽기 전용 트랜잭션에서 [기준 SQL](./EVALUATION.md)과 대조한다. 나머지 명령은 새 대화에서 실제 `SELECT AI AGENT`를 실행한다. 실행 이력이 없거나 답변이 다르면 해당 시험이 실패한다. 정상 실행을 확인하면 `negativeChecks`가 메모리의 복사본에 기본 오류 9가지와 순위 시험의 추가 오류 3가지를 넣고 검사한다. DB에 저장된 이력은 수정하지 않는다. CPU 환경에서 수 분 걸릴 수 있어 한 건씩 실행한다.
 
 `quantity`와 `revenue`는 2021년 판매 수량과 매출액 상위 5개 상품을, `empty`는 2001년 판매 수량 조회를 확인한다. 모두 해당 대화의 생성 SQL, 검토 해시, 기준값과 실제 답변을 비교한다. 예전 답변이 반환돼 새 실행이 확인되지 않으면 이 시험은 실패한다.
+
+`dictionary`는 보존한 등록 자료 144개와 LAB 상품 사전을 대조하고 같은 144개 표현의 조건이 포함된 질문을 표준화한다. LLM은 호출하지 않는다. `synonym`, `standard`, `shirt`는 전체 Agent를 실행한다. 실제 상품 ID와 SQL, 정답을 비교하고 실행 기록 복사본에 대한 오류 11가지를 따로 점검한다.
