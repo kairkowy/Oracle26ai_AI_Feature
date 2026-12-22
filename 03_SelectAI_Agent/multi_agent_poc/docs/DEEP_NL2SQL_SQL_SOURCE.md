@@ -4,6 +4,57 @@
 
 각 단계의 코드 전문을 아래에서 펼쳐볼 수 있다. 설치할 때는 LAB 계정에서 원본 SQL 파일을 실행한다.
 
+## 테이블·그래프·데이터 구조도
+
+```mermaid
+flowchart TB
+    subgraph sources["LAB · 업무 지식 원천"]
+        aliases["POC_STD_VALUE · POC_STD_ALIAS<br/>국가·성별·상품군 표준값과 동의어"]
+        metrics["POC_AI_FIELD · POC_QUESTION_TERM<br/>매출액 지표와 질문 표현"]
+        joins["POC_AI_JOIN · POC_AI_DATASET<br/>조인 정의"]
+        channels["CHANNELS<br/>CHANNEL_ID = 4 · Internet"]
+    end
+
+    stage["DNL2SQL_RDF_STAGE<br/>주어 · 술어 · 목적어"]
+    aliases --> stage
+    metrics --> stage
+    joins --> stage
+    channels --> stage
+
+    subgraph network["LAB · RDF 네트워크 DNL2SQL_NET"]
+        biz["DNL2SQL_BIZ<br/>명시적 업무 개념·관계·코드"]
+        rdfs["DNL2SQL_RDFS<br/>온라인 채널의 상위 분류: 비대면 채널"]
+        owl["DNL2SQL_OWL<br/>온라인 채널과 전자상거래 채널의 동치"]
+        biz -->|"RDFS 추론"| rdfs
+        biz -->|"OWLPrime 추론"| owl
+    end
+    stage -->|"RDF 적재"| biz
+
+    context["SEM_MATCH → 업무 맥락 JSON<br/>지표 · 필터 값 · 물리 컬럼 · 조인 정의"]
+    biz -->|"ASSERTED"| context
+    rdfs -->|"RDFS"| context
+    owl -->|"OWL"| context
+
+    ask["업무 자연어 질문"]
+    sql["Select AI SQL Tool<br/>질문과 업무 맥락으로 SQL 생성"]
+    ask --> sql
+    context --> sql
+
+    subgraph facts["LAB · 판매이력 조회 대상"]
+        sales["SALES<br/>AMOUNT_SOLD · CHANNEL_ID · PROD_ID · CUST_ID"]
+        products["PRODUCTS<br/>PROD_ID · PROD_CATEGORY"]
+        customers["CUSTOMERS<br/>CUST_ID · CUST_GENDER · COUNTRY_ID"]
+        countries["COUNTRIES<br/>COUNTRY_ID · COUNTRY_NAME"]
+        sales ---|"PROD_ID"| products
+        sales ---|"CUST_ID"| customers
+        customers ---|"COUNTRY_ID"| countries
+    end
+    sql -->|"생성 SQL 실행"| sales
+    sales -->|"집계 결과"| result["Agent 답변 및 기준 SQL 검증"]
+```
+
+예를 들어 **비대면 채널 매출액 합계**를 물으면 RDFS 추론 결과에서 Internet 채널 코드 `4`를 찾는다. Select AI는 이 코드를 `LAB.SALES.CHANNEL_ID = 4`에 적용하고, `SUM(AMOUNT_SOLD)`를 실행한다. LAB에서 반환된 **13,706,802.03**은 독립 기준 SQL의 결과와 일치했다. [LAB 질문별 검증 결과](DEEP_NL2SQL_QUESTION_RESULTS.md)
+
 ## 전체 설치
 
 <details>
