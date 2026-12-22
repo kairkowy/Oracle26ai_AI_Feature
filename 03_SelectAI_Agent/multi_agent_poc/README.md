@@ -2,17 +2,32 @@
 
 **[고객 구현 가이드](./docs/IMPLEMENTATION_GUIDE.md)** · [상품 한글명·동의어 검색](./docs/PRODUCT_SYNONYM_GUIDE.md) · [평가 지표와 결과](./docs/EVALUATION.md) · [구조도와 객체명](./docs/ARCHITECTURE.md) · [실행 가이드](./docs/RUNBOOK.md) · [검증 기록](./docs/VALIDATION.md)
 
-서로 다른 조직에서 같은 판매 실적을 “매출액 합계”, “매상 총액”, “총 구매금액”으로 묻는다고 가정한다. Oracle Select AI Agent가 [표준화 사전과 업무 메타정보](./reference_data/README.md)를 사용해 같은 조건과 집계식으로 해석하는지 확인한다. 아래는 LAB에서 실행한 질문과 실제 답변이다.
+서로 다른 조직에서 같은 판매 실적을 “매출액 합계”, “매상 총액”, “총 구매금액”으로 묻는다고 가정한다. Oracle Select AI Agent가 [표준화 사전과 업무 메타정보](./reference_data/README.md)를 사용해 같은 조건과 집계식으로 해석하는지 확인한다. 아래는 LAB에서 실행한 질문과 Oracle Select AI가 생성한 SQL, 조회 결과다.
 
 ```sql
 SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
 ```
 
-**Agent 답변**
+**생성 SQL** (`RUNSQL`)
 
-```text
-6063776.96
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_purchase_amount
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+JOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID
+WHERE p.PROD_CATEGORY = 'Baseball'
+  AND co.COUNTRY_NAME = 'United States of America'
+  AND c.CUST_GENDER = 'F';
 ```
+
+**조회 결과**
+
+| TOTAL_PURCHASE_AMOUNT |
+| ---: |
+| 6063776.96 |
+
+**Agent 답변** `6063776.96`
 
 미국 여성 고객의 전체 기간 야구용품 매출은 **6,063,776.96**이다. 판매 이력에 통화 열이 없어 단위를 붙이지 않았다.
 
@@ -28,17 +43,43 @@ SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금�
 
 [조직별 표현과 상품 동의어 시험](./docs/VALIDATION.md#조직별-표현과-상품-동의어를-사용한-전체-agent-시험)에서 일곱 질문을 각각 새 대화로 실행했다. **답변 7개 모두 기준 SQL과 일치했다.** 표의 답변은 Agent가 반환한 원문이다.
 
-| 자연어 질문 | Agent 답변 |
-|---|---:|
-| 미국 여성 고객의 야구용품 매출액 합계를 알려줘. | `6063776.96` |
-| 미국 여자 고객의 야구용품 매상 총액은? | `6063776.96` |
-| USA 여성 고객의 Baseball 매출 합계는? | `6063776.96` |
-| 야구용품을 구매한 미국 여성 고객의 총 구매금액은? | `6063776.96` |
-| 미국 여성 야구용품 총매출 | `6063776.96` |
-| 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은? | `53347.67` |
-| 2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은? | `53347.67` |
+| 자연어 질문 | Agent 답변 | 생성 SQL |
+| --- | ---: | --- |
+| 미국 여성 고객의 야구용품 매출액 합계를 알려줘. | `6063776.96` | 아래 공통 SQL |
+| 미국 여자 고객의 야구용품 매상 총액은? | `6063776.96` | 아래 공통 SQL |
+| USA 여성 고객의 Baseball 매출 합계는? | `6063776.96` | 아래 공통 SQL |
+| 야구용품을 구매한 미국 여성 고객의 총 구매금액은? | `6063776.96` | [총 구매금액](#3-야구용품-총-구매금액-조회) |
+| 미국 여성 야구용품 총매출 | `6063776.96` | 아래 공통 SQL |
+| 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은? | `53347.67` | [상품 매출액](#2-상품-동의어로-연간-매출액-조회) |
+| 2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은? | `53347.67` | [상품 매출액](#2-상품-동의어로-연간-매출액-조회) |
 
-일곱 질문 모두 SQL Tool의 `RUNSQL` 실행 이력이 한 건씩이었다. 세 Task가 각 Function Tool을 한 번씩만 호출한 질문은 **6/7**이었다. 한 질문에서는 조회 함수가 추가 `SHOWSQL` 요청을 차단했다. [실제 SQL과 판정 결과](./hybrid/tests/results/dictionary-20261222.json)
+<details>
+<summary>매출액 합계, 매상 총액, 매출 합계, 총매출 네 질문의 공통 SQL과 조회 결과</summary>
+
+네 질문의 SQL은 공백을 제외하면 같다. “총 구매금액”으로 질문한 경우에도 조회 조건과 합계는 같고 결과 열 이름만 `TOTAL_PURCHASE_AMOUNT`로 달라졌다.
+
+**생성 SQL** (`RUNSQL`)
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_revenue
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+JOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID
+WHERE p.PROD_CATEGORY = 'Baseball'
+  AND co.COUNTRY_NAME = 'United States of America'
+  AND c.CUST_GENDER = 'F';
+```
+
+**조회 결과**
+
+| TOTAL_REVENUE |
+| ---: |
+| 6063776.96 |
+
+</details>
+
+일곱 질문 모두 SQL Tool의 `RUNSQL` 실행 이력이 한 건씩이었다. 세 Task가 각 Function Tool을 한 번씩만 호출한 질문은 **6/7**이었다. “미국 여자 고객의 야구용품 매상 총액은?”이라는 질문을 처리할 때 조회 함수가 추가 `SHOWSQL` 요청을 차단했다. [실제 SQL과 판정 결과](./hybrid/tests/results/dictionary-20261222.json)
 
 ### 추가로 검증한 질문 유형
 
@@ -51,10 +92,7 @@ LAB에서 아래 항목도 별도로 시험했다. 시험마다 질문 구성이
 | 매출액 기준 상품 순위 | 2021년 매출액 상위 5개 상품의 순위와 금액 | **1/1** |
 | 상품 한글명과 동의어 검색 | 표준명과 동의어로 각각 조회한 매출액 2건, 상품 정보와 정가 조회 1건 | **3/3** |
 
-“가장 많이 판매된 상품”은 판매 수량으로, “매출액이 가장 큰 상품”은 매출액으로 순위를 계산했다. 아래 표는 [실제 응답](./hybrid/tests/results/metric-review-20261221.json)의 상품명과 값을 순위별로 나란히 표시한다.
-
-- **판매 수량** 2021년에 가장 많이 판매된 상품 5개는?
-- **매출액** 2021년 매출액 상위 상품 5개는?
+“가장 많이 판매된 상품”은 판매 수량으로, “매출액이 가장 큰 상품”은 매출액으로 순위를 계산했다. [실행 기록](./hybrid/tests/results/metric-review-20261221.json)에 있는 두 질문의 2021년 조회 결과를 비교하면 1위 상품이 다르다.
 
 | 순위 | 판매 수량 기준 상품 | 판매 수량 | 매출액 기준 상품 | 매출액 |
 |---:|---|---:|---|---:|
@@ -64,16 +102,132 @@ LAB에서 아래 항목도 별도로 시험했다. 시험마다 질문 구성이
 | 4 | Cricket Peak Cap | 6,417 | Limited Edition Racquet | 1,936,623.97 |
 | 5 | Team shirt | 6,210 | Speed Trainer Bats and Training Program | 1,755,049.85 |
 
+질문을 펼치면 생성 SQL과 조회 결과를 확인할 수 있다. 2026년 12월 22일 LAB에서 아래 여덟 질문의 SQL을 다시 실행해 기존 결과와 대조했다.
+
 <details>
-<summary>국가별 실적, 상품 분류별 증가율과 조회 결과가 없는 질문의 답변</summary>
+<summary>2021년에 가장 많이 판매된 상품 5개는?</summary>
 
-**일본 남성 고객의 전체 매출액은?** `4743774.64`
+**생성 SQL**
 
-**미국을 제외하고 매출액이 가장 높은 국가는?** `Germany`
+```sql
+SELECT
+    s.PROD_ID,
+    p.PROD_NAME,
+    SUM(s.QUANTITY_SOLD) AS METRIC_VALUE
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+WHERE EXTRACT(YEAR FROM s.TIME_ID) = 2021
+GROUP BY s.PROD_ID, p.PROD_NAME
+ORDER BY METRIC_VALUE DESC,
+    s.PROD_ID ASC
+FETCH FIRST 5 ROWS ONLY;
+```
 
-**국가별 평균 구매금액을 알려줘.**
+**조회 결과**
 
-반환된 18개 국가의 평균 구매금액을 소수점 둘째 자리까지 표시했다.
+| PROD_ID | PROD_NAME | METRIC_VALUE |
+| ---: | --- | ---: |
+| 31 | Fiber Tape | 7568 |
+| 30 | Linseed Oil | 7072 |
+| 48 | Indoor Cricket Ball | 6669 |
+| 120 | Cricket Peak Cap | 6417 |
+| 40 | Team shirt | 6210 |
+
+</details>
+
+<details>
+<summary>2021년 매출액 상위 상품 5개는?</summary>
+
+**생성 SQL**
+
+```sql
+SELECT
+    s.PROD_ID,
+    p.PROD_NAME,
+    SUM(s.AMOUNT_SOLD) AS METRIC_VALUE
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+WHERE EXTRACT(YEAR FROM s.TIME_ID) = 2021
+GROUP BY s.PROD_ID, p.PROD_NAME
+ORDER BY METRIC_VALUE DESC,
+    s.PROD_ID ASC
+FETCH FIRST 5 ROWS ONLY;
+```
+
+**조회 결과**
+
+| PROD_ID | PROD_NAME | METRIC_VALUE |
+| ---: | --- | ---: |
+| 18 | Lithium Electric Golf Caddy | 3578027.71 |
+| 13 | Soccer Goal - Portable | 2128961.35 |
+| 20 | Match Used Autograph Racquet | 2091346.27 |
+| 29 | Limited Edition Racquet | 1936623.97 |
+| 21 | Speed Trainer Bats and Training Program | 1755049.85 |
+
+</details>
+
+<details>
+<summary>일본 남성 고객의 전체 매출액은?</summary>
+
+**생성 SQL**
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_revenue
+FROM SALES s
+JOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID
+WHERE co.COUNTRY_NAME = 'Japan'
+  AND c.CUST_GENDER = 'M';
+```
+
+**조회 결과**
+
+| TOTAL_REVENUE |
+| ---: |
+| 4743774.64 |
+
+</details>
+
+<details>
+<summary>미국을 제외하고 매출액이 가장 높은 국가는?</summary>
+
+**생성 SQL**
+
+```sql
+SELECT c.COUNTRY_NAME
+FROM SALES s
+JOIN CUSTOMERS cu ON s.CUST_ID = cu.CUST_ID
+JOIN COUNTRIES c ON cu.COUNTRY_ID = c.COUNTRY_ID
+WHERE c.COUNTRY_NAME <> 'United States of America'
+GROUP BY c.COUNTRY_NAME
+ORDER BY SUM(s.AMOUNT_SOLD) DESC
+FETCH FIRST 1 ROW ONLY;
+```
+
+**조회 결과**
+
+| COUNTRY_NAME |
+| --- |
+| Germany |
+
+</details>
+
+<details>
+<summary>국가별 평균 구매금액을 알려줘.</summary>
+
+**생성 SQL**
+
+```sql
+SELECT
+    co.COUNTRY_NAME,
+    AVG(s.AMOUNT_SOLD) AS avg_purchase_amount
+FROM SALES s
+JOIN CUSTOMERS cu ON s.CUST_ID = cu.CUST_ID
+JOIN COUNTRIES co ON cu.COUNTRY_ID = co.COUNTRY_ID
+GROUP BY co.COUNTRY_NAME;
+```
+
+**조회 결과** 18개 국가별로 판매 이력 한 행당 평균 구매금액을 소수점 둘째 자리까지 표시했다.
 
 | 국가 | 평균 구매금액 |
 |---|---:|
@@ -96,7 +250,26 @@ LAB에서 아래 항목도 별도로 시험했다. 시험마다 질문 구성이
 | Poland | 469.29 |
 | Saudi Arabia | 129.12 |
 
-**2020년과 2021년의 상품 분류별 매출 증가율은?**
+</details>
+
+<details>
+<summary>2020년과 2021년의 상품 분류별 매출 증가율은?</summary>
+
+**생성 SQL**
+
+```sql
+SELECT p.PROD_CATEGORY,
+       ((SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2021 THEN s.AMOUNT_SOLD END) -
+         SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2020 THEN s.AMOUNT_SOLD END))
+        / NULLIF(SUM(CASE WHEN EXTRACT(YEAR FROM s.TIME_ID) = 2020 THEN s.AMOUNT_SOLD END), 0)) * 100
+       AS REVENUE_GROWTH_RATE
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+WHERE EXTRACT(YEAR FROM s.TIME_ID) IN (2020, 2021)
+GROUP BY p.PROD_CATEGORY;
+```
+
+**조회 결과** 증가율은 백분율로 계산하고 소수점 둘째 자리까지 표시했다.
 
 | 상품 분류 | 2020년 대비 2021년 매출 증가율 |
 |---|---:|
@@ -106,12 +279,58 @@ LAB에서 아래 항목도 별도로 시험했다. 시험마다 질문 구성이
 | Soccer / Football | 11.44% |
 | Tennis | 78.32% |
 
-**조회 결과가 없는 경우**
+</details>
 
-- 2001년에 가장 많이 판매된 상품 5개는?
-- 2000년과 2001년의 상품 분류별 매출 증가율은?
+<details>
+<summary>2001년에 가장 많이 판매된 상품 5개는?</summary>
 
-두 질문 모두 다음 안내를 반환했다.
+**생성 SQL**
+
+```sql
+SELECT
+    s.PROD_ID,
+    p.PROD_NAME,
+    SUM(s.QUANTITY_SOLD) AS METRIC_VALUE
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+WHERE EXTRACT(YEAR FROM s.TIME_ID) = 2001
+GROUP BY s.PROD_ID, p.PROD_NAME
+ORDER BY METRIC_VALUE DESC,
+    s.PROD_ID ASC
+FETCH FIRST 5 ROWS ONLY;
+```
+
+**조회 결과** 0행
+
+**안내 문구**
+
+```text
+조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.
+```
+
+</details>
+
+<details>
+<summary>2000년과 2001년의 상품 분류별 매출 증가율은?</summary>
+
+**생성 SQL**
+
+```sql
+SELECT p.PROD_CATEGORY,
+       ((SUM(CASE WHEN t.CALENDAR_YEAR = 2001 THEN s.AMOUNT_SOLD END) -
+         SUM(CASE WHEN t.CALENDAR_YEAR = 2000 THEN s.AMOUNT_SOLD END))
+        / NULLIF(SUM(CASE WHEN t.CALENDAR_YEAR = 2000 THEN s.AMOUNT_SOLD END), 0)) * 100
+       AS REVENUE_GROWTH_RATE
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+JOIN TIMES t ON s.TIME_ID = t.TIME_ID
+WHERE t.CALENDAR_YEAR IN (2000, 2001)
+GROUP BY p.PROD_CATEGORY;
+```
+
+**조회 결과** 0행
+
+**안내 문구**
 
 ```text
 조회 조건에 해당하는 데이터가 없습니다. 요청하신 정보가 현재 허용된 조회 범위에 없을 수도 있습니다.
@@ -169,38 +388,107 @@ Oracle 객체 메타데이터에는 열과 제약 조건 외에 [상품 테이�
 
 ## 5. 직접 실행하기
 
-LAB에 실습 객체가 준비되어 있으면 `multi_agent_poc` 폴더에서 SQLcl 또는 SQL*Plus의 같은 세션으로 아래 두 명령을 실행한다. 설치와 업데이트 절차는 [실행 가이드](./docs/RUNBOOK.md)에서 확인한다.
+LAB에 실습 객체가 준비되어 있으면 `multi_agent_poc` 폴더에서 SQLcl 또는 SQL*Plus로 아래 스크립트를 한 번 실행한다. 이어서 같은 세션에서 예시의 `SELECT AI AGENT` 문을 실행한다. 설치와 업데이트 절차는 [실행 가이드](./docs/RUNBOOK.md)에서 확인한다.
 
 ```sql
 @hybrid/04_set_session.sql
-SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
-```
-
-**Agent 답변**
-
-```text
-6063776.96
 ```
 
 ### 사용자 질문 예시 5개
 
-#### 1~3. 상품과 매출 조회
+1~3번은 전체 Agent가 `RUNSQL`로 조회한 사례다. [상품 정보 시험](./hybrid/tests/results/product-synonyms-20261221.json)과 [매출액 시험](./hybrid/tests/results/dictionary-20261222.json)에 기록된 SQL을 2026년 12월 22일 `ORCLPDB2`의 `LAB` 계정에서 다시 실행해 답변과 대조했다. 4~5번은 SQL 작성과 설명만 요청한 사례다.
 
-아래 세 질문은 `RUNSQL`로 조회했다. 2026년 12월 22일 `ORCLPDB2`의 `LAB` 계정에서 기준 SQL로 다시 확인한 결과도 세 답변과 일치했다. [상품 정보 응답](./hybrid/tests/results/product-synonyms-20261221.json)과 [매출액 응답](./hybrid/tests/results/dictionary-20261222.json)을 그대로 옮겼다.
+#### 1. 상품 ID와 영문명 및 정가 조회
 
-| 번호 | 자연어 질문 | Agent 답변 | 답변의 의미 |
-|---:|---|---|---|
-| 1 | 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘. | `41 Team shirt 44.99` | 상품 ID 41, 영문명 Team shirt, 정가 44.99 |
-| 2 | 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은? | `53347.67` | 미국 여성 고객의 2021년 상품 ID 129 매출 합계 |
-| 3 | 야구용품을 구매한 미국 여성 고객의 총 구매금액은? | `6063776.96` | 미국 여성 고객의 전체 기간 야구용품 매출 합계 |
+```sql
+SELECT AI AGENT 남아공 크리켓 팀 유니폼의 상품 ID와 영문 상품명과 정가를 보여줘.;
+```
+
+**생성 SQL** (`RUNSQL`)
+
+```sql
+SELECT "PROD_ID", "PROD_NAME", "PROD_LIST_PRICE"
+FROM "LAB"."PRODUCTS"
+WHERE "PROD_ID" = 41;
+```
+
+**조회 결과**
+
+| PROD_ID | PROD_NAME | PROD_LIST_PRICE |
+| ---: | --- | ---: |
+| 41 | Team shirt | 44.99 |
+
+**Agent 답변** `41 Team shirt 44.99`
+
+표준화 사전에서 “남아공 크리켓 팀 유니폼”을 상품 ID 41로 찾은 뒤 `PRODUCTS`에서 영문명과 정가를 조회했다.
+
+#### 2. 상품 동의어로 연간 매출액 조회
+
+```sql
+SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?;
+```
+
+**생성 SQL** (`RUNSQL`)
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_revenue
+FROM SALES s
+JOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID
+JOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID
+JOIN TIMES t         ON s.TIME_ID = t.TIME_ID
+WHERE p.PROD_ID = 129
+  AND co.COUNTRY_NAME = 'United States of America'
+  AND c.CUST_GENDER = 'F'
+  AND t.CALENDAR_YEAR = 2021;
+```
+
+**조회 결과**
+
+| TOTAL_REVENUE |
+| ---: |
+| 53347.67 |
+
+**Agent 답변** `53347.67`
+
+“프로 단풍나무 야구방망이”를 표준명 “프로 메이플 배트”로 바꿔 질문해도 같은 SQL이 생성됐다. 상품 ID 129의 판매 이력 268행을 합산한 값이다.
+
+#### 3. 야구용품 총 구매금액 조회
+
+```sql
+SELECT AI AGENT 야구용품을 구매한 미국 여성 고객의 총 구매금액은?;
+```
+
+**생성 SQL** (`RUNSQL`)
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_purchase_amount
+FROM SALES s
+JOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID
+JOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID
+WHERE p.PROD_CATEGORY = 'Baseball'
+  AND co.COUNTRY_NAME = 'United States of America'
+  AND c.CUST_GENDER = 'F';
+```
+
+**조회 결과**
+
+| TOTAL_PURCHASE_AMOUNT |
+| ---: |
+| 6063776.96 |
+
+**Agent 답변** `6063776.96`
+
+연도를 지정하지 않아 전체 기간의 판매 이력 57,225행을 합산했다. 야구용품 전체를 조회하기 위해 상품군 조건 `PROD_CATEGORY = 'Baseball'`을 사용했다.
 
 #### 4. SQL만 작성하기
 
 > 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL만 작성해줘. 실행하지 말아줘.
 
-**SQL Tool의 답변** (`SHOWSQL`)
+4번과 5번은 전체 Agent가 요청한 SQL Action을 호출하지 않아 SQL Tool을 직접 호출했다. 두 요청 모두 조회문을 실행하지 않았다. 전체 Agent의 응답은 5번 아래에 별도로 표시했다.
 
-4번과 5번은 전체 Agent 실행에서 요청한 SQL Action을 호출하지 않았다. 아래에는 같은 질문으로 SQL Tool을 직접 호출해 확인한 결과를 표시한다. 전체 Agent 응답은 5번 아래에서 펼쳐 볼 수 있다.
+**SQL Tool이 반환한 SQL** (`SHOWSQL`)
 
 ```sql
 SELECT SUM(s.AMOUNT_SOLD) AS 매상_합계
@@ -217,7 +505,20 @@ WHERE p.PROD_CATEGORY = 'Baseball'
 
 > 미국 여자 고객이 구매한 야구용품의 매상 합계 SQL을 설명해줘. 실행하지 말아줘.
 
-**SQL Tool의 답변** (`EXPLAINSQL`, 한국어 요약)
+**SQL Tool이 설명한 SQL** (`EXPLAINSQL`)
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_sales
+FROM   SALES      s
+JOIN   PRODUCTS   p ON s.PROD_ID = p.PROD_ID
+JOIN   CUSTOMERS  c ON s.CUST_ID = c.CUST_ID
+JOIN   COUNTRIES  co ON c.COUNTRY_ID = co.COUNTRY_ID
+WHERE  p.PROD_CATEGORY = 'Baseball'
+  AND  c.CUST_GENDER   = 'F'
+  AND  co.COUNTRY_NAME = 'United States of America';
+```
+
+**설명 결과** (한국어 요약)
 
 판매 이력(`SALES`)을 상품(`PRODUCTS`), 고객(`CUSTOMERS`), 국가(`COUNTRIES`)와 연결한다. 상품군이 `Baseball`이고 고객의 국가가 `United States of America`, 성별이 `F`인 행을 골라 `AMOUNT_SOLD`를 합산한다.
 
@@ -257,7 +558,7 @@ This query returns the total sales amount for baseball products purchased by fem
 
 </details>
 
-**4번과 5번의 실행 경로** 2026년 12월 22일 LAB에서 `POC_H3_CTX.standardize` → `execute_sql` → `review_observation` 순서로 `POC_H3_SALES_SQL`의 응답을 확인했다. 두 요청 모두 판매 조회문은 실행하지 않았다.
+**4번과 5번의 실행 경로** 2026년 12월 22일 LAB에서 `POC_H3_CTX.standardize` → `execute_sql` → `review_observation` 순서로 `POC_H3_SALES_SQL`의 응답을 확인했다.
 
 <details>
 <summary>같은 질문을 SELECT AI AGENT로 실행한 결과와 검증 한계</summary>
@@ -293,7 +594,7 @@ SELECT SUM(sales_amount) FROM sales_table WHERE customer_gender = 'Female' AND p
 | [프로그램 설명](./docs/PROGRAMS.md) · [SQL 원문](./docs/NATIVE_SQL.md) | 실행 순서와 파일별 역할, 주석을 포함한 소스 |
 | [구성 요소와 객체명](./docs/ARCHITECTURE.md) | Team, Agent, Task, Tool과 PL/SQL 함수의 관계 |
 | [평가 지표와 결과](./docs/EVALUATION.md) | 동일 질문 10회, 표현 5개, 독립 기준 SQL 비교 |
-| [전체 Agent 검증](./docs/VALIDATION.md) · [일반화 시험 데이터](./hybrid/tests/results/metric-review-20261221.json) | 12월 18일과 21일의 실제 실행과 한계 |
+| [전체 Agent 검증](./docs/VALIDATION.md) · [일반화 시험 데이터](./hybrid/tests/results/metric-review-20261221.json) | 조직별 표현, 상품 동의어, 일반화 시험의 실행 결과와 한계 |
 | [다음 검증 항목](./NEXT_STEPS.md) · [이전 Gate 구현](./docs/LEGACY_GATE_V2.md) | 추가 시험 범위와 기존 소스 |
 
 [기존 상품 검색 실습과 진단 기록](./legacy/annotation_info_table/README.md) · [상위 Select AI Agent 문서](../README.md)

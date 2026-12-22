@@ -42,7 +42,33 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 >
 > **LAB Agent 답변** `53347.67`
 
-[상품 표준명](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)인 “프로 메이플 배트”로 바꿔 물어도 같은 상품 ID 129로 조회해 **53,347.67**을 반환했습니다. [판매 이력 질문별 답변과 실행 예시](./multi_agent_poc/README.md#사용자-질문-예시-5개)
+[상품 표준명](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)인 “프로 메이플 배트”로 바꿔 물어도 같은 상품 ID 129로 조회해 **53,347.67**을 반환했습니다. [질문별 생성 SQL과 조회 결과](./multi_agent_poc/README.md#사용자-질문-예시-5개)
+
+<details>
+<summary>프로 단풍나무 야구방망이 매출액 조회 SQL과 결과</summary>
+
+**생성 SQL** (`RUNSQL`)
+
+```sql
+SELECT SUM(s.AMOUNT_SOLD) AS total_revenue
+FROM SALES s
+JOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID
+JOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID
+JOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID
+JOIN TIMES t         ON s.TIME_ID = t.TIME_ID
+WHERE p.PROD_ID = 129
+  AND co.COUNTRY_NAME = 'United States of America'
+  AND c.CUST_GENDER = 'F'
+  AND t.CALENDAR_YEAR = 2021;
+```
+
+**조회 결과**
+
+| TOTAL_REVENUE |
+| ---: |
+| 53347.67 |
+
+</details>
 
 `POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. 조직마다 다르게 묻는 “매출액 합계”와 “매상 총액”을 [공통 표준화 사전](./multi_agent_poc/reference_data/README.md)으로 해석합니다.
 
