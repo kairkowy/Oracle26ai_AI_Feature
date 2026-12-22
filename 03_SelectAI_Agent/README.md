@@ -4,7 +4,7 @@ Oracle AI Database 26ai에서 SQL과 문서 검색 도구를 사용하는 방법
 
 문서 검색은 준비한 데이터에 따라 선택합니다. 원본 PDF를 DB 서버에 보관하고 있다면 [폴더 저장 문서 예제](./Oracle26ai%20SelectAI%20Agent.md)를, 문서 조각과 벡터를 테이블에 저장해 두었다면 [테이블 저장 문서 예제](./SAIAgent-plsql4vectorsearch-example.md)를 사용합니다.
 
-[예제별 데이터 준비](#예제별-데이터-준비) · [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md) · [참조문서](#참조문서)
+[예제별 데이터 준비](#예제별-데이터-준비) · [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md) · [참조문서](#참조문서) · [RDF/OWL 그래프 활용 Deep NL2SQL POC](./04_%EA%B7%B8%EB%9E%98%ED%94%84%20%ED%99%9C%EC%9A%A9%ED%95%9C%20DeepNL2SQ/README.md)
 
 ## [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md)
 
