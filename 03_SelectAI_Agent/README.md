@@ -1,6 +1,10 @@
 # Oracle Select AI Agent
 
-Oracle AI Database 26ai에서 자연어 질문으로 업무 데이터를 조회하고 문서에서 답변의 근거를 찾는 방법을 소개합니다. 하나의 Agent로 시작해 SQL 분석과 두 가지 문서 검색 방식을 살펴보고, 판매 이력 조회 POC에서 여러 Agent가 질문을 처리하는 과정을 확인합니다.
+Oracle AI Database 26ai에서 SQL과 문서 검색 도구를 사용하는 방법을 다섯 가지 예제로 살펴봅니다. 먼저 HR 데이터로 SQL Tool 사용법을 익히고, 제주 관광객의 카드 이용 이력을 분석합니다. 판매 이력 조회 POC에서는 세 Agent가 표준화, 조회, 검토를 맡습니다.
+
+문서 검색은 준비한 데이터에 따라 선택합니다. 원본 PDF를 DB 서버에 보관하고 있다면 [폴더 저장 문서 예제](./Oracle26ai%20SelectAI%20Agent.md)를, 문서 조각과 벡터를 테이블에 저장해 두었다면 [테이블 저장 문서 예제](./SAIAgent-plsql4vectorsearch-example.md)를 사용합니다.
+
+[예제별 데이터 준비](#예제별-데이터-준비) · [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md) · [참조문서](#참조문서)
 
 ## [기본 개념과 아키텍처](./SelectAI%20Agent-overview.md)
 
@@ -38,7 +42,9 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 `POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. 조직마다 다르게 묻는 “매출액 합계”와 “매상 총액”을 [공통 표준화 사전](./multi_agent_poc/reference_data/README.md)으로 해석합니다. [상품 한글명과 동의어](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)로 같은 상품을 지정했을 때도 매출액이 일치하는지 확인합니다.
 
-[구조도와 객체 이름](./multi_agent_poc/docs/ARCHITECTURE.md) · [평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md) · [실행 검증 기록](./multi_agent_poc/docs/VALIDATION.md)
+[평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md)에서는 같은 질문을 반복했을 때 생성된 SQL 원문이 일치하는지 확인합니다. 같은 뜻을 다르게 표현한 질문은 조회 조건과 집계식, 최종 답변을 기준 SQL과 대조합니다.
+
+[구조도와 객체 이름](./multi_agent_poc/docs/ARCHITECTURE.md) · [실행 검증 기록](./multi_agent_poc/docs/VALIDATION.md)
 
 ## 예제별 데이터 준비
 
