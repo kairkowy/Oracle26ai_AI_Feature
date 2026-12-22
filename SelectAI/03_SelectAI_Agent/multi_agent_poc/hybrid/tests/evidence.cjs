@@ -8,13 +8,15 @@ const parse = s => typeof s === 'string' ? JSON.parse(s) : s;
 const steps = [
   ['STANDARD', 'STANDARD'], ['QUERY', 'EXECUTE'], ['REVIEW', 'REVIEW']
 ];
-function check(out) {
+// 답변과 호출 횟수를 따로 기록한다. 추가 요청이 차단된 경우에도 전체 시험은 실패다.
+function inspect(out) {
   assert.ok(!out.error, 'Client execution failed');
   assert.equal(out.teamHistory?.length, 1, 'Expected one new Team run in this conversation');
   const team = out.teamHistory[0];
   assert.equal(team.TEAM_NAME, 'POC_H3_CHAIN_TEAM');
   assert.ok(team.TEAM_EXEC_ID && team.STATE === 'SUCCEEDED' && team.START_DATE && team.END_DATE);
   assert.equal(out.history.length, 3, 'Three completed tasks required');
+  const blocked = [];
   const calls = steps.map(([role, tool], order) => {
     const task = out.history[order];
     const agent = 'POC_H3_' + role;
@@ -24,7 +26,26 @@ function check(out) {
     assert.equal(task.TASK_ORDER, order);
     assert.ok(task.STATE === 'SUCCEEDED' && task.START_DATE && task.END_DATE, agent);
     const rows = out.toolHistory.filter(t => t.TOOL_NAME === 'POC_H3_' + tool + '_TOOL');
-    assert.equal(rows.length, 1, 'Expected one call to '+tool);
+    assert.ok(rows.length, 'Missing call to '+tool);
+    if (order === 1 && (out.expressionId || out.resolvedProductId)) {
+      // 최초 RUNSQL 뒤에 들어온 다른 요청이 실제로 거부됐는지 원본 이력으로 확인한다.
+      for (const extra of rows.slice(1)) {
+        assert.equal(extra.TEAM_EXEC_ID, team.TEAM_EXEC_ID);
+        assert.equal(extra.TASK_ORDER, order);
+        assert.equal(extra.AGENT_NAME, agent);
+        assert.equal(extra.TASK_NAME, task.TASK_NAME);
+        assert.ok(extra.START_DATE && extra.END_DATE);
+        assert.ok(extra.INVOCATION_ID > rows[0].INVOCATION_ID);
+        const action = parse(extra.INPUT).P_ACTION;
+        assert.ok(['SHOWSQL', 'EXPLAINSQL'].includes(action));
+        const output = parse(extra.TOOL_OUTPUT || extra.OUTPUT);
+        assert.equal(output.status, 'success');
+        const error = parse(output.result);
+        assert.equal(error.status, 'ERROR');
+        assert.equal(error.error_code, 'SQL_ACTION_ALREADY_OBSERVED');
+        blocked.push({ action, errorCode: error.error_code });
+      }
+    } else assert.equal(rows.length, 1, 'Expected one call to '+tool);
     const row = rows[0];
     assert.equal(row.TEAM_EXEC_ID, team.TEAM_EXEC_ID);
     assert.equal(row.TASK_ORDER, order);
@@ -41,6 +62,10 @@ function check(out) {
     assert.equal(result.status, 'success');
     return { id: row.INVOCATION_ID, value: parse(result.result) };
   });
+  assert.equal(out.toolHistory.length, steps.length + blocked.length);
+  assert.ok(out.toolHistory.every((t, i, rows) => !i || t.INVOCATION_ID > rows[i-1].INVOCATION_ID));
+  assert.equal(out.toolHistory[0].INVOCATION_ID, calls[0].id);
+  assert.equal(out.toolHistory.at(-1).INVOCATION_ID, calls[2].id);
   assert.ok(calls[0].id < calls[1].id && calls[1].id < calls[2].id);
   const [standard, exec, review] = calls.map(x => x.value);
   assert.equal(standard.status, 'READY');
@@ -97,7 +122,7 @@ function check(out) {
     }
     return {question:out.question,metricPlan:guide.metric_plan,sql,reference:out.reference,answer,pass:true};
   }
-  // 아래 조건 검사는 세 시험 질문에만 적용한다. SQL 문장을 다시 실행하지 않는다.
+  // 아래 조건 검사는 정해진 시험 문장에만 적용한다. 생성 SQL은 다시 실행하지 않는다.
   if (out.resolvedProductId) {
     const id=out.resolvedProductId;
     assert.equal(guide.confirmed_product_id,id);
@@ -155,7 +180,13 @@ function check(out) {
     tools: out.toolHistory.map(t => t.TOOL_NAME), sqlTool: q.TOOL_NAME, action: q.ACTION,
     conditionValues: values, hintTargets: targets, querySha256: sha(q.QUERY),
     rawResultSha256: exec.native_result_sha256, reference: out.reference, observedRows: rows,
-    display: review.answer_text, answer: out.responseRows[0].RESPONSE.trim(), pass: true };
+    display: review.answer_text, answer: out.responseRows[0].RESPONSE.trim(),
+    answerMatches: true, singleToolCalls: !blocked.length, blocked, pass: !blocked.length };
+}
+function check(out) {
+  const result = inspect(out);
+  assert.ok(result.pass, 'Expected one call per Tool');
+  return result;
 }
 // 성공한 실행을 복사한 다음 한 군데씩 바꾼다. DB 호출이나 저장된 이력 변경은 없다.
 function negativeChecks(record) {
@@ -202,6 +233,14 @@ function negativeChecks(record) {
     reject('지표 확인값 누락',r=>alterReview(r,o=>{delete o.metric_check;}));
     reject('다른 SQL 이력',r=>{r.prompts[0].PROMPT_RESPONSE+=' ';});
   }
+  if (record.expressionId) {
+    // 집계식과 SQL 확인값이 일치해도 잘못된 분류 열을 쓰면 통과시키지 않는다.
+    reject('상품군을 하위 분류로 대체',r=>{
+      const prompt=r.prompts[0];
+      prompt.PROMPT_RESPONSE=prompt.PROMPT_RESPONSE.replace(/\bPROD_CATEGORY\b/i,'PROD_SUBCATEGORY');
+      alterReview(r,o=>{o.sql_sha256=sha(prompt.PROMPT_RESPONSE);});
+    });
+  }
   if (record.ranking) {
     reject('조회 지표 변경',r=>{r.ranking.column=r.ranking.column==='QUANTITY_SOLD'?'AMOUNT_SOLD':'QUANTITY_SOLD';});
   }
@@ -210,4 +249,4 @@ function negativeChecks(record) {
   }));
   return results;
 }
-module.exports = { check, negativeChecks };
+module.exports = { check, inspect, negativeChecks };

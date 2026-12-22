@@ -121,6 +121,17 @@ SELECT object_name, column_name, annotation_name,
  WHERE object_name IN ('PRODUCTS','SALES','CUSTOMERS','COUNTRIES','TIMES')
  ORDER BY object_name, column_name NULLS FIRST, annotation_name;
 
+-- 상품군과 하위 분류가 같은 열로 해석되지 않도록 실제 값과 업무 정의를 대조한다.
+SELECT prod_category, COUNT(*) AS products, COUNT(DISTINCT prod_subcategory) AS subcategories
+  FROM products
+ GROUP BY prod_category
+ ORDER BY prod_category;
+
+SELECT field_key, sql_expression, standard_domain
+  FROM poc_ai_field
+ WHERE field_key IN ('category','subcategory')
+ ORDER BY field_key;
+
 -- 7. SQL Tool용 Profile이 참조하는 객체 메타데이터 설정을 확인한다.
 SELECT profile_name, attribute_name, attribute_value
   FROM user_cloud_ai_profile_attributes

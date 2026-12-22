@@ -1,0 +1,385 @@
+{
+  "dates": [
+    "2026-12-21",
+    "2026-12-22"
+  ],
+  "timeZone": "Asia/Seoul",
+  "schema": "LAB",
+  "model": "granite4.1:8b",
+  "entry": "SELECT AI AGENT",
+  "team": "POC_H3_CHAIN_TEAM",
+  "profile": "POC_N3_SALES_PROFILE",
+  "annotations": [
+    "PRODUCTS / AI_TERM_SEARCH",
+    "PRODUCTS.PROD_NAME / AI_TERM_LOOKUP"
+  ],
+  "summary": {
+    "completed": 7,
+    "matchingAnswers": 7,
+    "oneRunSQL": 7,
+    "oneCallPerFunction": 6,
+    "passed": 6
+  },
+  "groups": [
+    {
+      "ids": [
+        "A01",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "distinctSql": 3,
+      "reference": 6063776.96
+    },
+    {
+      "ids": [
+        "P1",
+        "P2"
+      ],
+      "distinctSql": 1,
+      "reference": 53347.67
+    }
+  ],
+  "referenceChecks": {
+    "source": "../../../reference_data/06_check.sql",
+    "readOnlyQueries": 18,
+    "referenceTables": 13,
+    "rowsCompared": 758,
+    "seedReloaded": false,
+    "newSchemaInstallTested": false,
+    "dictionary": {
+      "products": 72,
+      "checkedTerms": 144,
+      "standardizedQuestions": 144
+    },
+    "normalizedAliases": 469
+  },
+  "runs": [
+    {
+      "id": "A01",
+      "date": "2026-12-21",
+      "question": "미국 여성 고객의 야구용품 매출액 합계를 알려줘.",
+      "elapsedMs": 188799,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "BF4115A2791E1263403525BBE1F9F9691F66AE469973C430286CC16B372819DF",
+      "reference": 6063776.96,
+      "answer": "6063776.96",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    },
+    {
+      "id": "B",
+      "date": "2026-12-21",
+      "question": "미국 여자 고객의 야구용품 매상 총액은?",
+      "elapsedMs": 206560,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [
+        {
+          "action": "SHOWSQL",
+          "errorCode": "SQL_ACTION_ALREADY_OBSERVED"
+        }
+      ],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "B4DF44BF2ECAC234ED5B2AC600BA40449EE3E9556DB03E6F11F783928D85CC72",
+      "reference": 6063776.96,
+      "answer": "6063776.96",
+      "answerMatches": true,
+      "singleCallPerFunction": false,
+      "pass": false
+    },
+    {
+      "id": "C",
+      "date": "2026-12-21",
+      "question": "USA 여성 고객의 Baseball 매출 합계는?",
+      "elapsedMs": 185414,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "B4DF44BF2ECAC234ED5B2AC600BA40449EE3E9556DB03E6F11F783928D85CC72",
+      "reference": 6063776.96,
+      "answer": "6063776.96",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    },
+    {
+      "id": "D",
+      "date": "2026-12-22",
+      "question": "야구용품을 구매한 미국 여성 고객의 총 구매금액은?",
+      "elapsedMs": 193996,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_purchase_amount\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "6C051C46A2F6A524453E7C2E9A4EE83D5369688DF2B1A8303696A9E4A5CD3CA6",
+      "reference": 6063776.96,
+      "answer": "6063776.96",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    },
+    {
+      "id": "E",
+      "date": "2026-12-22",
+      "question": "미국 여성 야구용품 총매출",
+      "elapsedMs": 168133,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "category": "Baseball",
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "SUM",
+        "revenue"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_CATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+      "sqlSha256": "B4DF44BF2ECAC234ED5B2AC600BA40449EE3E9556DB03E6F11F783928D85CC72",
+      "reference": 6063776.96,
+      "answer": "6063776.96",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    },
+    {
+      "id": "P1",
+      "date": "2026-12-22",
+      "question": "2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?",
+      "elapsedMs": 193481,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "product_id": 129,
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM",
+        "year"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nJOIN TIMES t         ON s.TIME_ID = t.TIME_ID\nWHERE p.PROD_ID = 129\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'\n  AND t.CALENDAR_YEAR = 2021",
+      "sqlSha256": "F91FDBDC87B450BD167262277798CFCAABFAFDF716AB622251FEFC54EFD8A1F3",
+      "reference": 53347.67,
+      "answer": "53347.67",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    },
+    {
+      "id": "P2",
+      "date": "2026-12-22",
+      "question": "2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은?",
+      "elapsedMs": 184197,
+      "teamState": "SUCCEEDED",
+      "taskStates": [
+        "SUCCEEDED",
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "functionToolCalls": [
+        "POC_H3_STANDARD_TOOL",
+        "POC_H3_EXECUTE_TOOL",
+        "POC_H3_REVIEW_TOOL"
+      ],
+      "blockedRequests": [],
+      "sqlTool": "POC_H3_SALES_SQL",
+      "sqlActions": [
+        "RUNSQL"
+      ],
+      "conditionValues": {
+        "product_id": 129,
+        "country": "United States of America",
+        "gender": "F"
+      },
+      "hintTargets": [
+        "revenue",
+        "SUM",
+        "year"
+      ],
+      "metricCheck": "MATCH",
+      "sql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p      ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c     ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co    ON c.COUNTRY_ID = co.COUNTRY_ID\nJOIN TIMES t         ON s.TIME_ID = t.TIME_ID\nWHERE p.PROD_ID = 129\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'\n  AND t.CALENDAR_YEAR = 2021",
+      "sqlSha256": "F91FDBDC87B450BD167262277798CFCAABFAFDF716AB622251FEFC54EFD8A1F3",
+      "reference": 53347.67,
+      "answer": "53347.67",
+      "answerMatches": true,
+      "singleCallPerFunction": true,
+      "pass": true
+    }
+  ],
+  "excluded": [
+    {
+      "id": "D",
+      "reason": "CLIENT_INTERRUPTED",
+      "teamStateAtResume": "RUNNING",
+      "activeH3JobsAtResume": 0,
+      "runSqlHistoryCount": 0,
+      "retested": true
+    }
+  ],
+  "diagnostic": {
+    "id": "C",
+    "includedInSummary": false,
+    "question": "USA 여성 고객의 Baseball 매출 합계는?",
+    "metricCheck": "MATCH",
+    "generatedSql": "SELECT SUM(s.AMOUNT_SOLD) AS total_revenue\nFROM SALES s\nJOIN PRODUCTS p ON s.PROD_ID = p.PROD_ID\nJOIN CUSTOMERS c ON s.CUST_ID = c.CUST_ID\nJOIN COUNTRIES co ON c.COUNTRY_ID = co.COUNTRY_ID\nWHERE p.PROD_SUBCATEGORY = 'Baseball'\n  AND co.COUNTRY_NAME = 'United States of America'\n  AND c.CUST_GENDER = 'F'",
+    "resultKind": "NO_ROWS",
+    "independentCounts": {
+      "CATEGORY_ROWS": 57225,
+      "CATEGORY_TOTAL": 6063776.96,
+      "SUB_ROWS": 0,
+      "SUB_TOTAL": null
+    },
+    "categoryDefinitions": [
+      {
+        "FIELD_KEY": "category",
+        "SQL_EXPRESSION": "P.PROD_CATEGORY",
+        "STANDARD_DOMAIN": "category"
+      },
+      {
+        "FIELD_KEY": "subcategory",
+        "SQL_EXPRESSION": "P.PROD_SUBCATEGORY",
+        "STANDARD_DOMAIN": null
+      }
+    ],
+    "productCategories": [
+      "Baseball",
+      "Cricket",
+      "Golf",
+      "Soccer / Football",
+      "Tennis"
+    ],
+    "revisedAnnotation": "PRODUCTS / AI_TERM_SEARCH"
+  }
+}

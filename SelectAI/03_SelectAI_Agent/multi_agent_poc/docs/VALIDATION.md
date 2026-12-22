@@ -1,6 +1,52 @@
 # Oracle Select AI Agent 실행 검증
 
-[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [표준화와 SQL 평가](./EVALUATION.md) · [시험별 근거 JSON](../hybrid/tests/results/hybrid-20261221.json)
+[고객 구현 가이드](./IMPLEMENTATION_GUIDE.md) · [POC 소개](../README.md) · [표준화와 SQL 평가](./EVALUATION.md) · [표현별 재시험 결과](../hybrid/tests/results/dictionary-20261222.json)
+
+## 조직별 표현과 상품 동의어를 사용한 전체 Agent 시험
+
+**2026년 12월 21~22일 LAB** · `granite4.1:8b` · `POC_H3_CHAIN_TEAM` · [질문별 생성 SQL과 결과](../hybrid/tests/results/dictionary-20261222.json) · [표준화 사전과 Annotation](../reference_data/README.md)
+
+조직마다 같은 업무를 다르게 표현한다고 가정했다. 같은 데이터와 사전을 사용하고 질문의 표현만 바꿨다. 각 질문을 새 대화에서 `SELECT AI AGENT`로 실행했다. **일곱 답변 모두 독립 기준 SQL과 일치했다.** Function Tool을 한 번씩 호출하는 조건까지 충족한 질문은 **일곱 개 중 여섯 개**였다.
+
+| 구분 | 실행일 | 질문 | 최종 답변 | 표준화 / 조회 / 검토 호출 수 | 시간(초) |
+|---|---|---|---:|---:|---:|
+| A01 | 12/21 | 미국 여성 고객의 야구용품 매출액 합계를 알려줘. | 6,063,776.96 | 1 / 1 / 1 | 188.8 |
+| B | 12/21 | 미국 여자 고객의 야구용품 매상 총액은? | 6,063,776.96 | 1 / 2 / 1 | 206.6 |
+| C | 12/21 | USA 여성 고객의 Baseball 매출 합계는? | 6,063,776.96 | 1 / 1 / 1 | 185.4 |
+| D | 12/22 | 야구용품을 구매한 미국 여성 고객의 총 구매금액은? | 6,063,776.96 | 1 / 1 / 1 | 194.0 |
+| E | 12/22 | 미국 여성 야구용품 총매출 | 6,063,776.96 | 1 / 1 / 1 | 168.1 |
+| P1 | 12/22 | 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은? | 53,347.67 | 1 / 1 / 1 | 193.5 |
+| P2 | 12/22 | 2021년에 미국 여성 고객이 구매한 프로 메이플 배트의 총매출액은? | 53,347.67 | 1 / 1 / 1 | 184.2 |
+
+### 같은 뜻의 표현을 비교한 결과
+
+- **A01, B, C, D, E** 모두 국가 `United States of America`, 성별 `F`, 상품군 `Baseball`을 조건으로 전체 기간의 `SUM(AMOUNT_SOLD)`를 구했다. 판매 이력 57,225행의 합계는 **6,063,776.96**이다. 생성된 SQL 원문은 세 종류였고 공백과 결과 열의 별칭만 달랐다. D의 “총 구매금액”은 SH 전용 [보완 규칙](./STANDARDIZATION_GUIDE.md)을 거쳤다.
+- **P1, P2** 모두 2021년 미국 여성 고객의 상품 ID 129를 조회했다. 생성 SQL 원문이 같았고 판매 이력 268행의 합계는 **53,347.67**이었다.
+
+### 답변 정확도와 Tool 호출 횟수
+
+| 평가 항목 | 결과 | 판정 근거 |
+|---|---:|---|
+| 표준화 결과와 생성 SQL의 조건, 집계 일치 | 7/7 | 원문과 `canonical_values`, 지표, 집계식, 날짜와 상품 조건 대조 |
+| 최종 답변과 [기준 SQL](../reference_data/06_check.sql) 일치 | 7/7 | 조회 전후 기준값, SQL Tool 결과, 검토 결과와 사용자 응답 대조 |
+| SQL Tool에서 `RUNSQL` 한 번 실행 | 7/7 | 대화별 `USER_CLOUD_AI_CONVERSATION_PROMPTS`의 SQL Action과 생성문 대조 |
+| Task별 Function Tool 한 번 호출 | 6/7 | `USER_AI_AGENT_TOOL_HISTORY`의 호출 순서와 횟수 대조 |
+
+B에서 조회 Agent가 `POC_H3_EXECUTE_TOOL`에 `RUNSQL`을 요청한 뒤 `SHOWSQL`을 추가로 요청했다. 함수가 `SQL_ACTION_ALREADY_OBSERVED`로 두 번째 요청을 차단했다. SQL Tool에는 `RUNSQL` 한 건만 전달됐고, 검토 Task는 그 결과를 사용했다. 답변은 맞았으나 호출 횟수 기준을 충족하지 못해 [자동 시험](./RUNBOOK.md#5-선택-사항으로-자동-시험하기)의 종합 판정은 실패다.
+
+12월 21일에 중단한 D의 첫 실행은 조회 Task가 `RUNNING`으로 남았고, 다음 날 실행 중인 H3 작업과 해당 대화의 `RUNSQL` 이력이 없었다. 최종 응답을 받지 못한 실행은 집계에서 제외했다. 표의 D는 22일 새 대화에서 받은 응답이다. 소요 시간은 해당 질문을 한 번 실행한 관측값이다.
+
+### 상품군과 하위 분류를 구분해야 하는 이유
+
+C를 처음 시험할 때 사전에서 찾은 `category = Baseball`이 조회 단계까지 전달됐지만 생성 SQL이 `PROD_SUBCATEGORY = 'Baseball'`을 사용했다. 미국 여성 고객의 판매 이력에서 이 조건은 0행이다. 집계식 검사는 `MATCH`였지만 실제 답변은 조회 결과가 없다는 안내였다.
+
+[상품 Annotation](../reference_data/05_product_annotations.sql)에 상품군과 하위 분류의 열을 구분하고, SH에 있는 상품군 다섯 개를 명시했다. 표에는 이 설정으로 다시 시험한 결과를 담았다. C의 생성문은 `PROD_CATEGORY = 'Baseball'`을 사용했다. 이 사례는 지표와 필터를 따로 확인해야 하는 이유를 보여준다. Annotation만으로 모든 질문의 정확도를 보장할 수는 없다.
+
+### 사전과 메타정보 확인
+
+- [등록 SQL](../reference_data/README.md)에 있는 값 758행을 `SELECT`로 읽어 LAB의 테이블 13개와 대조했다. [공통 패키지와 함수](../reference_data/04_standard_api.sql)는 `USER_SOURCE`와 비교했다.
+- 별칭 469개의 정규화 값이 일치했다. 한글 상품 표현 144개를 각각 질문에 넣어 상품 ID, 국가, 성별과 매출 합계를 확인했다. 이 검사는 LLM을 호출하지 않는다.
+- [조회 전용 점검문](../reference_data/06_check.sql) 18개를 실행했다. 기존 LAB의 데이터는 재등록하지 않았다. 새 스키마에서 처음부터 설치하는 시험은 진행하지 않았다.
 
 ## 상품 한글명과 동의어를 사용한 통합 시험
 

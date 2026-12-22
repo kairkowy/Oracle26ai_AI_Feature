@@ -108,8 +108,10 @@ SELECT object_name, column_name, annotation_name, annotation_value
 
 | 대상 | Annotation | SQL 생성에 필요한 설명 |
 |---|---|---|
-| `PRODUCTS` | `AI_TERM_SEARCH` | 확정된 상품 ID를 조건으로 사용하고 상품군은 별도로 처리한다. `SALES`와는 `PROD_ID`로 연결한다. |
+| `PRODUCTS` | `AI_TERM_SEARCH` | 상품군(`PROD_CATEGORY`)과 하위 분류(`PROD_SUBCATEGORY`)를 구분한다. 특정 상품은 확정된 ID로 제한하며 `SALES`와는 `PROD_ID`로 연결한다. |
 | `PRODUCTS.PROD_NAME` | `AI_TERM_LOOKUP` | 영문명의 대소문자를 보존한다. 같은 영문명으로 여러 상품이 존재할 수 있다. |
+
+`Baseball`은 상품군이다. 이 상품군에 속한 상품 21개의 하위 분류에는 `Bats`, `Baseballs` 등 여섯 값이 있다. 두 열을 바꿔 쓰면 집계식이 맞아도 결과가 비어 있을 수 있다. SH 예제에는 다섯 상품군을 모두 Annotation에 명시했다. 다른 데이터셋에서는 [점검 SQL](./06_check.sql)로 실제 분류를 확인한 뒤 설명을 맞춘다. 상품명과 동의어는 사전에서 관리한다.
 
 **업무 메타정보**는 현업에서 쓰는 지표와 실제 열, 사용할 수 있는 집계와 조인 경로를 정의한다. 예를 들어 `POC_AI_FIELD`에서 매출액과 판매 수량은 다음처럼 구분된다.
 
@@ -143,4 +145,4 @@ SELECT AI AGENT 2021년에 미국 여성 고객이 구매한 프로 단풍나무
 3. `RUNSQL`의 생성 SQL에서 조인, 조건, 집계식을 확인하고 최종 답변과 기준값을 대조한다. 결과 열의 별칭 차이는 허용한다.
 4. 뜻이 다른 질문도 함께 시험한다. 판매 수량과 매출액이 서로 다른 열로 계산되는지 보고, 사전에 추가하지 않은 새 질문으로 [일반화 능력](../docs/VALIDATION.md#판매-수량과-매출액을-구분하는-일반화-시험)을 별도로 평가한다.
 
-[실행 이력 점검](../docs/RUNBOOK.md) · [전체 Agent 시험 결과](../docs/VALIDATION.md) · [테이블별 역할과 메모리](../docs/DATA_AND_MEMORY.md) · [Oracle의 데이터와 메타데이터 설명](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/data-and-metadata-concepts.html)
+[실행 이력 점검](../docs/RUNBOOK.md) · [전체 Agent 시험 결과](../docs/VALIDATION.md#조직별-표현과-상품-동의어를-사용한-전체-agent-시험) · [테이블별 역할과 메모리](../docs/DATA_AND_MEMORY.md) · [Oracle의 데이터와 메타데이터 설명](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/data-and-metadata-concepts.html)

@@ -166,6 +166,8 @@ node hybrid/tests/run.cjs empty
 | `quantity`, `revenue`, `empty` | 2021년 판매 수량과 매출액 상위 5개 상품, 2001년 판매 수량 조회의 빈 결과를 확인한다. |
 | `synonym`, `standard`, `shirt` | 전체 Agent가 사용한 상품 ID, SQL, 답변을 대조한다. |
 
+`expressions`는 최종 금액과 별도로 Task별 Tool 호출 횟수도 검사한다. 예를 들어 `RUNSQL` 후 `SHOWSQL`을 추가 요청해 차단된 경우, 답변이 맞아도 이 시험은 실패로 표시한다. 답변이 맞고 추가 요청이 차단된 경우 `answerMatches = true`, `singleToolCalls = false`, `pass = false`로 표시하고 `blocked`에 요청과 오류 코드를 기록한다. 검증에 실패한 질문은 ID를 남기고 다음 질문을 계속한다. 다섯 질문의 검사가 끝나면 실패한 ID가 있는 경우 오류로 종료한다. 연결이나 SQL 실행 오류는 즉시 중단한다.
+
 전체 Agent 시험은 새 대화에서 `SELECT AI AGENT`를 실행한다. 새 실행 이력이 없거나 기준값과 답변이 다르면 실패로 판정한다. CPU 환경에서는 응답에 수 분이 걸릴 수 있다.
 
-성공한 실행은 `negativeChecks`로 기록 복사본에 오류를 넣어 검사한다. 기본 검사는 9가지, 순위 검사는 12가지, 상품명과 동의어 검사는 11가지다. DB에 저장된 이력은 수정하지 않는다.
+성공한 실행은 `negativeChecks`로 기록 복사본에 오류를 넣어 검사한다. 기본 검사는 9가지, 순위와 조직별 표현 검사는 각각 12가지, 상품명과 동의어 검사는 11가지다. DB에 저장된 이력은 수정하지 않는다.

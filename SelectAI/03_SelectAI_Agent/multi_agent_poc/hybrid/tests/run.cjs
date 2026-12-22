@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { contracts } = require('./contracts.cjs');
 const { dictionary } = require('./product-lookup.cjs');
-const { check, negativeChecks } = require('./evidence.cjs');
+const { check, inspect, negativeChecks } = require('./evidence.cjs');
 const sha = s => createHash('sha256').update(s, 'utf8').digest('hex').toUpperCase();
 const sales = `SELECT SUM(s.amount_sold) revenue_sum FROM sales s
   JOIN products p ON p.prod_id = s.prod_id
@@ -93,6 +93,11 @@ async function teamRun(id) {
       record.prompts = await rows(`SELECT prompt,prompt_response FROM user_cloud_ai_conversation_prompts
         WHERE conversation_id=:cid AND prompt_action='RUNSQL' AND profile_name=:profile`,{cid,profile});
     }
+    if (record.expressionId) {
+      const result = inspect(record);
+      if (!result.pass) return result;
+      return { ...result, offlineResponseChecks: negativeChecks(record) };
+    }
     return { ...check(record), offlineResponseChecks: negativeChecks(record) };
   });
 }
@@ -134,13 +139,22 @@ async function main(args) {
     print(results);
     assert.ok(results.length && results.every(x => x.pass));
   } else if (args.length === 1 && args[0] === 'expressions') {
-    // 질문마다 세션과 대화를 새로 연다. 개별 결과를 먼저 출력해 중간 실패 위치를 남긴다.
+    // 질문마다 세션과 대화를 새로 연다. 검증 실패는 모두 기록하고 마지막에 실패를 반환한다.
     const answers = new Set();
+    const failed = [];
     for (const id of expressions) {
-      const result = await teamRun(id);
-      print(result);
-      answers.add(result.answer);
+      try {
+        const result = await teamRun(id);
+        print(result);
+        if (!result.pass) failed.push(id);
+        answers.add(result.answer);
+      } catch (err) {
+        if (err.code !== 'ERR_ASSERTION') throw err;
+        failed.push(id);
+        print({ id, question: cases[id][0], pass: false, reason: err.message.split('\n')[0] });
+      }
     }
+    assert.equal(failed.length, 0, 'Review Team, Task, Tool and SQL history for ' + failed.join(', '));
     assert.equal(answers.size, 1, 'Different totals across equivalent questions');
   } else if (args.length === 1 && args[0] === 'show') {
     const hashes = new Set();
@@ -154,7 +168,11 @@ async function main(args) {
   } else {
     assert.ok(args.length && args.every(id => Object.hasOwn(cases, id)),
       'Usage: node run.cjs dictionary | contracts | show | expressions | sales [variant purchase product repeat quantity revenue empty synonym standard shirt A01 B C D E]');
-    for (const id of args) print(await teamRun(id));
+    for (const id of args) {
+      const result = await teamRun(id);
+      print(result);
+      assert.ok(result.pass, 'Review Tool calls for ' + id);
+    }
   }
 }
 if (require.main === module) main(process.argv.slice(2)).catch(e => {

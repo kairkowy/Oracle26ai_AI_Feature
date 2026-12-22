@@ -69,6 +69,16 @@ SELECT t.term_text, t.target_key, f.sql_expression,
 
 실제 컬럼명이나 집계 규칙이 예제와 다르면 `POC_AI_FIELD`, `POC_H3_CTX.metric_plan`의 허용 목록, `metric_error`의 검사 조건을 함께 조정한다. Profile의 조회 범위와 기준 SQL에도 같은 규칙을 적용한다. [사전 설계 시 주의사항](./STANDARDIZATION_GUIDE.md)
 
+### 지표와 조회 조건을 따로 확인한다
+
+`SUM(AMOUNT_SOLD)`가 맞아도 `Baseball`을 하위 분류인 `PROD_SUBCATEGORY`에 적용하면 조회 결과가 달라진다. `metric_check = MATCH`는 지표 검사 결과다. 모든 필터가 맞다는 보장은 없다.
+
+1. “야구용품”과 “Baseball”을 같은 `category` 값으로 연결한다.
+2. [상품 Annotation](../reference_data/05_product_annotations.sql)에 상품군과 하위 분류의 열과 의미를 구분해 적는다.
+3. [점검 SQL](../reference_data/06_check.sql)로 `POC_AI_FIELD`의 열 정의와 원천의 실제 상품군을 대조한다. 생성 SQL이 `PROD_CATEGORY`를 사용했는지와 기준 금액도 확인한다.
+
+이 실습의 `expressions` 시험은 다섯 질문의 필터를 별도로 검사한다. 운영에서 잘못된 필터를 차단해야 한다면 검토 단계에서 지원하는 조건별로 원천 열과 값까지 대조하고, 검증할 수 없는 질문은 사용자에게 확인한다.
+
 ### 상품 이름이 포함된 질문의 처리
 
 “2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?”은 특정 상품의 합계를 묻는다. “가장 많이 판매된 상품 5개”는 모든 상품의 순위를 묻는다. 두 질문에서 상품 ID의 역할이 다르다.
