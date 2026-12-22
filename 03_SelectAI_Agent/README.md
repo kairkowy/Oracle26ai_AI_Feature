@@ -93,6 +93,7 @@ WHERE p.PROD_ID = 129
 | [RAG Agent 예제(폴더 저장 문서)](./Oracle26ai%20SelectAI%20Agent.md#1-db-서버의-pdf-폴더-연결) | PDF, `DOC_DIR`, `MULTILINGUAL_E5_SMALL` | DB 서버에서 파일을 읽을 수 있는지, 임베딩 모델의 출력 차원이 인덱스 설정과 일치하는지 확인합니다. |
 | [RAG Agent 예제(테이블 저장 문서)](./SAIAgent-plsql4vectorsearch-example.md#사전-준비) | `RAG_TBL_V`와 문서 벡터를 생성할 때 사용한 임베딩 모델 | 문서번호, 청크 ID, 내용, 벡터 컬럼과 질의 벡터의 차원을 확인합니다. |
 | [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/docs/DATA_AND_MEMORY.md) | SH의 `PRODUCTS`, `SALES`, `TIMES`, `CUSTOMERS`, `COUNTRIES`와 `POC_STD_*` 사전 | SH를 재사용합니다. [사전과 메타정보 준비 SQL](./multi_agent_poc/reference_data/README.md)에서 예제 데이터와 Annotation 설정을 확인합니다. |
+| [RDF/OWL 그래프 활용 Deep NL2SQL](./multi_agent_poc/docs/DEEP_NL2SQL.md#lab-준비) | LAB 계정의 SH 판매이력 테이블 `SALES`, `PRODUCTS`, `CUSTOMERS`, `COUNTRIES`, `TIMES`, `CHANNELS`와 기존 표준화 사전·업무 메타정보 | [표준화 데이터 준비](./multi_agent_poc/reference_data/README.md)를 참고하고, `LAB.CHANNELS`에 Internet 채널이 있는지 확인합니다. [RDF/OWL 그래프와 추론 데이터](./multi_agent_poc/docs/DEEP_NL2SQL_DB_TO_RDF_OWL.md)는 설치 SQL이 이 원천 데이터로 생성합니다. |
 
 ## [환경 구성 - 서버 및 DBMS 준비](./OnPremises_Setup.md)
 
