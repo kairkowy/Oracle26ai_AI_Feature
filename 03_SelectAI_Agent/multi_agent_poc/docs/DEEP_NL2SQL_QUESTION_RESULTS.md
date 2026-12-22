@@ -1,6 +1,6 @@
 # 도메인·비도메인 자연어 질문 검증 결과
 
-[POC 실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [Agent·데이터 아키텍처](DEEP_NL2SQL_ARCHITECTURE.md) · [Agent 검증 SQL](../deep_nl2sql_05_verify_agent.sql)
+[POC 실행 가이드](DEEP_NL2SQL.md) · [Agent·데이터 아키텍처](DEEP_NL2SQL_ARCHITECTURE.md) · [Agent 검증 SQL](../deep_nl2sql_05_verify_agent.sql)
 
 Oracle AI Database 26ai LAB(`23.26.4.0.0`)에서 검증했다. 도메인 질문은 LAB 판매이력 데이터셋과 그래프의 업무 정의로 답할 수 있는 질문이다. 비도메인 질문은 판매이력 밖의 데이터나 LAB에서 식별할 수 없는 대상을 요구하는 질문이다.
 

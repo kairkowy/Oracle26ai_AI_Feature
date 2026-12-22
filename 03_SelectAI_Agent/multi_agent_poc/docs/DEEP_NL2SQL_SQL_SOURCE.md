@@ -1,6 +1,6 @@
 # Deep NL2SQL POC SQL·PL/SQL 코드
 
-[POC 실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [DB에서 RDF/OWL로 변환하는 과정](DEEP_NL2SQL_DB_TO_RDF_OWL.md)
+[POC 실행 가이드](DEEP_NL2SQL.md) · [DB에서 RDF/OWL로 변환하는 과정](DEEP_NL2SQL_DB_TO_RDF_OWL.md)
 
 각 단계의 코드 전문을 아래에서 펼쳐볼 수 있다. 설치할 때는 LAB 계정에서 원본 SQL 파일을 실행한다.
 

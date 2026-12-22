@@ -1,6 +1,6 @@
 # Deep NL2SQL POC 아키텍처
 
-[실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [DB → RDF/OWL 변환 가이드](DEEP_NL2SQL_DB_TO_RDF_OWL.md) · [SQL·PL/SQL 코드 전문](DEEP_NL2SQL_SQL_SOURCE.md)
+[실행 가이드](DEEP_NL2SQL.md) · [DB → RDF/OWL 변환 가이드](DEEP_NL2SQL_DB_TO_RDF_OWL.md) · [SQL·PL/SQL 코드 전문](DEEP_NL2SQL_SQL_SOURCE.md)
 
 ## Agent 아키텍처
 
