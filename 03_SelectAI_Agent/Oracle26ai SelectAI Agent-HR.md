@@ -33,7 +33,7 @@ GRANT SELECT ON HR.REGIONS TO LABADMIN;
 
 `object_list`에는 SQL Tool에서 조회할 HR 테이블을 지정합니다. `constraints`는 기본 키와 외래 키 정보, `annotations`는 Annotation, `comments`는 테이블과 컬럼의 설명을 활용하는 설정입니다. JOIN 경로는 두 번째 질문의 기준 SQL과 대조합니다.
 
-HR에 Annotation을 준비하지 않았다면 아래 `"annotations": true`를 `"annotations": false`로 변경합니다. [샘플 데이터 구성](../01_SelectAI_Intro_Lab/SampleDataConfig.md)에서 작성 방법을 참고하고 대상 스키마와 컬럼은 HR에 맞춥니다.
+HR에 Annotation을 준비하지 않았다면 아래 `"annotations": true`를 `"annotations": false`로 변경합니다. [샘플 데이터 구성](../SelectAI/01_SelectAI_Intro_Lab/SampleDataConfig.md)에서 작성 방법을 참고하고 대상 스키마와 컬럼은 HR에 맞춥니다.
 
 ## 1. AI Profile과 SQL Tool 생성
 

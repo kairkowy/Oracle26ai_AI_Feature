@@ -15,7 +15,7 @@ PDF는 적재할 때 읽습니다. 질문할 때는 준비한 벡터 인덱스�
 
 ## 1. DB 서버의 PDF 폴더 연결
 
-예제 질문은 [Select AI RAG 실습](../02_SelectAI_RAG/SelectAI_RAG.md)에 나오는 `software_order.pdf`를 기준으로 작성했습니다. 다른 PDF로 실습할 때는 4단계와 6단계의 질문을 그 문서에서 답을 확인할 수 있는 **같은 질문**으로 바꿉니다.
+예제 질문은 [Select AI RAG 실습](../SelectAI/02_SelectAI_RAG/SelectAI_RAG.md)에 나오는 `software_order.pdf`를 기준으로 작성했습니다. 다른 PDF로 실습할 때는 4단계와 6단계의 질문을 그 문서에서 답을 확인할 수 있는 **같은 질문**으로 바꿉니다.
 
 관리자는 DB 서버에 폴더를 준비하고 Oracle 실행 계정이 PDF를 읽을 수 있는지 확인합니다. 파일명은 영문과 숫자로 준비합니다. 대상 PDB에서 `DOC_DIR`이 이미 있다면 먼저 경로와 권한을 확인하고 생성 구문을 건너뜁니다.
 

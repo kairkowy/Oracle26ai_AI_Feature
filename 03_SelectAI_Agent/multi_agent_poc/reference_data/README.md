@@ -37,7 +37,7 @@ SQLcl 또는 SQL*Plus에서 `multi_agent_poc` 폴더를 기준으로 실행한�
 @reference_data/06_check.sql
 ```
 
-**새 실습 스키마**에서는 [SH 데이터 준비](../../../01_SelectAI_Intro_Lab/SampleDataConfig.md)를 참고해 `PRODUCTS`, `SALES`, `CUSTOMERS`, `COUNTRIES`, `TIMES`를 같은 계정에 준비한다. 이 실습의 상품 ID와 영문명이 일치하는지 먼저 확인한다. 상품이나 기간이 다른 데이터셋에서는 사전과 기준 SQL을 해당 데이터에 맞춰야 한다.
+**새 실습 스키마**에서는 [SH 데이터 준비](../../../SelectAI/01_SelectAI_Intro_Lab/SampleDataConfig.md)를 참고해 `PRODUCTS`, `SALES`, `CUSTOMERS`, `COUNTRIES`, `TIMES`를 같은 계정에 준비한다. 이 실습의 상품 ID와 영문명이 일치하는지 먼저 확인한다. 상품이나 기간이 다른 데이터셋에서는 사전과 기준 SQL을 해당 데이터에 맞춰야 한다.
 
 | 순서 | 파일 | 수행하는 일 |
 |---|---|---|
