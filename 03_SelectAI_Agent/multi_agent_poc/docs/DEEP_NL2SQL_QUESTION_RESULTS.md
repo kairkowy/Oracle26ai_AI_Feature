@@ -1,6 +1,6 @@
 # 도메인·비도메인 자연어 질문 검증 결과
 
-[POC 실행 가이드](README.md) · [Agent·데이터 아키텍처](ARCHITECTURE.md) · [Agent 검증 SQL](05_verify_agent.sql)
+[POC 실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [Agent·데이터 아키텍처](DEEP_NL2SQL_ARCHITECTURE.md) · [Agent 검증 SQL](../deep_nl2sql_05_verify_agent.sql)
 
 Oracle AI Database 26ai LAB(`23.26.4.0.0`)에서 검증했다. 도메인 질문은 LAB 판매이력 데이터셋과 그래프의 업무 정의로 답할 수 있는 질문이다. 비도메인 질문은 판매이력 밖의 데이터나 LAB에서 식별할 수 없는 대상을 요구하는 질문이다.
 
@@ -51,4 +51,4 @@ JOIN LAB.CHANNELS c ON c.channel_id = s.channel_id
 WHERE UPPER(TRIM(c.channel_desc)) = 'INTERNET';
 ```
 
-이전 표준화 POC에서도 비슷한 야구용품 질문의 금액이 `6063776.96`으로 기록됐다. 이번 결과 표의 첫 행은 RDF 그래프 조회 후 실행한 새 POC 런이다. [이전 POC 실행 기록](../multi_agent_poc/hybrid/tests/results/dictionary-20261222.json#L99)
+이전 표준화 POC에서도 비슷한 야구용품 질문의 금액이 `6063776.96`으로 기록됐다. 이번 결과 표의 첫 행은 RDF 그래프 조회 후 실행한 새 POC 런이다. [이전 POC 실행 기록](../hybrid/tests/results/dictionary-20261222.json#L99)

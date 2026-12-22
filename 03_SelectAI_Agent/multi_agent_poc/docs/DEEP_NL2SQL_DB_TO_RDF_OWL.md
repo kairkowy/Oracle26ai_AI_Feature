@@ -1,10 +1,10 @@
 # LAB 표준화 데이터에서 RDF/OWL 업무 지식 그래프 만들기
 
-[DB → RDF 변환·적재와 RDFS·OWL 추론 코드 전문](SQL_SOURCE.md#표준화-데이터의-rdf-변환과-rdfsowl-추론)
+[DB → RDF 변환·적재와 RDFS·OWL 추론 코드 전문](DEEP_NL2SQL_SQL_SOURCE.md#표준화-데이터의-rdf-변환과-rdfsowl-추론)
 
 ## DB 데이터와 RDF 관계 매핑
 
-[01_graph.sql](01_graph.sql)은 표준화 테이블에서 매출액 지표, 국가·성별·상품군 표준값과 동의어를 읽는다. SH 기본 테이블은 LAB에 있으며, 이 단계에서 `LAB.CHANNELS`의 Internet 코드와 업무 분류를 연결한다.
+[01_graph.sql](../deep_nl2sql_01_graph.sql)은 표준화 테이블에서 매출액 지표, 국가·성별·상품군 표준값과 동의어를 읽는다. SH 기본 테이블은 LAB에 있으며, 이 단계에서 `LAB.CHANNELS`의 Internet 코드와 업무 분류를 연결한다.
 
 | 원본 | 그래프에 등록되는 내용 |
 |---|---|
@@ -70,11 +70,11 @@ SELECT DNL2SQL_GRAPH.CONTEXT_FOR('비대면 채널의 매출액 합계', 'ASSERT
 SELECT DNL2SQL_GRAPH.CONTEXT_FOR('비대면 채널의 매출액 합계', 'RDFS') AS context_json FROM dual;
 ```
 
-첫 결과에는 `CHANNEL_MEMBERS_NOT_RESOLVED`가, 두 번째 결과에는 `READY`와 LAB에서 확인한 `channel_ids`가 있어야 한다. 이 값이 최종 SQL의 채널 필터에 들어갔는지는 [Agent 검증 SQL](05_verify_agent.sql)이 출력하는 실행 SQL과 기준 집계로 확인한다.
+첫 결과에는 `CHANNEL_MEMBERS_NOT_RESOLVED`가, 두 번째 결과에는 `READY`와 LAB에서 확인한 `channel_ids`가 있어야 한다. 이 값이 최종 SQL의 채널 필터에 들어갔는지는 [Agent 검증 SQL](../deep_nl2sql_05_verify_agent.sql)이 출력하는 실행 SQL과 기준 집계로 확인한다.
 
 ## LAB 실행 결과
 
-Oracle AI Database 26ai LAB(`23.26.4.0.0`)에서 스테이징 트리플 **613건**을 생성하고 명시적 RDF 그래프, RDFS 추론 그래프, OWLPrime 추론 그래프를 구축했다. [그래프 검증 SQL](04_verify_graph.sql)은 아래 결과를 확인했다.
+Oracle AI Database 26ai LAB(`23.26.4.0.0`)에서 스테이징 트리플 **613건**을 생성하고 명시적 RDF 그래프, RDFS 추론 그래프, OWLPrime 추론 그래프를 구축했다. [그래프 검증 SQL](../deep_nl2sql_04_verify_graph.sql)은 아래 결과를 확인했다.
 
 | 조회한 업무 분류 | 추론 모드 | 반환된 LAB 채널 ID |
 |---|---|---|
@@ -84,8 +84,8 @@ Oracle AI Database 26ai LAB(`23.26.4.0.0`)에서 스테이징 트리플 **613건
 | 전자상거래 채널 | RDFS | `[]` |
 | 전자상거래 채널 | OWLPrime | `[4]` |
 
-코드 `4`는 `LAB.CHANNELS`의 Internet 행이다. 기존 표준화 사전에서 가져온 표현도 각각 `Baseball`, `United States of America`, `F`로 해소됐다. 그래프 조회 결과는 [Agent 검증 SQL](05_verify_agent.sql)에서 실제 Select AI 입력 및 실행 SQL과 대조한다.
+코드 `4`는 `LAB.CHANNELS`의 Internet 행이다. 기존 표준화 사전에서 가져온 표현도 각각 `Baseball`, `United States of America`, `F`로 해소됐다. 그래프 조회 결과는 [Agent 검증 SQL](../deep_nl2sql_05_verify_agent.sql)에서 실제 Select AI 입력 및 실행 SQL과 대조한다.
 
 ## 업무 용어 추가
 
-기존 지표의 표현을 추가할 때는 `POC_QUESTION_TERM`에 승인된 업무 용어를 등록한다. 기존 국가·성별·상품군의 동의어는 `POC_STD_ALIAS`에서 관리한다. 새 채널 분류를 추가할 때는 실제 `LAB.CHANNELS` 행을 확인하고 분류 관계와 코드 매핑을 [변환 SQL](01_graph.sql)에 함께 반영한다. 원본이 변경되면 명시적 트리플을 다시 생성하고 RDFS·OWL 추론 그래프를 새로 계산한 뒤, 그래프 검증과 기준 비교를 다시 실행한다. 이번 설치는 한 시점의 스냅샷을 생성한다.
+기존 지표의 표현을 추가할 때는 `POC_QUESTION_TERM`에 승인된 업무 용어를 등록한다. 기존 국가·성별·상품군의 동의어는 `POC_STD_ALIAS`에서 관리한다. 새 채널 분류를 추가할 때는 실제 `LAB.CHANNELS` 행을 확인하고 분류 관계와 코드 매핑을 [변환 SQL](../deep_nl2sql_01_graph.sql)에 함께 반영한다. 원본이 변경되면 명시적 트리플을 다시 생성하고 RDFS·OWL 추론 그래프를 새로 계산한 뒤, 그래프 검증과 기준 비교를 다시 실행한다. 이번 설치는 한 시점의 스냅샷을 생성한다.

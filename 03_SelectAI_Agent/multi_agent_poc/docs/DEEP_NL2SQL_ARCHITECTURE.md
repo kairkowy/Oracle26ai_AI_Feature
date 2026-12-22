@@ -1,6 +1,6 @@
 # Deep NL2SQL POC 아키텍처
 
-[실행 가이드](README.md) · [DB → RDF/OWL 변환 가이드](DB_TO_RDF_OWL.md) · [SQL·PL/SQL 코드 전문](SQL_SOURCE.md)
+[실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [DB → RDF/OWL 변환 가이드](DEEP_NL2SQL_DB_TO_RDF_OWL.md) · [SQL·PL/SQL 코드 전문](DEEP_NL2SQL_SQL_SOURCE.md)
 
 ## Agent 아키텍처
 
@@ -48,7 +48,7 @@ sequenceDiagram
 | `DNL2SQL_NATIVE_SQL` | `POC_N3_SALES_PROFILE`로 SQL을 생성하고 `RUNSQL`로 실행한다. Agent의 모델 설정은 `POC_N3_AGENT_PROFILE`을 사용한다. |
 | 검증 SQL | 대화 ID로 Tool 호출 순서, 전달된 그래프 맥락, 실행 SQL, 원시 결과를 확인하고 LAB 기준 집계와 비교한다. |
 
-[그래프 조회 도구](02_graph_tool.sql) · [Agent·Team 등록 및 실행](03_agents.sql) · [실행 검증](05_verify_agent.sql)
+[그래프 조회 도구](../deep_nl2sql_02_graph_tool.sql) · [Agent·Team 등록 및 실행](../deep_nl2sql_03_agents.sql) · [실행 검증](../deep_nl2sql_05_verify_agent.sql)
 
 ## 데이터 아키텍처
 
@@ -87,4 +87,4 @@ flowchart LR
 | **그래프 → SQL 생성** | 그래프 조회 도구가 적용할 지표와 집계, 컬럼·조인, 실제 필터 값을 JSON으로 반환한다. |
 | **LAB 기본 테이블 → 조회 결과** | 생성된 SQL이 LAB에 있는 SH 샘플 데이터에서 판매이력을 직접 집계한다. 그래프에서 얻은 채널 ID는 `LAB.SALES.CHANNEL_ID` 조건에 사용된다. |
 
-[그래프 구축 SQL](01_graph.sql) · [RDFS·OWL 검증 SQL](04_verify_graph.sql)
+[그래프 구축 SQL](../deep_nl2sql_01_graph.sql) · [RDFS·OWL 검증 SQL](../deep_nl2sql_04_verify_graph.sql)

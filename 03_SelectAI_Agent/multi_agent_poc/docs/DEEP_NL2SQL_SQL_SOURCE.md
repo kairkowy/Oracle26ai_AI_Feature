@@ -1,23 +1,23 @@
 # Deep NL2SQL POC SQL·PL/SQL 코드
 
-[POC 실행 가이드](README.md) · [DB에서 RDF/OWL로 변환하는 과정](DB_TO_RDF_OWL.md)
+[POC 실행 가이드](../../README.md#rdfowl-그래프-활용-deep-nl2sql) · [DB에서 RDF/OWL로 변환하는 과정](DEEP_NL2SQL_DB_TO_RDF_OWL.md)
 
 각 단계의 코드 전문을 아래에서 펼쳐볼 수 있다. 설치할 때는 LAB 계정에서 원본 SQL 파일을 실행한다.
 
 ## 전체 설치
 
 <details>
-<summary>install.sql 코드 보기</summary>
+<summary>deep_nl2sql_install.sql 코드 보기</summary>
 
 ```sql
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 SET SQLBLANKLINES ON
 SET SERVEROUTPUT ON
-@@00_precheck.sql
-@@01_graph.sql
-@@02_graph_tool.sql
-@@03_agents.sql
+@@deep_nl2sql_00_precheck.sql
+@@deep_nl2sql_01_graph.sql
+@@deep_nl2sql_02_graph_tool.sql
+@@deep_nl2sql_03_agents.sql
 ```
 
 </details>
@@ -25,7 +25,7 @@ SET SERVEROUTPUT ON
 ## LAB 계정과 원본 데이터 점검
 
 <details>
-<summary>00_precheck.sql 코드 보기</summary>
+<summary>deep_nl2sql_00_precheck.sql 코드 보기</summary>
 
 ```sql
 -- Execute as LAB. The existing POC and the SH copies are prerequisites.
@@ -71,7 +71,7 @@ END;
 ## 표준화 데이터의 RDF 변환과 RDFS·OWL 추론
 
 <details>
-<summary>01_graph.sql 코드 보기</summary>
+<summary>deep_nl2sql_01_graph.sql 코드 보기</summary>
 
 ```sql
 -- Create a schema-private network for this POC using LAB's default tablespace.
@@ -237,7 +237,7 @@ END;
 ## 그래프 조회와 Select AI SQL Tool 호출
 
 <details>
-<summary>02_graph_tool.sql 코드 보기</summary>
+<summary>deep_nl2sql_02_graph_tool.sql 코드 보기</summary>
 
 ```sql
 CREATE OR REPLACE PACKAGE dnl2sql_graph AUTHID CURRENT_USER AS
@@ -491,7 +491,7 @@ END;
 ## Agent·Task·Team 등록과 실행
 
 <details>
-<summary>03_agents.sql 코드 보기</summary>
+<summary>deep_nl2sql_03_agents.sql 코드 보기</summary>
 
 ```sql
 -- Reuse the existing LAB SH-source profile and separate orchestration profile.
@@ -601,7 +601,7 @@ END;
 ## 그래프와 추론 검증
 
 <details>
-<summary>04_verify_graph.sql 코드 보기</summary>
+<summary>deep_nl2sql_04_verify_graph.sql 코드 보기</summary>
 
 ```sql
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
@@ -657,7 +657,7 @@ END;
 ## 실행 SQL과 기준 집계 비교
 
 <details>
-<summary>05_verify_agent.sql 코드 보기</summary>
+<summary>deep_nl2sql_05_verify_agent.sql 코드 보기</summary>
 
 ```sql
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
