@@ -269,5 +269,5 @@ print("complete export2file")
 ### 9. RAG 환경을 위한 ollama 준비
 
 Ollama 오프라인 설치, LLM 모델 다운로드 및 오프라인 이동 방법은 아래 링크를 참고하세요.
-https://github.com/kairkowy/handon-labs-for-vector-search/blob/main/similarity_search/OLLAMA%20%EC%98%A4%ED%94%84%EB%9D%BC%EC%9D%B8%20%EC%84%A4%EC%B9%98%20%EB%B0%8F%20RPM%20%EC%84%A4%EC%B9%98%20%EB%B0%A9%EB%B2%95.md
+[Ollama 오프라인 설치와 모델 이동 방법](OLLAMA%20오프라인%20설치%20및%20RPM%20설치%20방법.md)
 

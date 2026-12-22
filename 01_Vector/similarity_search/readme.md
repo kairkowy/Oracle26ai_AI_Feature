@@ -50,8 +50,8 @@ Notebook과 DB는 같은 서버에서 실행하며 DSN은 `localhost:1521/orclpd
 
 `data/doc`는 일반 문서, `data/doc/rag`는 RAG용 PDF, `data/images`는 검색 대상 이미지, `data/images/val_data`는 입력용 이미지입니다. `images`는 과거 실행 결과 이미지입니다.
 
-준비 SQL은 각 실습 문서에 통합되어 있습니다. 자동 백업과 Windows 바로가기는 제외합니다. 원본 폴더에는 바로가기 대상인 Ollama 오프라인 설치 문서 본문이 없습니다.
+준비 SQL은 각 실습 문서에 통합되어 있습니다. 자동 백업과 Windows 바로가기는 제외합니다. 오프라인 환경은 [Ollama 설치 가이드](../../00_LLM%20환경%20준비/ollama/OLLAMA%20오프라인%20설치%20및%20RPM%20설치%20방법.md)를 참고합니다.
 
 문서 반영 기준일은 2026-11-26입니다. 코드 보존·파일 참조·문서 링크를 정적으로 검토했으며, 실제 DB·ONNX 모델·Ollama에 연결한 실행 검증은 수행하지 않았습니다.
 
-[상위 문서](../README.md) · [Select AI 실습](../SelectAI/README.md)
+[벡터 검색 실습](../README.md) · [전체 실습 안내](../../README.md) · [Select AI 실습](../../02_SelectAI/README.md)

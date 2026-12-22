@@ -27,7 +27,7 @@ WHERE model_name = 'MULTILINGUAL_E5_SMALL';
 
 - **임베딩 모델**은 문서 벡터를 만들 때 사용한 모델과 일치해야 합니다. 이 예제는 `MULTILINGUAL_E5_SMALL`과 코사인 거리를 사용합니다. 질문과 문서의 접두어, 전처리, 벡터 차원도 기존 적재 기준에 맞춥니다. 아래 함수는 질문을 그대로 사용합니다. 기존 모델이 질문에 접두어를 요구한다면 `VECTOR_EMBEDDING`에 전달할 입력에 반영합니다.
 - **함수 생성**에는 `CREATE PROCEDURE` 권한이 필요합니다. `AUTHID DEFINER`로 실행하므로 함수 소유자가 조회할 수 있는 데이터 중 사용자에게 허용할 범위를 확인합니다. 다른 스키마의 객체를 참조할 때는 직접 부여된 권한과 스키마 이름을 확인합니다.
-- 새 실습 환경에서는 [문서 테이블 생성과 샘플 데이터 적재](../similarity_search/2-1.RAG_DOC.md#테이블-생성과-샘플-데이터-적재-sql)를 참고합니다. 이 자료의 `문서내용`은 `VARCHAR2(4000)`입니다. 해당 구조를 사용한다면 아래 함수의 `DBMS_LOB.SUBSTR(t.chunk_text, 2000, 1)` 대신 `SUBSTR(t.chunk_text, 1, 2000)`을 사용합니다.
+- 새 실습 환경에서는 [문서 테이블 생성과 샘플 데이터 적재](../01_Vector/similarity_search/2-1.RAG_DOC.md#테이블-생성과-샘플-데이터-적재-sql)를 참고합니다. 이 자료의 `문서내용`은 `VARCHAR2(4000)`입니다. 해당 구조를 사용한다면 아래 함수의 `DBMS_LOB.SUBSTR(t.chunk_text, 2000, 1)` 대신 `SUBSTR(t.chunk_text, 1, 2000)`을 사용합니다.
 - **기존 벡터를 재사용할 때는 연결된 실습의 `TRUNCATE TABLE RAG_TBL_V`와 재적재 단계를 건너뜁니다.**
 
 ## 1. 테이블에서 청크를 찾는 함수 생성

@@ -122,14 +122,14 @@ if [ -d /home/lab/labs/similarity_search ]; then
     "/home/lab/labs/similarity_search.backup.$(date +%Y%m%d%H%M%S)"
 fi
 tar -xzf /home/lab/src/Oracle26ai_AI_Feature-main.tar.gz \
-  -C /home/lab/labs --strip-components=1 \
-  Oracle26ai_AI_Feature-main/similarity_search
+  -C /home/lab/labs --strip-components=2 \
+  Oracle26ai_AI_Feature-main/01_Vector/similarity_search
 cd /home/lab/labs/similarity_search
 ls -1 *.ipynb
 ls -l user_functions.py notebook/requirements.txt
 ```
 
-저장소의 `main` 아카이브에서 `similarity_search` 폴더만 추출하므로 작업 경로는 `/home/lab/labs/similarity_search`가 됩니다. 이 폴더에는 Git 메타데이터가 없으며, 갱신할 때도 이 단계의 다운로드 → 백업 → 압축 해제를 반복합니다. 같은 이름의 파일은 새 버전으로 덮어쓰므로 로컬 수정 사항은 백업과 비교해 반영합니다. 새 아카이브에서 삭제된 파일은 기존 폴더에서 자동으로 제거되지 않습니다.
+저장소의 `main` 아카이브에서 `01_Vector/similarity_search` 폴더만 추출하므로 작업 경로는 `/home/lab/labs/similarity_search`가 됩니다. 이 폴더에는 Git 메타데이터가 없으며, 갱신할 때도 이 단계의 다운로드 → 백업 → 압축 해제를 반복합니다. 같은 이름의 파일은 새 버전으로 덮어쓰므로 로컬 수정 사항은 백업과 비교해 반영합니다. 새 아카이브에서 삭제된 파일은 기존 폴더에서 자동으로 제거되지 않습니다.
 
 노트북 6개와 `user_functions.py`, `data` 폴더가 보여야 합니다. 설치 중 인터넷으로 Oracle Linux 저장소, python.org, GitHub, PyPI 및 패키지 배포 호스트에 접근할 수 있어야 합니다. 폐쇄망은 Python 소스 아카이브와 OS 빌드 의존 패키지를 먼저 준비하고, 같은 OS·CPU 아키텍처·Python 버전의 온라인 환경에서 Python 의존 wheel도 준비해 반입합니다.
 

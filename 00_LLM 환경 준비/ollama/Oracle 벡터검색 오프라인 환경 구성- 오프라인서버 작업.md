@@ -6,7 +6,7 @@
 
 오프라인 환경에 온라인에서 다운로드한 파일을 이동해서 가상환경의 미디어 환경에 마운트시킵니다.
 
-VMware 가상머신에서 마운트 된 ISO file을 이용하여 OL8.10을 설치하는 방법 https://github.com/kairkowy/handon-labs-for-vector-search/blob/main/similarity_search/VMware%20%EA%B0%80%EC%83%81%EB%A8%B8%EC%8B%A0%EC%97%90%EC%84%9C%20ISO%20file%20for%20OL8.10%EC%9D%84%20%EC%84%A4%EC%B9%98%ED%95%98%EB%8A%94%20%EB%B0%A9%EB%B2%95.md 을 참고하여 OS를 설치합니다.
+[VMware에서 Oracle Linux 8.10 설치하기](../VMware%20가상머신에서%20ISO%20file%20for%20OL8.10을%20설치하는%20방법.md)를 참고해 운영체제를 설치합니다.
 
 
 ### 2. 오라클 Instant Client for linux 설치 
@@ -458,11 +458,9 @@ SELECT TO_VECTOR(VECTOR_EMBEDDING(모델명 USING '문장' as data)) AS embeddin
 
 샘플 벡터 쿼리
 
-백터검색 및 RAG 샘플
-https://github.com/kairkowy/handon-labs-for-vector-search/tree/main/similarity_search 를 참고하세요
+[벡터 검색과 RAG 실습](../../01_Vector/similarity_search/readme.md)
 
-ONNX 다운로드 및 실행 샘플
-https://github.com/kairkowy/handon-labs-for-vector-search/tree/main/ONNX 를 참고하세요
+[ONNX 모델 환경 준비](../../04_INDB-EMBEDDING환경/ONNX%20모델%20환경%20준비.md)
 
 임베딩 모델의 관리
 
@@ -493,7 +491,7 @@ systemctl --user daemon-reload    --서비스 리로드
 su - ollama
 ollama list
 ```
-* ollama 서비스 모델 오프라인 이동 방법은 https://github.com/kairkowy/handon-labs-for-vector-search/blob/main/similarity_search/OLLAMA%20%EC%98%A4%ED%94%84%EB%9D%BC%EC%9D%B8%20%EC%84%A4%EC%B9%98%20%EB%B0%8F%20RPM%20%EC%84%A4%EC%B9%98%20%EB%B0%A9%EB%B2%95.md 을 참고하세요
+* [Ollama 오프라인 설치와 모델 이동 방법](OLLAMA%20오프라인%20설치%20및%20RPM%20설치%20방법.md)
 
 9.4 ollama LLM 질문/임베딩 서비스 확인
 
@@ -567,7 +565,7 @@ OLLAMA_OUTPUT
 --------------------------------------------------------------------------------
 ....
 ```
-* 실무 적용 샘플 RAG는 https://github.com/kairkowy/handon-labs-for-vector-search/tree/main/similarity_search 의 2-1.RAG_DOC.ipynb, 2-2.RAG_Table.ipynb 파일을 참조하세요.
+* RAG 실습은 [문서 RAG](../../01_Vector/similarity_search/2-1.RAG_DOC.ipynb)와 [테이블 RAG](../../01_Vector/similarity_search/2-2.RAG_Table.ipynb)를 참고합니다.
 
 ---------
 end of document

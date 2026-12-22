@@ -4,8 +4,7 @@
 
 Oracle SelectAI는 외부 LLM 특히 로컬 LLM 과의 연결을 위하여 OpenAI-Compitable API 방식을 사용하기 때문에 필요한 구성임.
 
-OLLAMA 오프라인 서비스 구성 방법은 여기를 참도하세요.
-https://github.com/kairkowy/handon-labs-for-vector-search/blob/main/Configuration/OLLAMA%20%EC%98%A4%ED%94%84%EB%9D%BC%EC%9D%B8%20%EC%84%A4%EC%B9%98%20%EB%B0%8F%20RPM%20%EC%84%A4%EC%B9%98%20%EB%B0%A9%EB%B2%95.md
+[Ollama 오프라인 설치와 모델 이동 방법](../../00_LLM%20환경%20준비/ollama/OLLAMA%20오프라인%20설치%20및%20RPM%20설치%20방법.md)
 
 1. ollama 서비스 수정
 
@@ -39,7 +38,7 @@ Nginx 설치
 
 여기서는 인터넷 환경에서 곧바로 Nginx 설치를 하는 방법으로 설명함. 인트라넷 환경에서는 Nginx 패키지를 인터넷 환경에서 패키지 다운로드 후 인트라넷 환경으로 이동하여 설치하는 방법이 필요함.
 아래 링크에서 dnf download 부분을 참고하세요.
-https://github.com/kairkowy/handon-labs-for-vector-search/blob/main/Configuration/Oracle%20%EB%B2%A1%ED%84%B0%EA%B2%80%EC%83%89%20%EC%98%A4%ED%94%84%EB%9D%BC%EC%9D%B8%20%ED%99%98%EA%B2%BD%20%EA%B5%AC%EC%84%B1-%EC%98%A8%EB%9D%BC%EC%9D%B8%EC%84%9C%EB%B2%84%20%EC%9E%91%EC%97%85.md
+[온라인 서버에서 설치 패키지 준비하기](../../00_LLM%20환경%20준비/ollama/Oracle%20벡터검색%20오프라인%20환경%20구성-온라인서버%20작업.md)
 
 
 ```shell

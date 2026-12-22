@@ -12,7 +12,7 @@ Shell 명령은 DB 서버의 Oracle 소프트웨어 소유 OS 계정에서, SQL�
 | Ollama 엔드포인트 | `http://service-ollama/v1` | Ollama 프록시 구성 예시 주소. 실제 환경에 맞게 변경 |
 | 모델 | `gemma2:9b` | DB 쿼리 실습용 예시 모델. 실제 Ollama에 설치된 모델명으로 변경 |
 
-온프래미스 Ollama 구성은 [Ollama 오프라인 설치 절차](https://github.com/kairkowy/Oracle26ai_AI_Feature/blob/main/Configuration/OLLAMA%20%EC%98%A4%ED%94%84%EB%9D%BC%EC%9D%B8%20%EC%84%A4%EC%B9%98%20%EB%B0%8F%20RPM%20%EC%84%A4%EC%B9%98%20%EB%B0%A9%EB%B2%95.md)를 참고합니다.
+온프래미스 Ollama 구성은 [Ollama 오프라인 설치 절차](../../00_LLM%20환경%20준비/ollama/OLLAMA%20오프라인%20설치%20및%20RPM%20설치%20방법.md)를 참고합니다.
 
 ## 1. DBMS_CLOUD 패키지 설치
 

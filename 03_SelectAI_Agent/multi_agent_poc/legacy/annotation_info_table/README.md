@@ -62,7 +62,7 @@ flowchart TD
 ## 3. 사전 준비
 
 - [온프레미스 공통 환경 구성](../../../OnPremises_Setup.md)의 패키지, 권한, ACL, Wallet을 준비합니다. 제품명이 26ai여도 실제 RU와 설치된 Agent API를 확인해야 합니다.
-- [SH 샘플 데이터 준비](../../../../SelectAI/01_SelectAI_Intro_Lab/SampleDataConfig.md)에 따라 본인 실습 계정에 `PRODUCTS`, `SALES`, `TIMES`를 준비합니다. 제공하는 한글 매핑은 스포츠용품 상품 72개가 있는 SH 샘플을 기준으로 합니다.
+- [SH 샘플 데이터 준비](../../../../02_SelectAI/01_SelectAI_Intro_Lab/SampleDataConfig.md)에 따라 본인 실습 계정에 `PRODUCTS`, `SALES`, `TIMES`를 준비합니다. 제공하는 한글 매핑은 스포츠용품 상품 72개가 있는 SH 샘플을 기준으로 합니다.
 - 같은 계정에 `DATA_STANDARD`가 있어야 합니다. 없다면 다음 절의 준비 스크립트를 실행합니다.
 - 함수 생성을 위한 `CREATE PROCEDURE`, `DBMS_CLOUD_AI`와 `DBMS_CLOUD_AI_AGENT` 실행 권한이 필요합니다. 권한 부여는 같은 PDB에서 관리자가 수행합니다.
 - UTF-8 SQLcl 또는 한글 문자셋을 맞춘 SQL*Plus를 사용합니다.

@@ -58,7 +58,7 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 | 구분 | 준비와 점검 |
 | --- | --- |
-| 서버 | 예제에 사용할 Ollama 모델을 준비하고 DB 서버에서 LLM 주소와 포트에 접근할 수 있는지 확인합니다. 프록시를 사용한다면 [Ollama·Nginx 구성](../SelectAI/99_SelectAI_ETC/Ollama_Proxy_Config.md)을 참고합니다. |
+| 서버 | 예제에 사용할 Ollama 모델을 준비하고 DB 서버에서 LLM 주소와 포트에 접근할 수 있는지 확인합니다. 프록시를 사용한다면 [Ollama·Nginx 구성](../02_SelectAI/99_SelectAI_ETC/Ollama_Proxy_Config.md)을 참고합니다. |
 | DBMS | [버전과 지원 범위](./OnPremises_Setup.md#1-지원-버전과-환경-구분)를 확인한 뒤 [패키지 설치와 계정 권한](./OnPremises_Setup.md#2-패키지-설치와-계정-권한)을 점검합니다. LLM 연결에 필요한 ACL과 Wallet도 확인합니다. |
 | 실행 확인 | SQLcl 또는 SQL*Plus로 실습 PDB에 접속합니다. `SELECT AI CHAT`으로 연결을 확인한 뒤 예제별 Team을 구성하고 [실행 이력](./OnPremises_Setup.md#5-실행-이력과-문제-확인)에서 Tool의 입력과 출력을 대조합니다. |
 
@@ -71,8 +71,8 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 - **기본 개념과 지원 범위** — [26ai Select AI 사용자 가이드](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/index.html) · [Select AI·Agent 기능 지원표](https://docs.oracle.com/en/database/oracle/oracle-database/26/saicm/index.html)
 - **설치와 권한** — [온프레미스 DBMS_CLOUD 설치](https://docs.oracle.com/en/database/oracle/oracle-database/26/sutil/installing-dbms_cloud.html) · [Agent 사전 조건과 권한](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/prerequisites-using-select-ai-agent.html)
 - **객체 구성과 실행 이력** — [Agent 패키지](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-ai-agent-pl-sql-package.html) · [조회 뷰](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/dbms_cloud_ai_agent-views.html)
-- **관련 실습** — [Select AI 소개 및 실습](../SelectAI/01_SelectAI_Intro_Lab/README.md) · [Select AI RAG 실습](../SelectAI/02_SelectAI_RAG/SelectAI_RAG.md)
+- **관련 실습** — [Select AI 소개 및 실습](../02_SelectAI/01_SelectAI_Intro_Lab/README.md) · [Select AI RAG 실습](../02_SelectAI/02_SelectAI_RAG/SelectAI_RAG.md)
 
 단일 Agent 예제 4개는 문서와 코드 수준에서 검토했습니다. 판매 이력 조회 멀티 에이전트 POC는 [LAB에서 실행한 질문과 결과](./multi_agent_poc/docs/VALIDATION.md)를 함께 제공합니다.
 
-[Select AI 전체 실습](../SelectAI/README.md)
+[Select AI 전체 실습](../02_SelectAI/README.md)

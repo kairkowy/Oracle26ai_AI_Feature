@@ -4,7 +4,7 @@
 
 | 준비 대상 | 할 일 | 확인 방법 |
 | --- | --- | --- |
-| LLM 서버 | Ollama에 예제에서 사용할 모델을 준비합니다. Nginx를 사용한다면 [프록시 설정](../SelectAI/99_SelectAI_ETC/Ollama_Proxy_Config.md)을 확인합니다. | 설치한 모델 이름과 AI Profile의 `model` 값이 일치해야 합니다. |
+| LLM 서버 | Ollama에 예제에서 사용할 모델을 준비합니다. Nginx를 사용한다면 [프록시 설정](../02_SelectAI/99_SelectAI_ETC/Ollama_Proxy_Config.md)을 확인합니다. | 설치한 모델 이름과 AI Profile의 `model` 값이 일치해야 합니다. |
 | DB 서버 | LLM 서버의 이름과 포트를 확인합니다. 폴더 문서 검색 예제는 DB 서버에 PDF를 준비합니다. | DB 서버에서 LLM 주소에 접근할 수 있어야 합니다. PDF는 Oracle 실행 계정이 읽을 수 있어야 합니다. |
 | DBMS | 대상 PDB의 지원 버전, 패키지, 계정 권한과 네트워크 설정을 확인합니다. | 1~3절의 점검 SQL을 실행하고 실습 계정에서 `SELECT AI CHAT`으로 응답을 확인합니다. |
 
@@ -54,7 +54,7 @@ ORDER BY package_name, object_name, overload, sequence;
 
 ## 2. 패키지 설치와 계정 권한
 
-관리자는 [기존 환경 구성 안내](../SelectAI/01_SelectAI_Intro_Lab/SelectAiConfigure.md)를 참고해 설치·Wallet·ACL을 준비합니다. 설치 근거는 [Oracle DBMS_CLOUD 설치 문서](https://docs.oracle.com/en/database/oracle/oracle-database/26/sutil/installing-dbms_cloud.html)입니다. Oracle Home의 `catclouduser.sql`과 `dbms_cloud_install.sql`을 `catcon.pl`로 실행하고, 설치 로그와 대상 PDB의 패키지 상태를 확인합니다. 새 DBMS_CLOUD 배포가 포함된 RU 적용 후에는 공식 절차에 따라 설치 스크립트를 다시 실행합니다.
+관리자는 [기존 환경 구성 안내](../02_SelectAI/01_SelectAI_Intro_Lab/SelectAiConfigure.md)를 참고해 설치·Wallet·ACL을 준비합니다. 설치 근거는 [Oracle DBMS_CLOUD 설치 문서](https://docs.oracle.com/en/database/oracle/oracle-database/26/sutil/installing-dbms_cloud.html)입니다. Oracle Home의 `catclouduser.sql`과 `dbms_cloud_install.sql`을 `catcon.pl`로 실행하고, 설치 로그와 대상 PDB의 패키지 상태를 확인합니다. 새 DBMS_CLOUD 배포가 포함된 RU 적용 후에는 공식 절차에 따라 설치 스크립트를 다시 실행합니다.
 
 다음은 이미 생성된 실습 계정 `LABADMIN`의 예입니다. 관리자가 **대상 PDB**에서 실행하며, 계정명과 테이블스페이스는 실제 환경에 맞게 변경합니다.
 
@@ -85,7 +85,7 @@ OpenAI 호환 연결에는 `provider_endpoint`와 `model`을 지정하고 `provi
 
 프록시의 경로 변환 규칙과 실제 요청 경로를 확인해 연결할 주소를 정합니다. 기본 주소에 `/v1/chat/completions` 전체를 붙이지 않습니다. [제공자 선택](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/select-your-ai-provider-and-ai-models.html)과 [AI 프로파일](https://docs.oracle.com/en/database/oracle/oracle-database/26/selai/manage-ai-profiles.html)을 참고합니다.
 
-관리자는 [기존 ACL·Wallet 설정](../SelectAI/01_SelectAI_Intro_Lab/SelectAiConfigure.md)에 따라 DBMS_CLOUD 서비스 계정과 실습 계정의 접근 경로를 구성합니다. ACL의 호스트에는 프로토콜과 경로를 넣지 않습니다. HTTPS는 인증서 체인을 신뢰하는 Wallet과 `SSL_WALLET` 데이터베이스 속성을 확인합니다. HTTP에서도 사용 RU의 DBMS_CLOUD 구성에 필요한 Wallet 설정을 점검합니다.
+관리자는 [기존 ACL·Wallet 설정](../02_SelectAI/01_SelectAI_Intro_Lab/SelectAiConfigure.md)에 따라 DBMS_CLOUD 서비스 계정과 실습 계정의 접근 경로를 구성합니다. ACL의 호스트에는 프로토콜과 경로를 넣지 않습니다. HTTPS는 인증서 체인을 신뢰하는 Wallet과 `SSL_WALLET` 데이터베이스 속성을 확인합니다. HTTP에서도 사용 RU의 DBMS_CLOUD 구성에 필요한 Wallet 설정을 점검합니다.
 
 인증 없는 내부 Ollama를 전제로 한 예제에는 `credential_name`을 넣지 않았습니다. 인증을 적용한 엔드포인트는 `DBMS_CLOUD.CREATE_CREDENTIAL`로 자격 증명을 등록하고 프로파일에서 참조합니다. 패키지 설정, 호스트 ACL, Wallet, 제공자 인증은 각각 확인합니다.
 
