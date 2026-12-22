@@ -38,9 +38,13 @@ DB 서버 폴더에 있는 PDF를 청크(문서 조각)로 나누고 임베딩�
 
 ## [판매 이력 조회 멀티 에이전트 POC](./multi_agent_poc/README.md)
 
-> 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
+> **질문** 2021년에 미국 여성 고객이 구매한 프로 단풍나무 야구방망이의 총매출액은?
+>
+> **LAB Agent 답변** `53347.67`
 
-`POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. 조직마다 다르게 묻는 “매출액 합계”와 “매상 총액”을 [공통 표준화 사전](./multi_agent_poc/reference_data/README.md)으로 해석합니다. [상품 한글명과 동의어](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)로 같은 상품을 지정했을 때도 매출액이 일치하는지 확인합니다.
+[상품 표준명](./multi_agent_poc/docs/PRODUCT_SYNONYM_GUIDE.md)인 “프로 메이플 배트”로 바꿔 물어도 같은 상품 ID 129로 조회해 **53,347.67**을 반환했습니다. [판매 이력 질문별 답변과 실행 예시](./multi_agent_poc/README.md#사용자-질문-예시-5개)
+
+`POC_H3_CHAIN_TEAM`에서는 세 Agent가 질문 표준화, 데이터 조회, 결과 검토를 차례로 수행합니다. 조직마다 다르게 묻는 “매출액 합계”와 “매상 총액”을 [공통 표준화 사전](./multi_agent_poc/reference_data/README.md)으로 해석합니다.
 
 [평가 지표와 결과](./multi_agent_poc/docs/EVALUATION.md)에서는 같은 질문을 반복했을 때 생성된 SQL 원문이 일치하는지 확인합니다. 같은 뜻을 다르게 표현한 질문은 조회 조건과 집계식, 최종 답변을 기준 SQL과 대조합니다.
 
