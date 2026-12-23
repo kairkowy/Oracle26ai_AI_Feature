@@ -165,7 +165,12 @@ SSH 터널을 사용할 경우 Windows PowerShell에서 다음을 실행하고 [
 ssh.exe -i '<SSH 키 경로>' -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18080:127.0.0.1:8080 '<SSH 사용자>@<PAF 호스트>'
 ```
 
-브라우저에서 관리자 계정을 만든 후 **Database Configuration**에 4절에서 확인한 호스트, 포트, 프로토콜, 서비스명 및 저장소 계정을 입력합니다. **Test Connection** 성공 후 구성 요소를 설치합니다. LLM 연결을 확인하고 **Save Configuration → Finish Installation**을 완료한 뒤 Agent Builder에 접근합니다. [Oracle 초기 설정 가이드](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/setup-linux.html)
+### 웹 초기 설정 (Basic / TCP)
+
+1. **User Configuration**에서 PAF 웹 관리자 이메일과 비밀번호를 설정합니다.
+2. **Database Configuration**에서 **Connection type → Basic**, **Connection protocol → TCP**를 선택합니다. 4절에서 확인한 리스너 호스트와 포트(예제 `1521`), PDB 서비스명, 저장소 사용자(`PAF_REPO` 또는 `LAB`)와 비밀번호를 입력합니다.
+3. **Air-gapped**는 DB 서버의 인터넷 접속 여부에 맞춥니다. Wallet을 사용하지 않는 TCP 구성에서는 **Does the database server use a wallet? → No**로 설정합니다. 이전에 Wallet을 `Yes`로 선택했다면 **Air-gapped → No**를 잠시 선택해 질문을 다시 표시하고 Wallet을 `No`로 바꾼 뒤, 폐쇄망이면 **Air-gapped → Yes**로 되돌립니다. 폐쇄망에서는 기본 Knowledge Assistant 설치를 건너뜁니다.
+4. **Test Connection → Next → Install** 순으로 진행합니다. **LLM Configuration**에서 사용할 모델의 연결을 확인한 뒤 **Save Configuration → Finish Installation**을 완료하고 로그인합니다. [Oracle 초기 설정 가이드](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/setup-linux.html)
 
 서비스를 중지할 때는 스테이징 디렉터리에서 `make stop`을 실행합니다. `make start`로 기존 컨테이너를 다시 시작할 수 있습니다. [Oracle 서비스 관리](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/lifecycle-management.html)
 
