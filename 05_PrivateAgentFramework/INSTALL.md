@@ -76,6 +76,8 @@ WHERE directory_name = 'DATA_PUMP_DIR';
 
 같은 PDB에서 전용 저장소 계정 `PAF_REPO`와 읽기 전용 보조 계정 `AAI_RO_PAF_REPO`를 만듭니다. 두 계정에 같은 비밀번호를 지정합니다. 아래 `PAF_REPO_PASSWORD`를 실제 비밀번호로 바꾸고 `USERS` 테이블스페이스와 할당량은 DB 환경에 맞춥니다. [Oracle 26.10 PDB 권한 목록](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/database-setup.html) · [Oracle 보조 계정 비밀번호 요건](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/deploy-from-image.html)
 
+`AAI_RO_`는 PAF가 보조 계정을 찾는 데 사용하는 고정 접두사입니다. 저장소 사용자 이름 앞에 붙입니다. 예를 들어 `LAB`의 보조 계정은 `AAI_RO_LAB`입니다. 이 이름으로 계정을 만든 후 `CREATE SESSION`을 별도로 부여합니다. [Oracle PAF 보조 계정 명명 규칙](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/database-setup.html)
+
 ```sql
 CREATE USER PAF_REPO IDENTIFIED BY "PAF_REPO_PASSWORD"
   DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;
