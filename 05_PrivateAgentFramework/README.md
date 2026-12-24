@@ -4,7 +4,7 @@
 
 | 순서 | 문서 | 이 문서에서 확인할 내용 |
 | --- | --- | --- |
-| 01 | [PAF 개요와 버전별 개선 사항](./01_PAF_OVERVIEW.md) | PAF의 역할, 25.3~26.10의 주요 변화와 실습 버전 |
+| 01 | [PAF 개요와 버전별 개선 사항](./01_PAF_OVERVIEW.md) | PAF의 역할, 25.3~26.10의 주요 변화와 설치 모드 |
 | 02 | [PAF 주요 기능](./02_PAF_FEATURES.md) | 모델과 데이터 소스 연결, Agent Builder, 지식 검색, 메모리, 관측과 외부 연동 |
 | 03 | [개발·운영 환경 Best Practice](./PAF_PRODUCTION_CHAT.md) | 개발 서버에서 내보내고 운영 서버에서 가져온 뒤 Publish하고 WLS에 등록하는 절차 |
 | 04 | [Select AI Agent 기반 DNL2SQL 예제](./04_SELECT_AI_DNL2SQL.md) | 세 노드 연결, DB 팀 실행, 기준 SQL 대조, RDF/OWL 확장 실습 |
