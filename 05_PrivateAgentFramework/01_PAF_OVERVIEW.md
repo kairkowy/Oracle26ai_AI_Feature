@@ -4,17 +4,6 @@
 
 **Oracle AI Database Private Agent Factory(PAF)**는 모델과 데이터 소스, 도구를 연결해 AI 에이전트를 만들고 실행하는 플랫폼입니다. 개발자는 Agent Builder에서 노드를 연결하고 질문으로 동작을 시험합니다. 검증한 워크플로우를 게시하면 외부 애플리케이션이 API로 호출할 수 있습니다. [Oracle Agent Builder 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)
 
-## 판매 조회 질문을 누가 처리하나요?
-
-| 구성 요소 | 이 프로젝트에서 맡은 일 | 변경할 때 확인할 대상 |
-| --- | --- | --- |
-| WLS의 Agent Chat | 사용자 인증, 에이전트 선택, 질문 접수, 대화 분리와 결과 표시 | WAR, WLS 그룹, 운영 등록 파일 |
-| 운영 PAF | 게시한 워크플로우에서 입력을 받아 DB 팀을 호출하고 출력을 반환 | 플로우 버전, 노드 연결, 데이터 소스, Agent ID와 API Key |
-| Oracle AI Database | `POC_H3_CHAIN_TEAM`이 용어를 표준화하고 SQL 조회 결과를 검토 | LAB의 프로파일·팀·태스크·도구와 판매 테이블 |
-| Ollama | 설정된 생성 모델로 언어 처리 요청에 응답 | 모델 ID, 서비스 주소, 호출 주체별 연결 상태 |
-
-예를 들어 “야구용품”을 상품 분류 `Baseball`로 해석하는 규칙은 DB의 업무 용어와 도구에서 확인합니다. 화면에 어떤 에이전트를 표시할지는 WLS 등록 목록에서 관리합니다.
-
 ## 버전별 주요 변화
 
 아래 표는 프로젝트 이미지가 속한 **26.10 계열까지** Oracle의 릴리스별 변경 문서에서 실습과 관련된 항목을 추린 것입니다. 각 버전 링크에서 전체 변경 내역을 확인할 수 있습니다.
