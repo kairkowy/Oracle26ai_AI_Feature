@@ -2,7 +2,23 @@
 
 [실습 목차](./README.md) · [다음 장 — PAF 주요 기능](./02_PAF_FEATURES.md)
 
-**Oracle AI Database Private Agent Factory(PAF)**는 모델과 데이터 소스, 도구를 연결해 AI 에이전트를 만들고 실행하는 플랫폼입니다. 개발자는 Agent Builder에서 노드를 연결하고 질문으로 동작을 시험합니다. 검증한 워크플로우를 게시하면 외부 애플리케이션이 API로 호출할 수 있습니다. [Oracle Agent Builder 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)
+## PAF란
+
+**Oracle AI Database Private Agent Factory(PAF)**는 기업의 데이터와 업무 도구를 AI 모델에 연결해 **에이전트를 만들고, 테스트하고, 배포하는 노코드 플랫폼**입니다. 업무 담당자와 개발자는 문서 검색이나 데이터 분석에 적합한 내장 에이전트를 선택하거나, Agent Builder의 캔버스에서 업무에 맞는 워크플로우를 직접 설계할 수 있습니다. [Oracle PAF 26.10 제품 개요](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/index.html)
+
+### 에이전트와 워크플로우는 어떻게 다른가요?
+
+**에이전트**는 사용자의 요청을 해석하고 주어진 도구를 사용해 작업을 수행합니다. **워크플로우**는 입력을 어디로 보내고 각 단계의 결과를 다음 단계에 어떻게 전달할지 정의합니다. 하나의 워크플로우에 여러 에이전트와 도구를 연결할 수 있습니다.
+
+예를 들어 사내 규정에 답하는 업무라면 검색 단계에서 관련 조항을 찾고, 에이전트가 그 조항을 근거로 답변을 작성하도록 구성할 수 있습니다. 이미 Oracle AI Database에 Select AI Agent 팀을 만들어 둔 경우에는 **In-Database Team** 노드에서 기존 팀을 선택해 워크플로우의 한 단계로 재사용할 수 있습니다. [Agent Builder 구성 요소](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder-components.html)
+
+### 기업 내부 환경에서는 어떻게 운영하나요?
+
+PAF는 온프레미스 등 조직이 관리하는 환경에 컨테이너로 설치할 수 있습니다. Oracle AI Database의 **PAF 저장소**에는 설정, 워크플로우 정의, 실행 메타데이터를 보관합니다. 에이전트가 실제로 조회하는 **업무 데이터 소스**는 별도로 연결하고 접근 권한을 지정합니다. [Oracle 배포 요건](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/prerequisites.html)
+
+데이터가 이동하는 범위는 연결한 모델과 도구에 따라 달라집니다. 내부망에서만 처리해야 하는 업무라면 모델 추론과 문서 검색, 외부 API 호출 등 각 단계가 데이터를 어디로 보내는지 확인해야 합니다.
+
+이 프로젝트에서는 개발 PAF에서 검증한 워크플로우를 `.paf` 파일로 운영 PAF에 이관합니다. 운영에서 연결을 확인하고 **Publish**하면 WebLogic Server(WLS)의 채팅 앱이 REST API로 해당 에이전트를 호출합니다. [개발·운영 환경 구성과 이관 절차](./PAF_PRODUCTION_CHAT.md)
 
 ## 버전별 주요 변화
 
