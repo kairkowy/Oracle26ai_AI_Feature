@@ -1,55 +1,106 @@
 # 02. PAF 주요 기능
 
-[실습 목차](./README.md) · [이전 장 — 버전별 개선](./01_PAF_OVERVIEW.md) · [다음 장 — 개발·운영 환경](./PAF_PRODUCTION_CHAT.md)
+[실습 목차](./README.md) · [이전 장 — PAF 개요와 버전별 개선 사항](./01_PAF_OVERVIEW.md) · [다음 장 — 개발·운영 환경](./PAF_PRODUCTION_CHAT.md)
 
-판매 이력 앱에서 PAF가 하는 일은 **채팅으로 받은 질문을 기존 DB 팀에 전달하고, 검토된 답변을 웹앱으로 돌려주는 것**입니다. 아래 순서로 설정하면 어느 계층에서 오류가 발생했는지 구분할 수 있습니다.
+Oracle AI Database Private Agent Factory(PAF)에서는 **내장 에이전트를 선택**해 문서 검색이나 데이터 분석을 시작할 수 있습니다. 하나의 요청에 여러 판단과 작업이 필요하면 **Agent Builder**에서 모델, 데이터, 도구를 연결해 업무에 맞는 워크플로우를 만듭니다.
 
-## 1. 연결과 실행 준비
+이 장은 [Oracle PAF 26.10 사용자 가이드](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/toc.htm)를 기준으로 각 기능의 용도와 차이를 설명합니다.
 
-| 기능 | PAF에서 하는 작업 | 이 프로젝트의 확인 기준 |
+## 1. 업무에 맞는 내장 에이전트 선택
+
+| 하고 싶은 일 | 내장 에이전트 | 질문 예시 |
 | --- | --- | --- |
-| 생성 모델 | Generative model에서 제공자·주소·모델 ID를 설정하고 연결을 시험합니다. | `llm_model_entry`에서 Ollama `granite4.1:8b`를 사용할 수 있습니다. |
-| 데이터 소스 | Data Sources에서 업무용 Oracle DB 연결을 등록합니다. | `lab` 연결 시험이 성공하고 `LAB@ORCLPDB2`의 객체가 보입니다. |
-| Select AI Framework | 등록한 DB 연결에서 Select AI 설정과 프로파일을 확인합니다. | `lab`을 선택했을 때 `POC_N3_AGENT_PROFILE`이 보입니다. |
-| Agent Builder | 입력·처리·출력 노드의 포트를 연결합니다. | Chat Input의 메시지가 기존 DB 팀의 Prompt로 전달됩니다. |
-| Playground | 저장한 플로우를 새 대화에서 시험합니다. | 최초 질문의 금액과 DB 실행 이력을 대조합니다. |
-| My Custom Flows | 내보내기, 가져오기, 버전 확인과 Publish를 수행합니다. | 운영에 가져온 플로우에서 팀·모델 참조를 다시 확인합니다. |
-| Integration options | 게시한 에이전트의 호출 정보와 인증 수단을 확인합니다. | 운영의 Agent ID와 키로 WLS에서 호출할 수 있습니다. |
+| 업무 문서에서 관련 내용을 찾아 답변 받기 | [RAG Agent](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/create-knowledge-agent.html) | “해외 출장 전에 어떤 서류를 제출해야 하나요?” |
+| 여러 자료를 조사해 출처와 함께 비교·정리하기 | [Deep Research RAG Agent](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/deep-data-research-agent.html) | “세 지역의 출장 규정을 비교하고 숙박비 예외 조항의 출처를 정리해 주세요.” |
+| 데이터베이스의 수치와 추세를 설명이나 차트로 살펴보기 | [Data Analysis Agent](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/create-data-analysis-agent.html) | “지난 1년간 부서별 출장비 추이를 월별 그래프로 보여 주세요.” |
+| 자연어를 SQL로 변환해 실행하고 조회 근거 확인하기 | [Deep NL2SQL](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/deep-nl2sql-agents.html) | “지난 분기에 출장 예산을 초과한 부서와 초과 금액을 조회하고 사용한 SQL을 보여 주세요.” |
 
-[Select AI 설정](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/select-ai.html) · [Agent Builder 구성 요소](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder-components.html) · [워크플로우 관리와 외부 호출](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)
+**데이터의 형태와 원하는 결과**를 함께 고려하면 선택이 쉽습니다. 예를 들어 같은 출장비 질문이라도 규정의 근거가 필요하면 문서를 검색하고, 실제 지출액이 필요하면 데이터베이스를 조회합니다. Deep NL2SQL의 **Agent activity**에서는 생성한 SQL과 처리 단계를 확인할 수 있습니다.
 
-**연결 시험을 두 곳에서 수행합니다.** PAF의 모델 연결 시험은 PAF에서 Ollama로 가는 경로를 확인합니다. DB 팀의 프롬프트와 SQL 생성은 DB 프로파일 설정에도 의존합니다. PAF의 모델 시험만 성공했다면 DB 팀을 새 대화에서 한 번 더 실행해야 합니다.
+## 2. 모델과 데이터 소스 연결
 
-## 2. 질문에 맞는 실행 방식 선택
+에이전트가 어떤 정보를 참조하고 어떻게 처리할지는 모델과 데이터 소스 설정에 따라 달라집니다.
 
-| 요구 사항 | 사용할 기능 | 적용 범위 |
+- **생성 모델**은 질문의 의도를 해석하거나 자료를 요약하고 답변을 작성합니다.
+- **임베딩 모델**은 질문과 문서의 내용을 벡터로 표현합니다. 이를 활용하면 검색어와 표현이 다른 문장도 의미가 가까우면 찾을 수 있습니다.
+- **데이터 소스**는 에이전트가 참조할 정보의 위치와 접근 방법을 정의합니다. 데이터베이스, 파일, 웹사이트, REST API, SharePoint, Confluence, 오브젝트 스토리지 등을 연결할 수 있습니다.
+
+[LLM Management](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/llm-management.html)에서 모델 연결을 관리합니다. 기능에 따라 필요한 모델과 지원하는 제공자가 다릅니다.
+
+### 문서 검색과 DB 조회는 어떻게 다른가요?
+
+| 구분 | 문서 검색 | 데이터베이스 조회 |
 | --- | --- | --- |
-| 기존 Select AI Agent 팀에 질문 전달 | **In-Database Team** 노드에서 기존 팀 선택 | 이 앱의 기본 방식입니다. 팀의 도구와 태스크가 DB에 이미 있어야 합니다. |
-| 테이블·뷰를 고르고 SQL과 결과를 검토하며 대화 | **Deep NL2SQL** 내장 에이전트 | 선택적으로 게시한 Business Knowledge Graph를 연결할 수 있습니다. |
-| 호환되는 플로우를 승인된 PDB 안에서 실행 | **DB Agent Engine** | 지원 노드, 실행 DB, 모델과 준비 상태를 별도로 확인합니다. 단일 In-Database Team 노드 연결과 실행 범위가 다릅니다. |
-| 문서 근거를 찾아 응답 | **Ingestion Service**, **RAG Agent**, **Vector Search** | 문서를 수집하고 검색할 콘텐츠를 준비한 뒤 검색 결과를 다음 노드에 전달합니다. |
-| 기존 업무 함수나 외부 서비스 사용 | **Oracle PL/SQL Executor**, **MCP**, **A2A** | 허용할 함수, 도구 또는 외부 에이전트와 인증 범위를 정합니다. |
+| 준비 | [Ingestion Service](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/ingestion-service.html)로 문서에서 검색할 내용을 추출하고 출처 정보를 보관합니다. | 데이터베이스 연결을 등록하고 조회할 테이블·뷰와 접근 범위를 정합니다. |
+| 질문 처리 | 검색 증강 생성(RAG)은 질문과 관련된 내용을 검색해 생성 모델에 답변 근거로 제공합니다. | Deep NL2SQL은 질문에 맞는 SQL을 생성하고 실행합니다. |
+| 결과 검토 | 인용한 원문이 답변을 뒷받침하는지, 검색 대상이 최신인지 확인합니다. | 실제 SQL의 필터, 조인, 집계 기준과 결과를 확인합니다. |
 
-[26.10 기능 변경 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/whats-new.html) · [노드별 구성 방법](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder-components.html)
+수집한 문서 집합은 여러 에이전트가 재사용할 수 있습니다. 워크플로우의 **Vector Search** 노드에서 검색한 내용을 다음 단계로 전달하거나 에이전트가 호출할 도구로 제공할 수도 있습니다. [Vector Search 노드 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder-components.html)
 
-## 3. 지식·메모리·관측
+## 3. Agent Builder로 업무 흐름 설계
 
-- **업무 지식** — Annotation Workbench에서 테이블과 컬럼의 업무 의미를 설명하고 Knowledge Workbench에서 업무 지식을 관리할 수 있습니다. 이번 예제의 표준화 사전과 RDF/OWL 그래프는 기존 DB POC에서 구축한 자산입니다.
-- **메모리** — Agent Memory는 대화에서 추출한 정보를 이후에 활용합니다. Memory Workbench에서는 Deep NL2SQL이 저장한 확인 답변을 검토할 수 있습니다. 이 실습은 PAF 초기 설정에서 임베딩 모델과 Agent Memory를 건너뛰었습니다.
-- **실행 관측** — Observability에서 세션과 추적을 찾아 지연된 단계를 확인합니다. 같은 질문을 DB의 `TEAM_EXEC_ID`로 좁혀 태스크와 도구 결과를 확인하면 화면 응답과 DB 실행을 구분할 수 있습니다. [Oracle 26.10 기능 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/whats-new.html)
+[Agent Builder](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)에서는 입력, 모델 호출, 검색, 도구 실행, 조건 분기, 출력 등의 작업을 **노드**로 배치합니다. 노드의 출력과 다음 노드의 입력을 연결하면 어떤 정보를 어느 단계에 전달할지 정할 수 있습니다.
 
-### 대화 식별자는 어디에서 쓰나요?
+예를 들어 하나의 채팅 창에서 출장 규정과 지출 내역을 모두 문의할 수 있도록 다음과 같이 설계할 수 있습니다.
 
-| 식별자 | 발급·관리 위치 | 쓰임 |
-| --- | --- | --- |
-| `requestId` / `job` | 브라우저와 WLS | 한 질문을 접수하고 같은 처리 결과를 조회합니다. |
-| `thread` | WLS 웹 세션 | 후속 질문을 같은 에이전트의 대화와 연결합니다. |
-| `roomId` | 운영 PAF REST 응답 | WLS가 다음 질문에 전달합니다. 새 대화에서는 생략합니다. |
-| `CONVERSATION_ID` | Oracle AI Database | DB 도구가 같은 대화의 원래 질문과 실행 맥락을 찾습니다. |
-| `TEAM_EXEC_ID` | Oracle AI Database | 팀을 한 번 실행한 이력과 소속 태스크·도구를 조회합니다. |
+```mermaid
+flowchart TD
+    Q["사용자 질문"] --> C{"질문 의도 분류"}
+    C -->|규정 문의| D["규정 문서 검색"]
+    C -->|지출 문의| S["지출 데이터 조회"]
+    C -->|조건 부족| F["필요한 기간이나 부서 확인"]
+    D --> R["근거를 반영해 답변 작성"]
+    S --> R
+    R --> O["채팅 화면에 표시"]
+    F --> O
+```
 
-기존 대화를 이어가는 데 필요한 ID와 장기 메모리는 역할이 다릅니다. 화면에서 **새 대화**를 누르거나 다른 에이전트를 선택하면 다음 질문은 새 대화로 전송됩니다. 이 동작이 기존 서버 기록을 삭제하지는 않습니다.
+위 그림은 기능을 조합한 설계 예시입니다. 실제로 사용할 데이터 소스와 도구, 분기 조건은 업무에 맞게 지정합니다.
 
-## 4. 기본 기능과 프로젝트 구현의 경계
+| 기능 | 활용 방법 |
+| --- | --- |
+| [Template Gallery](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/template-gallery.html) | 질문 의도에 따른 분기, 도구 호출, 여러 에이전트의 협업 예제를 가져와 수정합니다. |
+| Playground | 워크플로우에 질문을 보내 노드 간 데이터 전달과 최종 응답을 시험합니다. |
+| [Prompt Lab](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/prompt-lab.html) | 같은 입력에 대해 프롬프트, 모델, 생성 설정을 바꿔 응답을 비교합니다. |
+| [Datasets](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/use-datasets.html) | 샘플 데이터를 가져와 업무 데이터 연결 전에 에이전트 동작을 실험합니다. |
 
-PAF가 제공하는 기능은 플로우 작성, 이관, Publish와 외부 호출입니다. 웹앱의 에이전트 선택 목록, 비동기 접수와 결과 조회, 역할 매핑은 이 프로젝트에서 구현했습니다. 운영 PAF에 Publish한 뒤에도 **WLS에 등록한 에이전트만** 선택 목록에 나타납니다. [WLS 구현과 점검](./PAF_WORKFLOW_TO_WLS.md)
+### Oracle AI Database와 연동하는 방법
+
+- **[Select AI Framework](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/select-ai.html)**에서 Oracle Database 연결과 Select AI 설정을 관리합니다. Agent Builder의 **In-Database Team** 노드를 사용하면 DB에 정의한 에이전트 팀을 워크플로우의 한 단계로 호출할 수 있습니다.
+- **[DB Agent Engine](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/in-db-executor.html)**은 호환되는 워크플로우를 승인된 Oracle AI Database의 플러거블 데이터베이스(PDB) 안에서 실행합니다. 실행 대상 DB를 지정하고 모델과 노드의 호환성을 검증한 뒤 활성화합니다.
+
+두 기능은 실행 범위가 다릅니다. 기존 DB 팀을 재사용하려면 In-Database Team을, 워크플로우 자체를 DB에서 실행하려면 DB Agent Engine의 지원 조건을 확인합니다.
+
+## 4. 업무 지식과 대화 메모리 관리
+
+“이번 분기 출장비”에서 **출장비에 어떤 항목을 포함하는지**는 조직의 업무 정의입니다. 반면 **사용자가 ‘우리 부서’라고 부르는 대상**은 대화 중에 확인할 수 있는 정보입니다. PAF는 업무 지식과 대화에서 얻은 정보를 각각 관리합니다.
+
+| 기능 | 관리하는 정보 |
+| --- | --- |
+| [Annotation Workbench](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/annotation-workbench.html) | 테이블·뷰·컬럼의 설명과 주석을 작성합니다. 예를 들어 금액 컬럼이 신청액인지 승인액인지 설명합니다. |
+| [Knowledge Workbench](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/knowledge-workbench.html) | 업무 개념과 규칙을 Business Knowledge Graph로 구성합니다. 그래프를 게시한 뒤 Deep NL2SQL에 연결하면 질문 해석과 SQL 생성에 이 정보를 활용할 수 있습니다. |
+| [AI Knowledge Store](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/ai-knowledge-store.html) | 연결한 DB 객체의 주석과 업무 지식 그래프 등 데이터의 의미를 설명하는 정보를 Oracle DB 스키마에 저장합니다. |
+| [Agent Memory](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/configure-agent-memory.html) | 활성화한 Agent Builder 워크플로우에서 이후 대화에 쓸 정보를 저장하고 검색합니다. 메모리는 사용자와 워크플로우별로 구분됩니다. |
+| [Memory Workbench](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/memory-workbench.html) | Deep NL2SQL이 질문의 의미를 확인하는 과정에서 저장한 답변을 검토하거나 에이전트에 필요한 메모리를 직접 등록·삭제합니다. |
+
+## 5. 외부 도구 연결과 에이전트 협업
+
+에이전트가 외부 기능을 직접 사용할지, 다른 에이전트에게 업무를 맡길지에 따라 연결 방법을 선택합니다.
+
+- **Oracle PL/SQL Executor**는 허용한 DB 프로시저나 함수를 도구로 연결합니다. 기존 업무 로직을 재사용할 때 적합합니다. [Agent Builder 노드](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder-components.html)
+- **[MCP(Model Context Protocol)](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/add-mcp-server.html)**는 외부 서버가 제공하는 도구를 에이전트에 연결합니다. 예를 들어 일정 조회 도구를 등록해 필요한 시점에 호출할 수 있습니다.
+- **[A2A(Agent2Agent)](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/a2a-agents.html)**는 서로 다른 애플리케이션의 에이전트가 협업할 때 사용합니다. 원격 에이전트에게 작업을 요청하거나 PAF에 게시한 워크플로우를 다른 에이전트가 호출하도록 구성할 수 있습니다.
+
+## 6. 게시, 외부 연동과 운영 관리
+
+| 기능 | 무엇을 할 수 있나요? |
+| --- | --- |
+| **[Publish](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)** | 검증한 워크플로우를 게시하고 지원되는 외부 호출 방법을 확인합니다. |
+| [REST API](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/rest-api-integration.html) · [Python SDK](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-factory-sdk.html) | 외부 애플리케이션에서 권한이 있는 에이전트를 실행하거나 지원되는 데이터 소스와 모델 연결을 관리합니다. 작업에 따라 지원하는 인증 방식이 다릅니다. |
+| **[Export / Import](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/export-import-flow.html)** | 하나 이상의 워크플로우를 암호화한 `.paf` 파일로 옮깁니다. 대상 환경에서 같은 계보의 워크플로우가 확인되면 새 버전으로 저장합니다. |
+| **[사용자 및 접근 관리](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/manage-users.html)** | 사용자와 그룹에 역할을 할당하고 공유 리소스의 접근 범위를 관리합니다. |
+| **[Observability](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/observability.html)** | 대시보드에서 실행 지표를 살펴보고 세션별 실행 기록을 따라가며 모델 호출, 검색, 도구 실행 단계의 지연과 오류를 확인합니다. |
+
+**Publish**는 워크플로우를 호출할 수 있게 게시하는 작업이고, **Export / Import**는 워크플로우를 다른 환경으로 옮기는 작업입니다. 이관한 워크플로우를 외부 앱에서 사용하려면 대상 환경의 연결과 권한을 확인하고 게시합니다.
+
+[다음 장에서 개발·운영 환경 구성과 워크플로우 이관 절차 보기](./PAF_PRODUCTION_CHAT.md)
