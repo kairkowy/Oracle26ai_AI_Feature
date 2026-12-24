@@ -1,5 +1,9 @@
 # Oracle Private Agent Factory 26.10.1 설치 및 실행
 
+[실습 목차](./README.md) · [운영 PAF로 이관](./PAF_PRODUCTION_CHAT.md) · [예제와 기준 SQL](./04_SELECT_AI_DNL2SQL.md)
+
+이 문서의 명령은 **개발 PAF**를 설치하고 진단할 때 사용합니다. 운영 인스턴스는 별도 OS 계정과 볼륨으로 구성했습니다. 개발용 Compose 재생성 명령을 운영 인스턴스에 적용하지 마세요.
+
 Oracle Linux에서 전용 OS 계정 `paf`와 rootless Podman으로 PAF를 실행합니다. **Production 모드**에서 기존 Oracle AI Database 26ai의 PDB를 저장소로 사용합니다. PAF 설치 화면에서 연결을 시험하기 전에 DB 서버에서 PDB와 저장소 계정의 권한을 준비합니다. [Oracle 배포 요건](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/prerequisites.html)
 
 **기존 환경에서 앱을 실행하려면** 8절의 새 채팅 절차를 사용합니다. 신규 설치는 1~6절, Ollama와 데이터 소스 등록은 7절, 커스텀 튜닝과 검증은 9~10절을 참고합니다. 부록에는 실제 적용한 패치, 파생 이미지 빌드와 복구 명령이 있습니다.
@@ -203,7 +207,7 @@ sudo -iu paf /home/paf/bin/paf-stop.sh
 
 ## 7. 모델과 데이터 소스 구성
 
-이 실습은 `LAB@ORCLPDB2`에 기존 판매 이력 POC와 `POC_H3_CHAIN_TEAM`이 준비된 환경을 사용합니다. PAF 저장소에는 앱 설정과 워크플로우가 저장됩니다. Agent Builder에서 팀을 조회하고 실행할 때는 별도로 등록한 데이터 소스 `lab`을 사용합니다. 실습에서는 두 연결 모두 `LAB` 계정을 사용했습니다.
+이 실습은 `LAB@ORCLPDB2`에 기존 판매 이력 POC와 `POC_H3_CHAIN_TEAM`이 준비된 환경을 사용합니다. PAF 저장소에는 앱 설정과 워크플로우가 저장됩니다. Agent Builder에서 팀을 조회하고 실행할 때는 별도로 등록한 데이터 소스 `lab`을 사용합니다. 초기 개발 실습은 두 연결에 `LAB` 계정을 사용했습니다. 운영 저장소는 `PAF_PROD`와 `AAI_RO_PAF_PROD`로 분리했습니다. 운영의 업무 데이터 소스 `lab`은 관리자가 따로 등록합니다.
 
 ### 7.1 Ollama 연결
 

@@ -1,365 +1,136 @@
-# PAF 워크플로우 이관부터 WebLogic 웹앱 배포까지
+# WLS 운영 채팅 앱 빌드·배포와 REST API 점검
 
-기존 판매 이력 조회 워크플로우를 대상 Oracle AI Database Private Agent Factory(PAF)에 이관하고, WebLogic Server(WLS)에서 실행하는 채팅 웹앱으로 연결하는 절차입니다. 실습은 PAF 26.10.1, Oracle AI Database 26ai, WebLogic Server 15.1.1, Oracle JDK 21을 사용합니다.
+[실습 목차](./README.md) · [개발·운영 이관](./PAF_PRODUCTION_CHAT.md) · [판매 이력 예제](./04_SELECT_AI_DNL2SQL.md)
 
-```mermaid
-flowchart LR
-    A["원본 PAF 워크플로우"] -->|Export| B[".paf 아카이브"]
-    B -->|Import| C["대상 PAF 워크플로우"]
-    C -->|Publish| D["Published Agent"]
-    E["React 화면 + Java 코드"] -->|Build| F["select-ai-agent.war"]
-    F -->|Deploy| G["WLS 웹앱"]
-    H["사용자"] -->|HTTPS| G
-    G -->|"REST API · message, roomId"| D
-    D --> I["LAB.POC_H3_CHAIN_TEAM"]
-```
+워크플로우를 추가할 때는 운영 PAF에서 Publish하고 WLS에 등록합니다. **채팅 앱 소스나 배포 설정을 변경할 때만 WAR를 다시 빌드합니다.** 이 문서는 기존 실습 서버의 WLS 15.1.1, JDK 21, `paf_domain`과 배포 스크립트를 기준으로 합니다.
 
-**`.paf`는 PAF가 가져오는 워크플로우 아카이브이고, `.war`는 별도 웹앱 소스로 빌드하는 Java 웹 애플리케이션입니다.** WLS에 배포한 웹앱은 PAF의 Agent ID와 API Key로 에이전트를 호출합니다. 워크플로우를 같은 PAF에서 계속 사용할 때는 2절부터 시작합니다.
+## 1. 대상 확인
 
-| 단계 | 이 실습에서 확인한 범위 |
-| --- | --- |
-| `.paf` 이관 | 다른 PAF로 옮길 때의 절차를 정리했습니다. 실습에서는 동일 PAF의 기존 워크플로우를 사용했습니다. |
-| PAF 실행 | Published Agent에 기준 질문을 보내 HTTP 200, 금액과 `roomId`를 확인했습니다. |
-| WAR 빌드 | TypeScript 검사, Java 컴파일, WAR 생성, `weblogic.appc` 오프라인 검사와 패키지 내용 확인을 완료했습니다. |
-| WLS 배포 | `paf-check.war`로 WLS → PAF HTTPS 연결을 확인했습니다. **업무 앱 `select-ai-agent.war`의 배포는 보류 중**입니다. 6~8절은 배포 시 실행할 절차입니다. |
+| 구분 | 운영 채팅 앱 | 비교용 JDBC 앱 |
+| --- | --- | --- |
+| WAR | `select-ai-agent.war` | `select-ai-direct.war` |
+| 웹 경로 | `/select-ai-agent/` | `/select-ai-direct/` |
+| 백엔드 | 운영 PAF REST API | WLS 데이터 소스 `jdbc/SelectAiLab` |
+| 대화 | WLS가 선택한 에이전트의 `roomId`를 유지 | DB 대화 ID를 직접 설정·해제 |
+| 검증 기록 | 배포·인증·빈 목록 차단, 전환은 테스트 데이터로 확인 | 첫 질문 성공, 후속 질문은 시간 초과 |
 
-## 1. 대상 워크플로우를 선택해 이관하기
+**빌드 폴더를 먼저 확인하세요.** 운영용 프로젝트는 `builds/select-ai-production`입니다. 예전 단일 에이전트 프로젝트 `builds/select-ai-agent`도 같은 이름의 WAR를 만듭니다. 아래 명령에서는 해당 폴더의 Node.js와 캐시만 빌려 씁니다. [과거 비교 실습과 진단 기록](./archive/WLS_POC.md)
 
-### 1.1 원본 PAF에서 Export
+## 2. 운영 PAF의 서비스 상태 확인
 
-1. **My Custom Flows**에서 이관할 워크플로우를 열고 구성을 저장합니다. 실습 대상은 `Chat Input → In-Database Team → Chat Output`으로 연결한 판매 이력 조회 플로우입니다.
-2. 목록에서 해당 항목의 체크박스만 선택합니다. **Import/Export → Export Selected**를 클릭합니다.
-3. 아카이브 암호를 지정하고 **Export**를 누릅니다. 생성되는 파일 이름은 `exported_flows_<날짜>_<시간>.paf` 형식입니다. 이 암호는 가져올 때 필요합니다.
-4. 파일과 암호는 따로 보관합니다. 워크플로우 아카이브, 암호, API Key는 소스 저장소와 WAR에 포함하지 않습니다.
-
-### 1.2 대상 PAF에서 Import
-
-1. 대상 PAF의 **My Custom Flows → Import/Export → Import Flows**를 선택합니다.
-2. `.paf` 파일을 올리고 내보낼 때 사용한 암호를 입력한 뒤 가져오기를 실행합니다.
-3. 완료 알림에 표시되는 신규 생성 및 업데이트 수를 확인합니다. PAF는 워크플로우의 계보 메타데이터로 기존 항목을 식별합니다. 일치하면 기존 워크플로우의 새 버전으로 저장합니다. 가져오기 전에 대상 버전을 기록해 두면 복구할 때 사용할 수 있습니다.
-4. 대상 플로우를 열고 DB 연결과 팀, 모델 등 참조 리소스를 확인합니다. 대상 서버의 PAF 커스텀 이미지와 DB의 POC 객체는 각각 별도로 준비합니다. [Oracle 워크플로우 내보내기 및 가져오기](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/export-import-flow.html)
-
-## 2. 대상 PAF에서 테스트하고 Publish하기
-
-| 확인 위치 | 실습 설정 |
-| --- | --- |
-| Data Sources | `lab` → `LAB@ORCLPDB2` |
-| Settings → Select AI Framework | 기존 프로파일 `POC_N3_AGENT_PROFILE` |
-| In-Database Team | `Choose Existing` → `lab` → `POC_H3_CHAIN_TEAM` |
-| Prompt | Chat Input의 Message 출력을 연결 |
-| Chat Output | In-Database Team의 결과를 연결 |
-
-1. **Playground**에서 새 채팅을 열고 “야구용품을 구매한 미국 여성 고객의 총 구매금액은?”을 전송합니다. 실습 데이터의 기준 금액은 **6,063,776.96**입니다.
-2. 팀 조회에서 `long_term_memory_length` 오류가 나거나 표준화 도구가 `CONVERSATION_REQUIRED`를 반환하면 대상 PAF의 SDK 보정과 DB 세션 초기화 설정을 먼저 확인합니다. 실습의 세션 보정은 `LAB`, `ORCLPDB2`, `POC_H3_CHAIN_TEAM`이 모두 일치할 때 적용됩니다.
-3. **My Custom Flows**에서 검증한 워크플로우를 열어 **Publish**합니다.
-4. 채팅 화면의 **Integration options → Agent ID SDK**에서 **대상 환경의 Agent ID**를 확인합니다. **API Key → Generate API key**로 해당 에이전트의 키를 발급하고 안전하게 보관합니다. API Key 메뉴에는 관리자 또는 편집자 권한이 필요합니다.
-5. **Sample Code**에서 호출 URL의 `/agents/<agent_id>/run` 부분을 대조합니다. 다른 환경으로 이관한 경우 해당 대상에서 확인한 값으로 설정합니다. [Oracle Published Agent 외부 연동](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/agent-builder.html)
-
-## 3. WLS 서버의 연동 정보 준비
-
-이 예제는 PAF와 WLS가 같은 Linux 서버에 있습니다. 브라우저는 WLS의 HTTPS 8443으로 접속하고, Java는 `https://127.0.0.1:8080/agentFactory/`로 PAF를 호출합니다. 별도 PAF 서버를 사용하면 `PafClient.java`의 호스트와 포트를 수정하고 해당 호스트 인증서를 신뢰하도록 구성한 후 WAR를 다시 빌드합니다.
-
-관리 계정에서 `sudo -iu weblogic`으로 전환합니다. 아래 명령은 모두 `weblogic` 계정에서 실행합니다.
+`opc`의 SSH 세션에서 필요한 명령을 한 개씩 실행합니다. 개발 PAF 기동은 [개발 설치 가이드](./INSTALL.md)를 따릅니다.
 
 ```bash
-export WLS_BASE=/data/ai-platform/weblogic
-export JAVA_HOME="$WLS_BASE/jdk"
-export ORACLE_HOME="$WLS_BASE/oracle_home"
-export PATH="$JAVA_HOME/bin:$PATH"
-cd "$WLS_BASE"
-umask 077
-install -d -m 700 config
+sudo -iu weblogic /home/weblogic/bin/paf-prod-status.sh
+sudo -iu weblogic /home/weblogic/bin/paf-agent list
 ```
 
-| 파일 | 용도 |
-| --- | --- |
-| `config/paf-agent.id` | 서버에서 읽을 대상 Agent ID 한 줄 |
-| `config/paf-agent.key` | 에이전트 전용 API Key 한 줄. `Bearer ` 접두사는 Java에서 추가 |
-| `config/paf.crt` | PAF HTTPS 연결을 검증하는 실습 서버의 공개 인증서 |
-| `config/wls.crt` | WLS 웹앱 HTTPS 응답을 점검할 때 사용하는 공개 인증서 |
-
-실습 서버에는 위 파일이 준비돼 있습니다. 신규 서버에서는 신뢰할 수 있는 경로로 PAF 인증서를 확보해 `config/paf.crt`에 설치합니다. 인증서의 SAN에는 Java가 연결할 호스트 이름 또는 IP가 포함되어야 합니다. 연결 확인은 다음과 같습니다.
+실습에서는 `paf-prod.service`에서 `active`와 `enabled`를 확인했습니다. 에이전트 목록은 등록 전에는 비어 있습니다. 다음 명령은 실제 중지 또는 기동이 필요할 때만 실행합니다.
 
 ```bash
-curl --cacert config/paf.crt -fsS -o /dev/null -w 'PAF HTTP %{http_code}\n' \
-  https://127.0.0.1:8080/agentFactory/
+sudo -iu weblogic /home/weblogic/bin/paf-prod-stop.sh
+sudo -iu weblogic /home/weblogic/bin/paf-prod-start.sh
 ```
 
-```text
-PAF HTTP 200
+운영 PAF는 `weblogic`의 사용자 서비스와 linger로 자동 시작하도록 설정했습니다. `/data/ai-platform`이 마운트돼야 합니다. 이 서버에서 최초 재기동 시 컨테이너 내부 설정 파일의 쓰기 권한 오류가 발생해 Rootless 컨테이너에 `DAC_OVERRIDE`를 추가하고 기존 운영 볼륨으로 재기동했습니다. 이는 해당 이미지의 실습 조치입니다. 초기 컨테이너 `paf-prod-bootstrap`은 정지 상태로 보관합니다. 같은 볼륨에서 두 컨테이너를 동시에 기동하지 않습니다.
+
+## 3. 요청이 지나가는 두 API
+
+### 브라우저 → WLS
+
+사용자는 HTTPS로 로그인하며 `SelectAiUsers` 그룹을 웹앱의 `chat-user` 역할에 매핑합니다. 기준 경로는 `/select-ai-agent/`입니다. 아래에서 `sales`는 관리자가 등록할 수 있는 별칭의 예입니다.
+
+| 요청 | 본문 또는 반환값 | 의미 |
+| --- | --- | --- |
+| `GET api/chat` | `{"agents":[{"alias":"sales","name":"판매 이력 분석"}]}` | 등록한 별칭과 표시 이름만 반환 |
+| `POST api/chat` | `{"agent":"sales","requestId":"<새 UUID>","message":"<질문>"}` | 작업을 접수하고 HTTP 202와 `job` 반환 |
+| `POST api/chat` | `{"agent":"sales","poll":"<job>"}` | 처리 중 HTTP 202, 완료 시 HTTP 200과 `message`·`thread` 반환 |
+| 후속 질문 | 새 요청 ID, 같은 별칭과 이전 `thread` 포함 | 같은 에이전트의 대화를 이어감 |
+
+POST에는 `Content-Type: application/json`과 `X-Select-AI-Chat: 1`이 필요합니다. 한 세션은 한 번에 한 작업을 처리합니다. 브라우저는 약 2.5초마다 처리 결과를 확인합니다. 조회 요청마다 PAF에 원래 질문을 다시 보내지는 않습니다.
+
+### WLS → 운영 PAF
+
+`PafClient.java`는 운영 서버의 등록 파일에서 ID와 키를 읽고 다음과 같이 호출합니다. 실제 키는 서버에서만 사용합니다. 아래는 요청 형식입니다.
+
+```http
+POST /agentFactory/v1/integrations/agents/<운영-Agent-ID>/run HTTP/1.1
+Host: 127.0.0.1:8081
+Authorization: Bearer <운영-API-Key>
+Content-Type: application/json
+
+{"message":"야구용품을 구매한 미국 여성 고객의 총 구매금액은?"}
 ```
 
-Agent ID와 API Key를 새로 등록하거나 교체할 때만 다음을 실행합니다. 실습 서버의 `bin/configure-paf-key`는 입력값을 화면에 표시하지 않고 임시 파일을 거쳐 키를 교체합니다. 셸 이력에 키를 직접 입력하지 않습니다.
+첫 질문에서는 `roomId`를 생략합니다. 성공한 응답의 `message`는 화면에 표시하고 `roomId`는 서버의 웹 세션에 보관합니다. 같은 대화의 후속 요청은 아래 형태입니다.
+
+```json
+{"message":"같은 조건으로 남성 고객의 총 구매금액은?","roomId":"<직전 운영 PAF 응답의 roomId>"}
+```
+
+이 프로젝트의 호출 제한은 840초입니다. `PafClient.java`의 운영 주소는 `https://127.0.0.1:8081`로 고정했습니다. 운영 PAF와 WLS를 서로 다른 서버로 분리하면 대상 호스트와 인증서의 SAN을 확인하고 클라이언트 주소를 변경해 재빌드합니다. 등록 디렉터리 `paf-prod/config/agents`는 권한 700, 각 파일은 600입니다. 인증서 교체 시 지문을 확인하고 `paf-prod/config/paf.crt`를 갱신합니다.
+
+## 4. 빌드와 WebLogic 검사
+
+기존 실습 서버의 `weblogic` 계정에서 실행합니다. 이 명령은 서버에 준비된 소스, npm 캐시, JDK, WLS를 사용합니다. 신규 서버에서는 먼저 운영 채팅 소스 패키지와 동일한 도구를 준비합니다.
 
 ```bash
-read -r -p 'Agent ID: ' agent_id
-printf '%s\n' "$agent_id" > config/paf-agent.id
-chmod 600 config/paf-agent.id
-bin/configure-paf-key
-stat -c '%a %U %n' config/paf-agent.id config/paf-agent.key
-```
-
-```text
-600 weblogic config/paf-agent.id
-600 weblogic config/paf-agent.key
-```
-
-신규 서버에 실습 스크립트가 없으면 다음 명령으로 같은 형식의 키 파일을 만듭니다.
-
-```bash
-(
-  set -eu
-  umask 077
-  temp_key=$(mktemp config/.paf-key.XXXXXX)
-  trap 'rm -f -- "$temp_key"' EXIT
-  read -r -s -p 'PAF API Key: ' agent_key
-  printf '\n'
-  test -n "$agent_key"
-  printf '%s\n' "$agent_key" > "$temp_key"
-  unset agent_key
-  mv -T "$temp_key" config/paf-agent.key
-)
-```
-
-웹앱은 초기화할 때 Agent ID와 인증서를 읽고 매 요청마다 키 파일을 읽습니다. 같은 Agent의 키 교체는 다음 요청부터 적용됩니다. Agent ID나 인증서를 바꾼 경우에는 웹앱을 다시 로드하고 새 대화를 시작합니다.
-
-## 4. WAR 빌드 전 REST API 검증
-
-`POST /agentFactory/v1/integrations/agents/{agent_id}/run`에 첫 질문은 `message`만 보내고 후속 질문에는 첫 응답의 `roomId`를 함께 보냅니다. PAF의 `roomId`와 DB 팀의 `CONVERSATION_ID`, `TEAM_EXEC_ID`는 각각 용도가 다릅니다. [Oracle Agent Factory REST API](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/rest-api-integration.html)
-
-실습 서버에서 `bin/test-paf-agent`를 사용해 기준 질문을 보낸 결과입니다. 이 스크립트는 실습 당시의 Agent ID를 사용합니다. 다른 대상에서는 아래 예제처럼 설정 파일에서 ID를 읽습니다.
-
-```text
-HTTP: 200 roomId present: True seconds: 186
-Baseline match: True
-```
-
-```bash
-cd "$WLS_BASE"
-python3.12 - <<'PY'
-import json
-import ssl
-import urllib.request
-from pathlib import Path
-
-config = Path("config")
-agent = (config / "paf-agent.id").read_text().strip()
-key = (config / "paf-agent.key").read_text().strip()
-url = f"https://127.0.0.1:8080/agentFactory/v1/integrations/agents/{agent}/run"
-tls = ssl.create_default_context(cafile=str(config / "paf.crt"))
-
-def ask(question, room=None):
-    payload = {"message": question}
-    if room:
-        payload["roomId"] = room
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, context=tls, timeout=540) as response:
-        body = json.load(response)
-        print(response.status, body["message"], "roomId present:", bool(body.get("roomId")))
-        return body["roomId"]
-
-room = ask("야구용품을 구매한 미국 여성 고객의 총 구매금액은?")
-# 같은 대화를 이어갈 때만 다음 줄을 실행합니다.
-# ask("같은 조건으로 남성 고객의 총 구매금액은?", room)
-PY
-```
-
-기준 질문은 186초가 걸렸습니다. 샘플의 120초 제한을 그대로 사용하면 정상 실행 중에도 클라이언트가 먼저 종료될 수 있습니다. 실습 앱의 Java 요청 제한은 540초, 브라우저 대기 제한은 570초입니다. 중간 프록시가 있으면 해당 경로의 응답 제한 시간도 점검합니다.
-
-## 5. 채팅 웹앱을 WAR로 빌드하기
-
-빌드는 JDK와 웹 빌드 도구가 설치된 개발 PC, 빌드 서버 또는 WLS 호스트의 별도 작업 디렉터리에서 수행할 수 있습니다. 실습에서는 WLS 호스트의 `builds/select-ai-agent`에서 Node.js 22, React, TypeScript, esbuild, JDK 21을 사용했습니다. WLS 도메인은 빌드에 참여하지 않습니다.
-
-### 5.1 소스와 연동 구조
-
-이 절은 실습용 소스 묶음 `select-ai-agent-src.tar.gz` 또는 서버에 준비한 소스 디렉터리를 사용합니다. 이미 빌드한 `select-ai-agent.war`를 전달받았다면 5.3절에서 파일을 확인합니다.
-
-```text
-select-ai-agent/
-├── package.json, package-lock.json, tsconfig.json
-├── ui/chat.tsx, ui/chat.css
-├── java/lab/paf/PafClient.java
-├── java/lab/paf/ChatServlet.java
-├── web/index.html
-├── web/WEB-INF/web.xml
-├── web/WEB-INF/weblogic.xml
-└── build.sh
-```
-
-| 구성 | 역할 |
-| --- | --- |
-| `chat.tsx` | 질문 입력, 새 대화, 답변 복사, 응답 대기 시간 표시 |
-| `ChatServlet.java` | `POST /select-ai-agent/api/chat` 처리. 사용자별 HTTP 세션에서 대화 식별자와 PAF `roomId`를 연결 |
-| `PafClient.java` | 서버 설정에서 Agent ID와 키를 읽고, 인증서를 검증한 뒤 PAF를 HTTPS로 호출 |
-| `web.xml` | HTTPS, BASIC 로그인, 30분 세션, `chat-user` 역할 적용 |
-| `weblogic.xml` | 컨텍스트 경로 `/select-ai-agent`와 WLS 그룹 `PafChatUsers` 매핑 |
-
-브라우저는 `message`와 같은 대화를 이어갈 때 사용할 `thread`를 웹앱으로 보냅니다. Java가 현재 세션에서 해당 `thread`에 연결된 `roomId`를 찾아 PAF 요청을 만듭니다. **새 대화**는 `thread` 없이 시작합니다. PAF 호출은 API Key를 발급한 사용자 권한으로 실행됩니다. WLS 그룹은 이 웹앱을 사용할 수 있는 사용자를 제어합니다.
-
-### 5.2 빌드 명령
-
-실습 서버에 이미 구성된 작업 폴더에서 실행합니다. 새 환경에서는 소스 묶음을 빈 디렉터리에 `tar -xzf select-ai-agent-src.tar.gz`로 풀고 `package.json`이 있는 위치에서 시작합니다. 3절의 `JAVA_HOME`과 `ORACLE_HOME`을 확인합니다.
-
-```bash
-cd "$WLS_BASE/builds/select-ai-agent"
-# 실습 서버의 프로젝트 전용 Node.js를 사용합니다.
-export PATH="$PWD/toolchain/bin:$JAVA_HOME/bin:$PATH"
-node --version
-javac -version
-test -r "$ORACLE_HOME/wlserver/server/lib/jakarta.jakartaee-api-9.1.0.jar"
-npm ci --ignore-scripts --no-audit --no-fund
+set -eu
+cd /data/ai-platform/weblogic
+export JAVA_HOME="$PWD/jdk"
+export ORACLE_HOME="$PWD/oracle_home"
+export PATH="$JAVA_HOME/bin:$PWD/builds/select-ai-agent/toolchain/bin:$PATH"
+cd builds/select-ai-production
+npm ci --offline --ignore-scripts --no-audit --no-fund \
+  --cache "$PWD/../select-ai-agent/toolchain/npm-cache"
 bash build.sh
-```
-
-`build.sh`는 TypeScript 타입을 검사하고 React 코드를 `web/chat.js`와 `web/chat.css`로 번들링합니다. `javac --release 21`은 WLS의 Jakarta EE 9.1 API를 참조해 Java 클래스를 컴파일합니다. `jar`가 화면과 `WEB-INF`를 합쳐 `dist/select-ai-agent.war`를 만듭니다. 실행 시 Node.js는 필요하지 않습니다.
-
-폐쇄망에서는 인터넷에 연결할 수 있는 빌드 환경에서 의존성을 먼저 준비합니다. 동일 OS와 아키텍처에서 검증한 npm 캐시를 사용하면 `npm ci --offline --ignore-scripts --cache <캐시_경로>`로 설치할 수 있습니다. 완성된 WAR만 WLS로 전달하는 경우에는 대상 서버의 npm 설치를 생략합니다.
-
-### 5.3 배포 전 오프라인 검사
-
-```bash
-cd "$WLS_BASE/builds/select-ai-agent"
-jar tf dist/select-ai-agent.war
 mkdir -p validation
-java -Xmx512m -cp "$ORACLE_HOME/wlserver/server/lib/weblogic.jar" \
-  weblogic.appc -output "$PWD/validation/checked-$(date +%s).war" \
-  "$PWD/dist/select-ai-agent.war"
+java -cp "$ORACLE_HOME/wlserver/server/lib/weblogic.jar" weblogic.appc \
+  -output validation/checked.war dist/select-ai-agent.war
 sha256sum dist/select-ai-agent.war
 ```
 
-`index.html`, `chat.js`, `chat.css`, `WEB-INF/classes/lab/paf/`의 클래스와 두 배포 설명자를 확인합니다. `appc`는 별도 검사본을 생성합니다. 배포할 원본은 `dist/select-ai-agent.war`입니다. 실습에서 최종 빌드한 **84,928바이트** 파일의 SHA-256은 다음과 같습니다.
+기록된 배포본의 SHA-256은 `c5c3acf141019a323bfc12f698c6d2788faeec8b443298180ee0c3beb8b9c4b1`입니다. 재빌드 시 값이 달라질 수 있으므로 새 배포본과 서버에 복사한 WAR를 서로 대조합니다.
+
+## 5. 배포와 복구
+
+실행 중인 질문이 끝난 뒤 이전 WAR를 보관합니다. 이 서버에 설치한 `bin/deploy-war`가 AdminServer에 배포하거나 기존 앱을 갱신합니다.
+
+```bash
+set -eu
+cd /data/ai-platform/weblogic
+backup="builds/select-ai-production/validation/backup-$(date +%Y%m%d%H%M%S).war"
+if test -f apps/select-ai-agent.war; then
+  cp -p apps/select-ai-agent.war "$backup"
+  printf '%s\n' "$backup"
+fi
+install -m 600 builds/select-ai-production/dist/select-ai-agent.war apps/select-ai-agent.war
+cmp builds/select-ai-production/dist/select-ai-agent.war apps/select-ai-agent.war
+bin/deploy-war select-ai-agent
+```
 
 ```text
-1c1ccd720cbfd552189e32646ca519b505592fbf3f8bf68a5913975b3884d819
+DEPLOYMENT select-ai-agent STATE_ACTIVE
 ```
 
-위 값은 이번에 전달한 파일을 비교할 때 사용합니다. 재빌드하면 ZIP 항목의 시각 등에 따라 값이 달라질 수 있습니다. 서버와 PC에 같은 파일을 복사한 경우 양쪽 체크섬을 비교합니다.
+실제 배포 후 로그인 전 HTTP 401과 로그인 후 HTTP 200을 확인했습니다. 운영 에이전트 등록 전에는 목록이 비어 있고 전송 버튼이 비활성화되며 직접 보낸 실행 요청에는 HTTP 503을 반환했습니다.
 
-## 6. WLS에 배포하기 전 계정과 경로 준비
-
-**여기부터는 배포 승인 후 진행합니다.** 실습 WLS는 단일 `AdminServer` 도메인 `paf_domain`을 사용합니다. 웹앱 HTTPS는 `8443`, 관리 채널은 서버 내부 `9002`입니다. 다른 환경에서는 실제 대상 서버 또는 클러스터를 선택합니다.
-
-1. WLS 관리자가 WebLogic Remote Console에서 해당 도메인의 보안 영역을 엽니다. 실습의 기본 보안 영역은 `myrealm`입니다.
-2. 인증 공급자에 `PafChatUsers` 그룹을 만들고 웹앱용 일반 사용자를 이 그룹에 추가합니다. 이미 연결된 외부 디렉터리를 사용하는 경우 WLS에서 같은 그룹을 확인할 수 있어야 합니다.
-3. `WEB-INF/weblogic.xml`의 `chat-user` 역할에 `PafChatUsers`가 매핑됐는지 확인합니다. 브라우저 로그인에는 이 그룹의 사용자 계정을 사용합니다. [Oracle 웹앱 보안](https://docs.oracle.com/en/middleware/standalone/weblogic-server/15.1.1/scprg/thin_client.html)
-4. OS 관리 계정에서 WLS 상태를 확인합니다. 중지되어 있으면 실습용 `sudo -iu weblogic /home/weblogic/bin/wls-start.sh`로 시작합니다. 운영 중인 WLS에 WAR를 올릴 때는 서버 전체를 재기동할 필요가 없습니다.
-
-```bash
-systemctl is-active paf-wls.service
-sudo -iu weblogic
-export WLS_BASE=/data/ai-platform/weblogic
-cd "$WLS_BASE"
-test -s config/paf-agent.id
-test -s config/paf-agent.key
-test -s config/paf.crt
-test -s builds/select-ai-agent/dist/select-ai-agent.war
-```
-
-## 7. WAR 배포와 사용자 검증
-
-### 7.1 실습 서버의 WLST 스크립트로 배포
-
-`bin/deploy-war`와 `bin/deploy-war.py`는 실습 서버에 준비한 배포 도구입니다. `apps/<앱 이름>.war`를 찾아 내부 관리 채널로 접속합니다. 처음 설치할 때는 `deploy`, 이미 등록된 앱에는 `redeploy`를 사용합니다. `apps`에 파일을 복사한 다음 반드시 배포 명령을 실행합니다.
-
-```bash
-(
-  set -eu
-  cd /data/ai-platform/weblogic
-  umask 077
-  app=select-ai-agent
-  artifact="builds/$app/dist/$app.war"
-  test -s "$artifact"
-  mkdir -p backups
-  if test -f "apps/$app.war"; then
-    backup="backups/$app-$(date -u +%Y%m%d%H%M%S).war"
-    cp -p "apps/$app.war" "$backup"
-    echo "Backup $backup"
-  fi
-  install -m 600 "$artifact" "apps/$app.war.new"
-  cmp "$artifact" "apps/$app.war.new"
-  mv -T "apps/$app.war.new" "apps/$app.war"
-  bin/deploy-war "$app"
-)
-```
-
-예상 완료 메시지는 `DEPLOYMENT select-ai-agent STATE_ACTIVE`입니다. 일반 WLS 환경에서는 WebLogic Remote Console의 애플리케이션 배포 화면에서 WAR를 선택하고 대상 서버를 지정해 변경을 활성화한 다음 앱 상태가 `Active`인지 확인합니다. [Oracle WLS 배포 절차](https://docs.oracle.com/en/middleware/standalone/weblogic-server/15.1.1/depgd/deploy.html)
-
-### 7.2 접속과 질문 확인
-
-1. `https://<WLS 호스트>:8443/select-ai-agent/`를 열고 `PafChatUsers` 사용자의 계정으로 로그인합니다. 실습 서버의 자체 서명 인증서를 사용하는 경우 신뢰할 수 있는 경로에서 인증서를 받아 호스트 이름과 신뢰 상태를 확인합니다.
-2. 첫 화면에서 기준 예시를 선택한 뒤 전송합니다. 입력란의 `Enter`는 전송, `Shift + Enter`는 줄바꿈입니다.
-3. 답변이 `6,063,776.96`과 일치하는지 확인합니다. 같은 채팅에서는 이전 `roomId`가 재사용됩니다. **새 대화**를 눌러 다시 질문하면 새 대화로 처리됩니다.
-4. 로그인 전 접근 거부, 권한이 없는 사용자 접근 거부, 정상 사용자 질문, 새 대화, 같은 대화의 후속 질문을 각각 확인합니다. `/paf-check/`의 HTTP 200은 WLS와 PAF 간 HTTPS 연결을 확인하는 용도입니다.
-
-다음 명령은 인증된 사용자의 첫 화면 응답을 확인합니다. `<인증서에 등록된 WLS 호스트>`를 실제 호스트로 바꿉니다. `curl`이 비밀번호를 별도로 요청합니다.
+복구할 때는 이전 단계에서 확인한 백업 경로를 지정합니다. 되돌릴 대상이 운영 다중 에이전트 버전인지 먼저 확인합니다.
 
 ```bash
 cd /data/ai-platform/weblogic
-read -r -p 'WLS application user: ' chat_user
-curl --cacert config/wls.crt --user "$chat_user" -sS -o /dev/null \
-  -w 'Web UI HTTP %{http_code}\n' \
-  'https://<인증서에 등록된 WLS 호스트>:8443/select-ai-agent/'
-```
-
-## 8. 실행 이력, 오류 확인과 복구
-
-### 8.1 실제 REST 검증 결과와 후속 질문 오류
-
-| 실행 조건 | 확인한 결과 |
-| --- | --- |
-| Python REST 호출, 새 대화 | HTTP 200, `roomId` 반환, `6063776.96` 일치 |
-| Java 클라이언트 단독 실행, 새 대화 | `roomId` 반환, 표준화·조회·검토 성공, `6063776.96` 일치 |
-| 같은 `roomId`로 동일 질문 재전송 | 같은 대화 ID에서 새 팀 실행이 시작됨. 표준화 성공 후 조회 태스크에서 `ORA-20052: Invalid tool - ** POC_H3_EXECUTE_TOOL` 발생 |
-
-두 번째 Java 호출에서 대화가 이어진 사실과 DB 팀의 조회 성공 여부를 구분해야 합니다. 해당 실행에서 조회 도구 이름 앞에 `**`가 포함된 오류가 기록됐습니다. 이 문자열이 생성된 원인은 추가 확인이 필요합니다. 실습 앱은 PAF 답변에 해당 오류가 포함되면 새 대화를 안내하도록 구현했습니다. 아직 같은 대화에서 후속 질문의 정상 완료를 확인하지 못했습니다.
-
-`LAB@ORCLPDB2`에서 다음 SQL로 실제 질문 시각과 실행 ID를 대조합니다. PAF와 별도의 SQL 세션에서 조회하므로 이 세션의 `GET_CONVERSATION_ID()`로 필터링하지 않습니다.
-
-```sql
-SET LINESIZE 220
-SET LONG 4000
-WITH runs AS (
-  SELECT team_exec_id, conversation_id, state, start_date
-  FROM user_ai_agent_team_history
-  WHERE team_name = 'POC_H3_CHAIN_TEAM'
-  ORDER BY start_date DESC
-  FETCH FIRST 5 ROWS ONLY
-)
-SELECT SYS_EXTRACT_UTC(r.start_date) AS start_utc, r.conversation_id,
-       r.team_exec_id, r.state AS team_state, t.task_order, t.task_name,
-       t.state AS task_state, t.result
-FROM runs r
-JOIN user_ai_agent_task_history t ON t.team_exec_id = r.team_exec_id
-ORDER BY r.start_date DESC, t.task_order;
-```
-
-| 증상 | 확인할 위치 |
-| --- | --- |
-| WLS에서 401 또는 403 | WLS 사용자와 `PafChatUsers` 그룹, `chat-user` 역할 매핑 |
-| PAF에서 401 또는 403 | 대상 Agent ID에 연결된 API Key와 발급 사용자의 접근 권한 |
-| `INTEGRATION_AGENT_NOT_PUBLISHED` | 대상 플로우의 Publish 여부 |
-| TLS 검증 오류 | 인증서 만료, SAN, `config/paf.crt`와 실제 PAF 인증서 일치 여부 |
-| `ORA-20052` | 같은 실행 ID의 Task 결과와 Tool 이력, 실제 등록된 도구 이름 확인 |
-| 502 또는 504 | WLS의 `domains/paf_domain/servers/AdminServer/logs/AdminServer.log`, PAF 로그, 같은 시각의 팀 상태를 확인한 뒤 재실행 여부 결정 |
-
-### 8.2 이전 WAR로 복구
-
-기존 앱을 교체한 경우 7.1절에서 출력한 백업 파일을 지정합니다. 복구 후 `STATE_ACTIVE`와 7.2절의 로그인 및 질문 결과를 다시 확인합니다.
-
-```bash
-(
-  set -eu
-  cd /data/ai-platform/weblogic
-  read -r -p 'Backup WAR path: ' backup
-  test -s "$backup"
-  install -m 600 "$backup" apps/select-ai-agent.war.new
-  mv -T apps/select-ai-agent.war.new apps/select-ai-agent.war
+backup='<검증한 이전 WAR 경로>'
+test -f "$backup" && install -m 600 "$backup" apps/select-ai-agent.war &&
   bin/deploy-war select-ai-agent
-)
 ```
 
-첫 배포여서 백업이 없다면 WLS 관리 화면에서 `select-ai-agent`만 중지한 후 배포를 해제합니다. PAF 워크플로우도 변경했다면 해당 버전과 참조 리소스를 별도로 확인하고 대상 버전을 다시 Publish합니다.
+## 6. 오류 구분
+
+| 관찰한 위치와 상태 | 확인할 내용 |
+| --- | --- |
+| 로그인 전 WLS 401 | 보호된 화면의 인증 요청. 로그인 후라면 계정과 WLS 역할 매핑 확인 |
+| 운영 PAF REST 401 또는 403 | 운영 Agent ID, 키의 범위·만료·폐기 상태 확인. WLS는 이 오류를 사용자에게 502로 전달 |
+| WLS 409 | 현재 세션의 최근 작업인지, 같은 에이전트인지, 이전 질문이 진행 중인지 확인 |
+| WLS 503 | 미등록 별칭, 등록 파일 형식·권한 또는 실행 대기열 확인 |
+| WLS 502 또는 504 | 인증서, PAF 응답, 실행 이력과 제한 시간 확인. 이미 시작한 DB 실행의 상태를 먼저 확인 |
+| HTTP 200인데 금액이 다름 | [4장의 기준 SQL과 실행 이력](./04_SELECT_AI_DNL2SQL.md)을 동일 데이터와 질문으로 대조 |
