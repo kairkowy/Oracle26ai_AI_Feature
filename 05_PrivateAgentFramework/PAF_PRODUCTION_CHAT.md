@@ -25,20 +25,61 @@ flowchart LR
 
 - **이관 경로**는 개발 서버 → 파일 → 운영 서버입니다. 개발과 운영의 PAF 버전, 적용한 패치, 플로우 버전, 참조 객체와 검증 질문을 이관 기록에 남깁니다.
 - **실행 경로**는 사용자 → WLS → 운영 PAF → 업무 DB입니다. 응답은 역순으로 돌아옵니다. 브라우저에는 운영 PAF의 키를 보내지 않습니다.
-- **관리 경로**는 관리자 전용입니다. 외부 사용자에게는 WLS 채팅 주소만 안내하고 관리 화면은 내부망이나 SSH 터널로 엽니다. 아래 구성은 이 프로젝트에 대한 권장안입니다.
+- **관리 경로**는 관리자 전용입니다. 외부 사용자에게는 WLS 채팅 주소만 안내하고 관리 화면은 내부망이나 SSH 터널로 엽니다.
 
-## 2. 현재 실습과 운영 설계의 차이
+## 2. POC 환경 구조
 
-| 구분 | 현재 실습 | 서버를 분리할 때 |
-| --- | --- | --- |
-| 호스트 | 개발 PAF, 운영 PAF, WLS가 한 대의 Linux 서버에 있음 | 개발 서버와 운영 서버를 나눠 개발 작업·재기동의 영향을 줄임 |
-| 실행 계정 | 개발 `paf`, 운영 PAF와 WLS는 `weblogic` 사용 | 운영 PAF와 WLS를 별도 계정으로 분리하면 인증서·키 접근 권한을 더 좁힐 수 있음 |
-| 저장소 | 개발 `LAB`, 운영 `PAF_PROD`와 `AAI_RO_PAF_PROD`가 같은 `ORCLPDB2`에 있음 | 각 환경에 전용 저장소와 보조 계정을 만들고 업무 데이터와 분리 |
-| 업무 DB | 기존 `LAB.POC_H3_CHAIN_TEAM`을 운영에서도 사용할 계획 | 개발용 데이터와 운영용 데이터, 실행 계정 및 프로파일을 환경별로 관리 |
-| HTTPS | 개발 PAF `8080`, 운영 PAF `127.0.0.1:8081`, WLS `8443` | 운영 PAF와 WLS를 같은 서버에 두면 루프백을 유지. 별도 호스트이면 WLS의 대상 URL과 인증서 이름을 함께 변경 |
-| 복구 | 같은 호스트와 블록 볼륨을 공유 | 운영 저장소와 영속 볼륨을 함께 백업하고 별도 환경에서 복원 시험 |
+1절의 Best Practice를 검증하기 위해 **한 대의 Oracle Linux 서버에 개발 PAF와 운영 PAF를 각각 구성하고, 운영 PAF를 호출하는 채팅 앱을 WebLogic Server(WLS)에 배포했습니다.** 이번 POC의 검증 목표는 개발에서 만든 워크플로우를 운영으로 이관한 뒤, 개발 PAF에 의존하지 않고 운영 채팅 앱에서 실행하는 것입니다.
 
-두 PAF는 Rootless Podman의 이미지와 볼륨을 계정별로 관리합니다. 운영 컨테이너는 `paf-prod`이고 호스트 `8081`을 컨테이너의 `8080`에 연결합니다. 같은 서버에 둔 현재 구성에는 호스트 장애나 디스크 장애의 영향이 남습니다. [저장소 권한 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/database-setup.html) · [컨테이너 이미지 배포](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/deploy-from-image.html)
+### 2.1 구성 요소와 연결 경로
+
+```mermaid
+flowchart TB
+    U["사용자 브라우저"]
+    subgraph HOST["Oracle Linux 9.8 · POC 애플리케이션 서버"]
+        subgraph DEV["개발 영역 · OS 계정 paf"]
+            D["개발 PAF · 8080<br/>Agent Builder / Playground"]
+        end
+        subgraph PROD["운영 영역 · OS 계정 weblogic"]
+            W["WLS · 8443<br/>Agent Chat"]
+            P["운영 PAF · 127.0.0.1:8081<br/>컨테이너 paf-prod"]
+            W -->|HTTPS REST API| P
+        end
+    end
+    subgraph DB["Oracle AI Database 26ai · ORCLPDB2"]
+        R["개발 PAF 저장소 · LAB"]
+        S["운영 PAF 저장소 · PAF_PROD"]
+        T["업무 DB · LAB.POC_H3_CHAIN_TEAM"]
+    end
+    U -->|HTTPS| W
+    D --> R
+    P --> S
+    D -->|개발 데이터 소스 lab| T
+    D -.->|.paf Export / Import| P
+    P -.->|운영 데이터 소스 lab| T
+```
+
+실선은 POC에 구성한 연결입니다. 점선은 운영 데이터 소스를 등록하고 워크플로우를 이관할 때 확인할 경로입니다. 개발 저장소와 업무용 팀은 같은 `LAB` 스키마에 있으며, 그림에서는 역할별로 나누어 표시했습니다.
+
+| 구성 요소 | POC에서의 역할과 설정 |
+| --- | --- |
+| 개발 PAF | `paf` 계정으로 Agent Builder에서 워크플로우를 작성하고 Playground에서 DB 팀의 결과를 검증합니다. |
+| 운영 PAF | `weblogic` 계정의 Rootless Podman에서 실행합니다. 호스트 `127.0.0.1:8081`을 컨테이너 내부 `8080`에 연결하고 설정과 실행 이력은 전용 저장소 `PAF_PROD`에 보관합니다. 읽기 전용 보조 계정은 `AAI_RO_PAF_PROD`입니다. |
+| WLS 채팅 앱 | `/select-ai-agent/`에서 사용자가 에이전트를 선택합니다. WLS가 서버에 등록된 운영 Agent ID와 API Key로 운영 PAF를 호출합니다. |
+| 업무 DB와 모델 | 기존 `LAB.POC_H3_CHAIN_TEAM`이 질문 표준화, SQL 조회, 결과 검토를 담당합니다. 두 PAF에는 Ollama의 `granite4.1:8b` 모델을 연결했습니다. |
+
+두 PAF는 동일한 버전의 이미지를 사용하며 OS 계정별로 Podman 저장소와 영속 볼륨을 분리했습니다. 물리 호스트와 블록 볼륨은 공유하므로 이번 POC의 검증 범위는 **환경의 논리적 분리와 서비스 연동**입니다. 호스트 장애 시의 서비스 연속성은 별도 검증 항목입니다.
+
+### 2.2 Best Practice 검증 항목
+
+| 검증 항목 | 확인 결과와 다음 단계 |
+| --- | --- |
+| 개발·운영 분리 | 운영 PAF를 중지·재기동한 뒤 개발과 운영 관리 화면에서 각각 HTTP 200 응답을 확인했습니다. |
+| 운영 서비스 접근 제어 | WLS 로그인과 운영 PAF REST API의 무인증 요청 차단을 확인했습니다. 에이전트 전환과 대화 초기화는 브라우저 테스트 데이터로 확인했습니다. |
+| 워크플로우 이관 | 4~5절에 따라 개발 PAF에서 새 `.paf`를 내보내고 운영 PAF에 `lab`을 등록한 뒤 Import, 연결 확인, Publish를 진행합니다. |
+| 운영 채팅 실행 | 6절에서 게시한 에이전트를 WLS에 등록합니다. [4장의 기준 질문](./04_SELECT_AI_DNL2SQL.md)을 보내 개발 PAF와 운영 채팅 앱의 금액 및 DB 실행 이력을 대조합니다. |
+
+[Oracle 저장소 권한 안내](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/database-setup.html) · [컨테이너 이미지 배포](https://docs.oracle.com/en/database/oracle/agent-factory/26.10/paias/deploy-from-image.html)
 
 ## 3. 관리 화면 열기
 
