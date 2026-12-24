@@ -2,6 +2,8 @@
 
 [실습 목차](./README.md) · [이전 장 — 개발·운영 이관](./PAF_PRODUCTION_CHAT.md) · [WLS 실행 점검](./PAF_WORKFLOW_TO_WLS.md)
 
+3장의 [PAF 개발·운영 환경 Best Practice](./PAF_PRODUCTION_CHAT.md)에 따라 구성한 POC 환경에서 Select AI Agent 기반 DNL2SQL 예제를 검증합니다.
+
 > 야구용품을 구매한 미국 여성 고객의 총 구매금액은?
 
 개발 PAF에서 확인한 실습 데이터의 기준 금액은 **6,063,776.96**입니다. 이 장에서는 질문을 SQL 조건으로 풀어 보고, DB 팀이 실제로 조회한 값과 채팅 답변을 비교합니다. 데이터에 통화 근거가 없으므로 금액에 임의의 통화 단위를 붙이지 않습니다.
